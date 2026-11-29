@@ -17,24 +17,25 @@ interface BaseMessage<T extends string = string> {
 /**
  * Export conversation message
  *
- * `selectedIndices` is optional: the popup's selection UI sends the indices
- * of the pairs to export, but the context-menu / keyboard-shortcut senders
+ * `selectedPairIds` is optional: the popup's selection UI sends the stable ids
+ * (content-derived, see `SelectionService.assignStableIds`) of the pairs to
+ * export, so a changed page never exports different content, but the context-menu / keyboard-shortcut senders
  * (service worker) have no selection UI and omit it, meaning "export
  * everything" (see `applySelection` in content-script.ts).
  */
 export interface ExportConversationMessage extends BaseMessage<'export_conversation'> {
   format: ExportFormat;
-  selectedIndices?: number[];
+  selectedPairIds?: string[];
 }
 
 /**
  * Print conversation message
  *
- * See `ExportConversationMessage` for `selectedIndices` semantics.
+ * See `ExportConversationMessage` for `selectedPairIds` semantics.
  */
 export interface PrintConversationMessage extends BaseMessage<'print_conversation'> {
   format: ExportFormat;
-  selectedIndices?: number[];
+  selectedPairIds?: string[];
 }
 
 /**

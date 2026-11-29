@@ -62,4 +62,31 @@ export class SelectionService {
   static isNoneSelected(pairs: QAPair[]): boolean {
     return pairs.every((pair) => !pair.selected);
   }
+
+  /**
+   * Give each pair an id derived from its content, stable across re-parses
+   * (the parsers' own ids are random per parse): a short hash of the user
+   * turn's text plus its occurrence number among pairs with equal text.
+   * Appending a pair leaves every earlier id unchanged; a pair whose question
+   * changed gets a new id, so a stale selection never matches it.
+   */
+  static assignStableIds(pairs: QAPair[]): QAPair[] {
+    const seen = new Map<string, number>();
+    return pairs.map((pair) => {
+      const text = pair.question.content;
+      const occurrence = seen.get(text) ?? 0;
+      seen.set(text, occurrence + 1);
+      return { ...pair, id: `p-${hashText(text)}-${occurrence}` };
+    });
+  }
+}
+
+/** FNV-1a 32-bit, hex. Not cryptographic: it only has to tell turns apart. */
+function hashText(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16);
 }
