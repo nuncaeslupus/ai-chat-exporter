@@ -678,5 +678,27 @@
   "errorNoExporterForFormat": {
     "message": "No exporter is available for this format.",
     "description": "Error shown when no exporter is registered for the requested format (should not normally be reachable from the UI)"
+  },
+  "imageEmbedFailedOne": {
+    "message": "1 image could not be embedded in the export and was replaced with a text placeholder.",
+    "description": "Toast shown on the host page when one image could not be embedded in the export"
+  },
+  "imageEmbedFailedMany": {
+    "message": "$1 images could not be embedded in the export and were replaced with text placeholders.",
+    "description": "Toast shown on the host page when several images could not be embedded. $1 = number of images",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "warningArtifactsPairMismatch": {
+    "message": "Artifact contents and message times were left out of this export: the number of messages on the page does not match what Claude reports, so they could not be matched to the right turn.",
+    "description": "Warning shown when the Claude API message counts do not match the conversation parsed from the page"
+  },
+  "printPreparing": {
+    "message": "Preparing document for printing…",
+    "description": "Placeholder text shown in the print window while the document is generated"
   }
 }

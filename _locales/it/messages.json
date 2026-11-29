@@ -678,5 +678,27 @@
   "errorNoExporterForFormat": {
     "message": "Nessun esportatore disponibile per questo formato.",
     "description": "Error shown when no exporter is registered for the requested format (should not normally be reachable from the UI)"
+  },
+  "imageEmbedFailedOne": {
+    "message": "Non è stato possibile incorporare 1 immagine nell'esportazione ed è stata sostituita da un segnaposto di testo.",
+    "description": "Toast shown on the host page when one image could not be embedded in the export"
+  },
+  "imageEmbedFailedMany": {
+    "message": "Non è stato possibile incorporare $1 immagini nell'esportazione e sono state sostituite da segnaposto di testo.",
+    "description": "Toast shown on the host page when several images could not be embedded. $1 = number of images",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "warningArtifactsPairMismatch": {
+    "message": "Contenuti degli artefatti e orari dei messaggi sono stati omessi da questa esportazione: il numero di messaggi nella pagina non corrisponde a quello indicato da Claude, quindi non è stato possibile associarli al turno corretto.",
+    "description": "Warning shown when the Claude API message counts do not match the conversation parsed from the page"
+  },
+  "printPreparing": {
+    "message": "Preparazione del documento per la stampa…",
+    "description": "Placeholder text shown in the print window while the document is generated"
   }
 }

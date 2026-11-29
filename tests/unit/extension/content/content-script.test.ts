@@ -1171,3 +1171,62 @@ describe('content-script scroll-to-load wiring', () => {
     expect(scrolls()).toBeGreaterThan(0);
   });
 });
+
+describe('content-script host-page hygiene (#286 findings 14 and 11)', () => {
+  beforeEach(() => {
+    mockParse.mockReset();
+    mockExport.mockReset();
+    URL.createObjectURL = vi.fn(() => 'blob:mock');
+    URL.revokeObjectURL = vi.fn();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('logs nothing to the host page console on load or a successful export', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    const debug = vi.spyOn(console, 'debug').mockImplementation(() => undefined);
+    mockParse.mockReturnValue({
+      success: true,
+      conversation: createTestConversation([createTestQAPair(0, 'Q', 'A')]),
+    });
+    mockExport.mockResolvedValue({ success: true, blob: new Blob(['x']) });
+
+    const listener = await loadMessageListener();
+    const sendResponse = vi.fn();
+    listener({ type: 'export_conversation', format: 'md' }, {}, sendResponse);
+    await vi.waitFor(() => {
+      expect(sendResponse).toHaveBeenCalledWith({ success: true });
+    });
+
+    expect(log).not.toHaveBeenCalled();
+    expect(info).not.toHaveBeenCalled();
+    expect(debug).not.toHaveBeenCalled();
+  });
+
+  it('writes the print placeholder through the i18n layer, not as English prose', async () => {
+    const write = vi.fn();
+    vi.spyOn(window, 'open').mockReturnValue({
+      document: { write },
+      location: {},
+      close: vi.fn(),
+      closed: false,
+    } as unknown as Window);
+    mockParse.mockReturnValue({
+      success: true,
+      conversation: createTestConversation([createTestQAPair(0, 'Q', 'A')]),
+    });
+    mockExport.mockResolvedValue({ success: true, blob: new Blob(['x']), mimeType: 'text/html' });
+
+    const listener = await loadMessageListener();
+    listener({ type: 'print_conversation', format: 'html' }, {}, vi.fn());
+
+    await vi.waitFor(() => {
+      expect(write).toHaveBeenCalled();
+    });
+    // The test chrome.i18n mock echoes the key, so prose would not contain it.
+    expect(write.mock.calls[0]?.[0]).toContain('printPreparing');
+  });
+});

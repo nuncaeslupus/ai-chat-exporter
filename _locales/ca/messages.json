@@ -678,5 +678,27 @@
   "errorNoExporterForFormat": {
     "message": "No hi ha cap exportador disponible per a aquest format.",
     "description": "Error shown when no exporter is registered for the requested format (should not normally be reachable from the UI)"
+  },
+  "imageEmbedFailedOne": {
+    "message": "No s'ha pogut incrustar 1 imatge a l'exportació i s'ha substituït per un marcador de text.",
+    "description": "Toast shown on the host page when one image could not be embedded in the export"
+  },
+  "imageEmbedFailedMany": {
+    "message": "No s'han pogut incrustar $1 imatges a l'exportació i s'han substituït per marcadors de text.",
+    "description": "Toast shown on the host page when several images could not be embedded. $1 = number of images",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "warningArtifactsPairMismatch": {
+    "message": "S'han omès el contingut dels artefactes i les hores dels missatges d'aquesta exportació: el nombre de missatges de la pàgina no coincideix amb el que indica Claude, per la qual cosa no s'han pogut associar al torn correcte.",
+    "description": "Warning shown when the Claude API message counts do not match the conversation parsed from the page"
+  },
+  "printPreparing": {
+    "message": "Preparant el document per imprimir…",
+    "description": "Placeholder text shown in the print window while the document is generated"
   }
 }
