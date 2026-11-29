@@ -162,7 +162,9 @@ describe('image-loader', () => {
 
       // The failure must be visible to the user, not just a console.error --
       // assert a real DOM element was surfaced, not merely logged.
-      expect(document.body.textContent).toMatch(/2 images/i);
+      // Routed through getMessage(): with no chrome.i18n the key stands in
+      // for the text, so a hardcoded English sentence would fail this.
+      expect(document.body.textContent).toBe('imageEmbedFailedMany');
     });
 
     it('does not surface a notice when every image embeds successfully', async () => {

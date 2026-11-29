@@ -8,7 +8,7 @@ import { getExporter } from '../../core/exporters';
 import { FilenameService } from '../../core/services/filename-service';
 import { ClaudeApiService, type EnrichmentResult } from '../../core/services/claude-api-service';
 import { EXTENSION_NAME, WARNING_KEYS, ERROR_KEYS } from '../../shared/constants';
-import { applyLanguagePreference } from '../../shared/i18n';
+import { applyLanguagePreference, getMessage, getUILanguage } from '../../shared/i18n';
 import { SelectionService } from '../../core/services/selection-service';
 import { StorageService } from '../../shared/storage';
 import type { Conversation, ExportFormat } from '../../core/types';
@@ -75,7 +75,6 @@ class ContentScript {
   private conversation: Conversation | null = null;
   /** Drift from the most recent parse. Content-free; see `src/core/drift`. */
   private drift: DriftReport | undefined;
-  private initialized = false;
 
   /**
    * @param scroll Whether to scroll virtualized turns into the parse. The
@@ -121,12 +120,7 @@ class ContentScript {
     const parser = detectParser();
     if (!parser) {
       this.drift = undefined;
-      console.log(`[${EXTENSION_NAME}] No parser found for current page`);
       return null;
-    }
-
-    if (!this.initialized) {
-      console.log(`[${EXTENSION_NAME}] Detected platform: ${parser.platformInfo.name}`);
     }
 
     const parseResult = scroll ? await parseAllTurns(parser) : parser.parse();
@@ -136,11 +130,6 @@ class ContentScript {
       return null;
     }
 
-    console.log(`[${EXTENSION_NAME}] Successfully initialized`);
-    console.log(
-      `[${EXTENSION_NAME}] Found ${parseResult.conversation.pairs.length} conversation pairs`
-    );
-    this.initialized = true;
     return { conversation: parseResult.conversation, warnings: parseResult.warnings };
   }
 
@@ -153,9 +142,8 @@ class ContentScript {
         type: 'page_ready_state',
         ready: ready,
       })
-      .catch((error) => {
+      .catch(() => {
         // Ignore errors if background script is not available
-        console.log(`[${EXTENSION_NAME}] Could not notify background script:`, error);
       });
   }
 
@@ -186,9 +174,6 @@ class ContentScript {
 
     let conversation = applySelection(parsed.conversation, selectedIndices);
 
-    console.log(
-      `[${EXTENSION_NAME}] Attempting to export ${conversation.pairs.length} pairs to ${format}`
-    );
     // D-39: a parser-reported read failure is the lowest-priority warning —
     // enrichment and the format-level warning below describe the file more
     // specifically and take precedence if they also fire (see the `??`
@@ -263,7 +248,6 @@ class ContentScript {
       // Save last used format
       await StorageService.setLastExportFormat(format);
 
-      console.log(`[${EXTENSION_NAME}] Successfully exported to ${format.toUpperCase()}`);
       return warning;
     } catch (error) {
       console.error(`[${EXTENSION_NAME}] Export failed:`, error);
@@ -283,14 +267,11 @@ class ContentScript {
    */
   private async enrichClaudeConversation(conversation: Conversation): Promise<EnrichmentResult> {
     try {
-      console.log(`[${EXTENSION_NAME}] Enriching Claude conversation with API data...`);
-
       const ids = await ClaudeApiService.extractIdsFromPage(conversation.url, document);
 
       if (!ids) {
         // The page itself is missing what enrichment needs (e.g. no
         // organization id) — retrying the same export won't change that.
-        console.log(`[${EXTENSION_NAME}] Could not extract IDs for API enrichment`);
         return { conversation, warning: WARNING_KEYS.IDS_MISSING };
       }
 
@@ -298,12 +279,10 @@ class ContentScript {
 
       if (!apiData) {
         // The API call itself failed — plausibly a one-off network issue.
-        console.log(`[${EXTENSION_NAME}] API data not available`);
         return { conversation, warning: WARNING_KEYS.FETCH_FAILED };
       }
 
       const enriched = ClaudeApiService.enrichConversation(conversation, apiData);
-      console.log(`[${EXTENSION_NAME}] Claude conversation enriched successfully`);
 
       return enriched;
     } catch (error) {
@@ -332,7 +311,7 @@ class ContentScript {
     if (!printWindow) {
       throw new Error(ERROR_KEYS.PRINT_POPUP_BLOCKED);
     }
-    printWindow.document.write('<p>Preparing document for printing…</p>');
+    printWindow.document.write(`<p>${escapeHtml(getMessage('printPreparing'))}</p>`);
 
     // Re-parse conversation to get latest content. Operate on a local
     // snapshot, not `this.conversation` — a concurrent export/print call
@@ -347,9 +326,6 @@ class ContentScript {
 
     let conversation = applySelection(parsed.conversation, selectedIndices);
 
-    console.log(
-      `[${EXTENSION_NAME}] Attempting to print ${conversation.pairs.length} pairs as ${format}`
-    );
     // D-39: same lowest-priority parser warning as handleExport — see the
     // comment there.
     let warning: string | undefined = parsed.warnings?.length
@@ -423,7 +399,6 @@ class ContentScript {
         await this.printBlob(printWindow, result.blob, format);
       }
 
-      console.log(`[${EXTENSION_NAME}] Successfully opened ${format.toUpperCase()} for printing`);
       return warning;
     } catch (error) {
       console.error(`[${EXTENSION_NAME}] Print failed:`, error);
@@ -487,10 +462,10 @@ class ContentScript {
     const escapedContent = escapeHtmlText(content);
 
     return `<!DOCTYPE html>
-<html>
+<html lang="${escapeHtml(getUILanguage())}">
 <head>
   <meta charset="UTF-8">
-  <title>Print ${format.toUpperCase()}</title>
+  <title>${escapeHtml(getMessage('printButtonFormat', format.toUpperCase()))}</title>
   <style>
     body {
       font-family: 'Courier New', monospace;
@@ -544,7 +519,7 @@ class ContentScript {
     const htmlContent = await marked.parse(markdown);
 
     return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${escapeHtml(getUILanguage())}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">

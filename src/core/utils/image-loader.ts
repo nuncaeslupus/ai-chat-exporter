@@ -3,6 +3,7 @@
  */
 
 import { TOAST_DURATION } from '../../shared/constants';
+import { getMessage } from '../../shared/i18n';
 
 /**
  * Loaded image data for PDF embedding
@@ -134,8 +135,8 @@ function notifyEmbedFailures(failedCount: number): void {
   notice.setAttribute('role', 'alert');
   notice.textContent =
     failedCount === 1
-      ? '1 image could not be embedded in the export and was replaced with a text placeholder.'
-      : `${String(failedCount)} images could not be embedded in the export and were replaced with text placeholders.`;
+      ? getMessage('imageEmbedFailedOne')
+      : getMessage('imageEmbedFailedMany', String(failedCount));
   notice.style.cssText =
     'position:fixed;bottom:16px;right:16px;z-index:2147483647;max-width:320px;' +
     'padding:10px 14px;background:#7c2d12;color:#fff;font:13px sans-serif;' +

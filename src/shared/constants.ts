@@ -81,6 +81,8 @@ export const WARNING_KEYS = {
   PDF_UNSUPPORTED_SCRIPT: 'warningPdfUnsupportedScript',
   /** A parser reported it could not read some turns' content (`ParseResult.warnings`, D-39) — the export still completes but some text may be missing or blank. Not known to clear on a retry (it's a DOM read failure, not a network one). */
   PARSER_CONTENT: 'warningParserContentUnreadable',
+  /** The Claude API's human/assistant message counts do not match the pairs parsed off the page, so artifacts and timestamps could not be attached to the right turn. Not retryable by itself. */
+  PAIR_MISMATCH: 'warningArtifactsPairMismatch',
 } as const;
 
 /**

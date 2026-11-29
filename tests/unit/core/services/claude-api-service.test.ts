@@ -865,10 +865,8 @@ describe('ClaudeApiService', () => {
       expect(enriched.pairs[0]?.question.timestamp).toBeUndefined();
       // Only the human count actually diverges here (1 human vs. 2 assistant vs.
       // 2 pairs) — the message must report that, not claim both sides are equal.
-      expect(warning).toContain('1 human message');
-      expect(warning).toContain('2 assistant messages');
-      expect(warning).not.toContain('edited, regenerated or deleted');
-      expect(warning).not.toContain('Reload the conversation');
+      // A locale key (the popup resolves it), not English prose.
+      expect(warning).toBe('warningArtifactsPairMismatch');
     });
 
     it('ignores an unparseable created_at instead of stamping an Invalid Date', () => {

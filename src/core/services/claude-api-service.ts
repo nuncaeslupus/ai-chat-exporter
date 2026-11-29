@@ -15,6 +15,7 @@ import type {
 } from '../types';
 import { isArtifactContent } from '../types';
 import type { MessageResponse } from '../../shared/messages';
+import { WARNING_KEYS } from '../../shared/constants';
 import { getMessage } from '../../shared/i18n';
 
 /** The slice of Claude's `__NEXT_DATA__` blob this service reads. */
@@ -505,12 +506,14 @@ export class ClaudeApiService {
       // reloading fixes it — neither is reliably true (PAR-2).
       const plural = (n: number, noun: string): string =>
         `${String(n)} ${noun}${n === 1 ? '' : 's'}`;
-      const warning =
-        `Artifact contents and message times were left out of this export: the page shows ${plural(pairCount, 'Q&A pair')}, ` +
-        `but Claude reports ${plural(humanMessages.length, 'human message')} and ` +
-        `${plural(assistantMessages.length, 'assistant message')}, so they could not be matched to the right turn.`;
-      console.warn(`[Claude API Service] ${warning}`);
-      return { warning };
+      // A locale key, not prose: the popup resolves it with getMessage().
+      // The measured counts stay in the console for debugging.
+      console.warn(
+        `[Claude API Service] message count mismatch: ${plural(pairCount, 'Q&A pair')}, ` +
+          `${plural(humanMessages.length, 'human message')}, ` +
+          `${plural(assistantMessages.length, 'assistant message')}`
+      );
+      return { warning: WARNING_KEYS.PAIR_MISMATCH };
     }
 
     return {
