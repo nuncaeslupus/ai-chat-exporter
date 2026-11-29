@@ -391,17 +391,16 @@ class ContentScript {
       return;
     }
     const text = await blob.text();
-    if (format === 'html') {
-      const titled = text.replace(
-        /<title>[\s\S]*?<\/title>/,
-        () => `<title>${escapeHtml(printTitle)}</title>`
-      );
-      this.navigateAndPrint(printWindow, new Blob([titled], { type: 'text/html' }));
-      return;
-    }
-    // Text formats (TXT, JSON) get wrapped in a minimal document first.
-    const printHtml = this.wrapInPrintHtml(text, printTitle);
-    this.navigateAndPrint(printWindow, new Blob([printHtml], { type: 'text/html' }));
+    const printHtml =
+      format === 'html'
+        ? text.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeHtml(printTitle)}</title>`)
+        : // Text formats (TXT, JSON) get wrapped in a minimal document first.
+          this.wrapInPrintHtml(text, printTitle);
+    // The blob: URL shares the chat provider's origin, so strip scripts and
+    // event handlers before it is ever navigated to.
+    const { sanitizePrintHtml } = await import('./print-sanitize');
+    const safeHtml = await sanitizePrintHtml(printHtml);
+    this.navigateAndPrint(printWindow, new Blob([safeHtml], { type: 'text/html' }));
   }
 
   /**
