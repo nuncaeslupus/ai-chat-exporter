@@ -24,7 +24,7 @@ function buildConversation(codeHtml: string): Conversation {
     platform: 'chatgpt',
     model: 'gpt-4',
     url: 'https://chatgpt.com/c/test',
-    createdAt: new Date('2025-01-01T12:00:00Z'),
+    exportedAt: new Date('2025-01-01T12:00:00Z'),
     pairs: [
       {
         id: 'pair-0',
@@ -108,7 +108,7 @@ describe('HtmlExporter structured-block URL validation (SEC-1)', () => {
       platform: 'chatgpt',
       model: 'gpt-4',
       url: 'https://chatgpt.com/c/test',
-      createdAt: new Date('2025-01-01T12:00:00Z'),
+      exportedAt: new Date('2025-01-01T12:00:00Z'),
       pairs: [
         {
           id: 'pair-0',
@@ -209,7 +209,7 @@ describe('HtmlExporter structural contract', () => {
       platform: 'claude',
       model: 'claude-3',
       url: 'https://claude.ai/chat/html-structure-test',
-      createdAt: new Date('2025-01-01T12:00:00Z'),
+      exportedAt: new Date('2025-01-01T12:00:00Z'),
       pairs: [
         {
           id: 'pair-0',
@@ -353,7 +353,7 @@ describe('HtmlExporter per-message timestamps', () => {
       platform: 'claude',
       model: 'claude-3',
       url: 'https://claude.ai/chat/html-structure-test',
-      createdAt: new Date('2025-01-01T12:00:00Z'),
+      exportedAt: new Date('2025-01-01T12:00:00Z'),
       pairs: [
         {
           id: 'pair-0',
@@ -521,7 +521,7 @@ describe('R-6: HTML adopts the redesign', () => {
     platform: 'chatgpt',
     model: 'gpt-4o',
     url: 'https://chatgpt.com/c/test',
-    createdAt: new Date('2025-01-01T15:12:00Z'),
+    exportedAt: new Date('2025-01-01T15:12:00Z'),
     pairs: [pair],
   } as unknown as Conversation;
 
@@ -598,7 +598,7 @@ describe('prose artifacts render as prose, not as source', () => {
       title: 'Research',
       platform: 'gemini',
       url: 'https://gemini.google.com/app/1',
-      createdAt: new Date('2026-07-29T15:12:00Z'),
+      exportedAt: new Date('2026-07-29T15:12:00Z'),
       pairs: [
         {
           id: 'p0',
@@ -713,7 +713,7 @@ describe('HtmlExporter accessibility (A11Y-1)', () => {
       platform: 'chatgpt',
       model: 'gpt-4',
       url: 'https://chatgpt.com/c/test',
-      createdAt: new Date('2025-01-01T12:00:00Z'),
+      exportedAt: new Date('2025-01-01T12:00:00Z'),
       pairs: [
         {
           id: 'pair-0',

@@ -163,7 +163,7 @@ function buildConversation(pair: QAPair): Conversation {
     model: 'claude-3',
     pairs: [pair],
     url: 'https://claude.ai/chat/table-fidelity-test',
-    createdAt: new Date('2025-01-01T12:00:00Z'),
+    exportedAt: new Date('2025-01-01T12:00:00Z'),
   } as unknown as Conversation;
 }
 

@@ -82,9 +82,9 @@ export class TextExporter extends BaseExporter {
       if (dateRange) {
         lines.push(`${this.getMetadataLabel('dateRange')}: ${dateRange}`);
       }
-      if (conversation.createdAt) {
+      if (conversation.exportedAt) {
         lines.push(
-          `${this.getMetadataLabel('exported')}: ${this.formatTimestamp(conversation.createdAt)}`
+          `${this.getMetadataLabel('exported')}: ${this.formatTimestamp(conversation.exportedAt)}`
         );
       }
       lines.push(`${this.getMetadataLabel('url')}: ${conversation.url}`);

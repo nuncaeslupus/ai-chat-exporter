@@ -152,7 +152,7 @@ const conversation: Conversation = {
   title: 'Emperor penguins',
   platform: 'claude',
   url: 'https://claude.ai/chat/1',
-  createdAt: new Date('2025-01-01T00:00:00Z'),
+  exportedAt: new Date('2025-01-01T00:00:00Z'),
   pairs,
 } as unknown as Conversation;
 
@@ -268,7 +268,7 @@ describe('a real `~~strikethrough~~` still renders as strikethrough', () => {
     title: 'Strikethrough',
     platform: 'claude',
     url: 'https://claude.ai/chat/2',
-    createdAt: new Date('2025-01-01T00:00:00Z'),
+    exportedAt: new Date('2025-01-01T00:00:00Z'),
     pairs: strikePairs,
   } as unknown as Conversation;
 

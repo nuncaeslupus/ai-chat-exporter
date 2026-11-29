@@ -110,7 +110,7 @@ export class JsonExporter extends BaseExporter {
       platform: meta ? conversation.platform : undefined,
       model: meta && conversation.model ? conversation.model : undefined,
       url: meta ? conversation.url : undefined,
-      exportedAt: this.toIsoWithOffset(new Date()),
+      exportedAt: this.toIsoWithOffset(conversation.exportedAt ?? new Date()),
       createdAt:
         meta && conversation.createdAt ? this.toIsoWithOffset(conversation.createdAt) : undefined,
       dateRange: bounds

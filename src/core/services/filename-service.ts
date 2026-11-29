@@ -205,7 +205,7 @@ export class FilenameService {
     // back over chrome.tabs.sendMessage, which JSON-serialises a Date to a
     // string, and a string has no getFullYear(). `new Date(aDate)` is a
     // no-op copy, so the content-script path is unaffected.
-    const date = conversation.createdAt ? new Date(conversation.createdAt) : new Date();
+    const date = conversation.exportedAt ? new Date(conversation.exportedAt) : new Date();
 
     const variables: FilenameVariables = {
       platform: PLATFORM_NAMES[conversation.platform] || conversation.platform,

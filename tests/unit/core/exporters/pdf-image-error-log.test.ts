@@ -138,7 +138,7 @@ function buildConversationWithImage(): { conversation: Conversation; pairs: QAPa
     model: 'claude-3',
     pairs: [pair],
     url: 'https://claude.ai/chat/image-error-test',
-    createdAt: new Date('2025-01-01T12:00:00Z'),
+    exportedAt: new Date('2025-01-01T12:00:00Z'),
   };
   return { conversation, pairs: [pair] };
 }

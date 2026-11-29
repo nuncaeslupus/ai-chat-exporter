@@ -29,7 +29,7 @@ const CONVERSATION = {
   model: 'gpt-4',
   pairs: [{}, {}, {}] as never[],
   url: 'https://chatgpt.com',
-  createdAt: new Date('2026-07-29T14:30:00'),
+  exportedAt: new Date('2026-07-29T14:30:00'),
 };
 
 const VARIABLES = FilenameService.getVariablesFromConversation(CONVERSATION);

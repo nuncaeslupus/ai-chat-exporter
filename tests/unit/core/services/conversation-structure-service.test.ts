@@ -24,7 +24,7 @@ function buildConversation(answerOverrides: Record<string, unknown>): Conversati
     title: 'Test',
     platform: 'claude',
     url: 'https://claude.ai/chat/1',
-    createdAt: new Date('2025-01-01T00:00:00Z'),
+    exportedAt: new Date('2025-01-01T00:00:00Z'),
     pairs: [
       {
         id: 'p1',

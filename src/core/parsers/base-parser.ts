@@ -100,7 +100,7 @@ export abstract class BaseParser implements IParser {
       platform: this.platformInfo.id,
       pairs,
       url: this.getUrl(),
-      createdAt: new Date(),
+      exportedAt: new Date(),
     };
     if (model) {
       conversation.model = model;

@@ -283,7 +283,7 @@ describe('R-5: the 72-column plain-text layout', () => {
       platform: 'chatgpt',
       model: 'gpt-4o',
       url: 'https://chatgpt.com/c/test',
-      createdAt: new Date('2025-01-01T15:12:00Z'),
+      exportedAt: new Date('2025-01-01T15:12:00Z'),
       pairs: [pair],
     } as unknown as Conversation;
     const result = await new TextExporter().export(conversation, [pair], {

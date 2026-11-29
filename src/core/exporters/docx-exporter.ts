@@ -263,12 +263,12 @@ export class DocxExporter extends BaseExporter {
         );
       }
 
-      if (conversation.createdAt) {
+      if (conversation.exportedAt) {
         sections.push(
           new Paragraph({
             children: [
               safeTextRun({
-                text: `${this.getMetadataLabel('exported')}: ${this.formatTimestamp(conversation.createdAt)}`,
+                text: `${this.getMetadataLabel('exported')}: ${this.formatTimestamp(conversation.exportedAt)}`,
                 size: ptToHalfPt(this.sizes.meta),
                 color: hexToDocxColor(COLOR.textMuted),
               }),

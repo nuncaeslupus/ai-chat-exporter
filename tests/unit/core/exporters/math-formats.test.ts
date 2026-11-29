@@ -147,7 +147,7 @@ const conversation: Conversation = {
   title: 'Math',
   platform: 'chatgpt',
   url: 'https://chatgpt.com/c/1',
-  createdAt: new Date('2025-01-01T00:00:00Z'),
+  exportedAt: new Date('2025-01-01T00:00:00Z'),
   pairs,
 } as unknown as Conversation;
 

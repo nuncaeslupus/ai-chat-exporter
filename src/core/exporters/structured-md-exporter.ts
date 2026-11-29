@@ -96,7 +96,7 @@ export class StructuredMarkdownExporter extends BaseExporter {
         lines.push(`| ${this.getMetadataLabel('dateRange')} | ${dateRange} |`);
       }
       lines.push(
-        `| ${this.getMetadataLabel('exported')} | ${this.formatTimestamp(conversation.createdAt)} |`
+        `| ${this.getMetadataLabel('exported')} | ${this.formatTimestamp(conversation.exportedAt)} |`
       );
       lines.push(`| ${this.getMetadataLabel('url')} | ${conversation.url} |`);
       lines.push('');

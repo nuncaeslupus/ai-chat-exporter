@@ -56,7 +56,7 @@ const POPUP_HTML = readFileSync(
   .replace(/<script[\s\S]*?<\/script>/g, '');
 
 /**
- * `createdAt` is a string on purpose: it crosses `chrome.tabs.sendMessage`,
+ * `exportedAt` is a string on purpose: it crosses `chrome.tabs.sendMessage`,
  * which JSON-serialises a Date. The filename preview has to survive that.
  */
 const CONVERSATION = {
@@ -66,7 +66,7 @@ const CONVERSATION = {
   pairs: [createTestQAPair(0, 'First question', 'First answer')],
   url: 'https://claude.ai/chat/abc',
   // Midday UTC so the local calendar day is 29 July in every plausible TZ.
-  createdAt: '2026-07-29T12:00:00.000Z',
+  exportedAt: '2026-07-29T12:00:00.000Z',
 };
 
 /** In-memory chrome.storage.local, so a set() is visible to a later get(). */

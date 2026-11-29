@@ -61,7 +61,7 @@ const POPUP_HTML = readFileSync(
   .replace(/<script[\s\S]*?<\/script>/g, '');
 
 /**
- * `createdAt` is a string on purpose: it crosses `chrome.tabs.sendMessage`,
+ * `exportedAt` is a string on purpose: it crosses `chrome.tabs.sendMessage`,
  * which JSON-serialises a Date. Every name below has to survive that.
  */
 const CONVERSATION = {
@@ -79,7 +79,7 @@ const CONVERSATION = {
   })),
   url: 'https://claude.ai/chat/abc',
   // Midday UTC so the local calendar day is 29 July in every plausible TZ.
-  createdAt: '2026-07-29T12:00:00.000Z',
+  exportedAt: '2026-07-29T12:00:00.000Z',
 };
 
 function mockStatefulSyncStorage(): void {

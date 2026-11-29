@@ -115,7 +115,7 @@ export class HtmlExporter extends BaseExporter {
     const title = escapeHtml(conversation.title);
     const platform = escapeHtml(this.formatPlatformName(conversation.platform));
     const model = conversation.model ? escapeHtml(conversation.model) : '';
-    const date = this.formatTimestamp(conversation.createdAt);
+    const date = this.formatTimestamp(conversation.exportedAt);
     const dateRange = escapeHtml(this.formatDateRange(conversation.pairs));
     const url = escapeHtml(conversation.url);
 

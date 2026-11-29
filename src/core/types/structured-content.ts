@@ -176,6 +176,6 @@ export interface StructuredConversation {
   platform: string;
   model?: string;
   url: string;
-  createdAt: Date;
+  exportedAt: Date;
   pairs: StructuredQAPair[];
 }

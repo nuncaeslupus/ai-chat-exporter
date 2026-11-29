@@ -200,7 +200,7 @@ function buildConversation(): { conversation: Conversation; pairs: QAPair[] } {
     platform: 'gemini',
     pairs,
     url: 'https://gemini.google.com/app/d35',
-    createdAt: new Date('2026-07-30T00:00:00Z'),
+    exportedAt: new Date('2026-07-30T00:00:00Z'),
   };
   return { conversation, pairs };
 }

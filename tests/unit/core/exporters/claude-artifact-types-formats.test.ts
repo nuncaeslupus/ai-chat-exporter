@@ -180,7 +180,7 @@ const conversation: Conversation = {
   title: 'Artifact types',
   platform: 'claude',
   url: 'https://claude.ai/chat/1',
-  createdAt: new Date('2025-01-01T00:00:00Z'),
+  exportedAt: new Date('2025-01-01T00:00:00Z'),
   pairs,
 } as unknown as Conversation;
 
@@ -333,7 +333,7 @@ describe('markdown-language code artifact stays code, document artifact renders 
     title: 'Markdown artifact distinction',
     platform: 'claude',
     url: 'https://claude.ai/chat/2',
-    createdAt: new Date('2025-01-01T00:00:00Z'),
+    exportedAt: new Date('2025-01-01T00:00:00Z'),
     pairs: distinctionPairs,
   } as unknown as Conversation;
 
@@ -439,7 +439,7 @@ describe('D-30: txt wraps prose artifact content, leaves code artifacts byte-exa
       title: 'Artifact wrapping',
       platform: 'claude',
       url: 'https://claude.ai/chat/3',
-      createdAt: new Date('2025-01-01T00:00:00Z'),
+      exportedAt: new Date('2025-01-01T00:00:00Z'),
       pairs: [pair],
     } as unknown as Conversation;
   }
