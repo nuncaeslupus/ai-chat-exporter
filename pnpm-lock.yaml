@@ -11,6 +11,9 @@ importers:
       docx:
         specifier: ^9.7.1
         version: 9.7.1
+      dompurify:
+        specifier: ^3.5.0
+        version: 3.5.0
       highlight.js:
         specifier: ^11.12.0
         version: 11.12.0
@@ -1835,7 +1838,6 @@ snapshots:
   dompurify@3.5.0:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
-    optional: true
 
   entities@8.0.0: {}
 

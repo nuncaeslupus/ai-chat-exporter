@@ -446,6 +446,39 @@ describe('content-script print failure reporting (lo-f854)', () => {
     expect(printWindowStub.close).not.toHaveBeenCalled();
   });
 
+  it('strips scripts and event handlers from the print document (#286 item 7)', async () => {
+    const pairs = [createTestQAPair(0, 'Q', 'A')];
+    mockParse.mockReturnValue({ success: true, conversation: createTestConversation(pairs) });
+    const payload =
+      '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>t</title><style>p{color:red}</style></head>' +
+      '<body><p>keep</p><img src="x" onerror="alert(1)"><script>alert(2)</script><!-- c --></body></html>';
+    mockExport.mockResolvedValue({
+      success: true,
+      blob: new Blob([payload]),
+      mimeType: 'text/html',
+    });
+
+    let printedBlob: Blob | undefined;
+    URL.createObjectURL = vi.fn((blob: Blob) => {
+      printedBlob = blob;
+      return 'blob:mock';
+    });
+
+    const listener = await loadMessageListener();
+    const sendResponse = vi.fn();
+    listener({ type: 'print_conversation', format: 'html' }, {}, sendResponse);
+    await vi.waitFor(() => expect(sendResponse).toHaveBeenCalled(), { timeout: 10_000 });
+    expect(sendResponse).toHaveBeenCalledWith({ success: true });
+
+    const html = await printedBlob!.text();
+    expect(html).toContain('<p>keep</p>');
+    expect(html).toContain('p{color:red}');
+    expect(html).not.toContain('onerror');
+    expect(html).not.toContain('<script');
+    expect(html).not.toContain('alert(');
+    expect(html).not.toContain('<!--');
+  });
+
   it('gives the print-window markdown code block a keyboard-focusable tabindex (A11Y-2, WCAG 2.1.1)', async () => {
     const pairs = [createTestQAPair(0, 'Q', 'A')];
     mockParse.mockReturnValue({ success: true, conversation: createTestConversation(pairs) });

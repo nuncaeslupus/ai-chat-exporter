@@ -97,7 +97,7 @@ describe('web_accessible_resources covers every content-script host', () => {
       base.content_scripts?.flatMap((entry) => entry.matches)
     );
     const assetEntry = browser.web_accessible_resources?.find((entry) =>
-      entry.resources?.includes('assets/*')
+      entry.resources?.includes('assets/*.js')
     );
     if (assetEntry === undefined) {
       throw new Error('no web_accessible_resources entry exposes assets/*');
@@ -113,7 +113,7 @@ describe('web_accessible_resources covers every content-script host', () => {
   // reason rather than on an opaque set difference.
   it.each(perBrowser)('%s keeps the Deep Research sandbox host', (_name, browser) => {
     const assetEntry = browser.web_accessible_resources?.find((entry) =>
-      entry.resources?.includes('assets/*')
+      entry.resources?.includes('assets/*.js')
     );
     expect(assetEntry?.matches).toContain('https://*.web-sandbox.oaiusercontent.com/*');
   });
