@@ -61,6 +61,7 @@ Usage (run from repo root):
 
 import argparse
 import base64
+import contextlib
 import hashlib
 import json
 import mimetypes
@@ -70,8 +71,14 @@ import shlex
 import shutil
 import subprocess
 import sys
+import zipfile
+import zlib
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import page_core
 
 try:
     import markdown
@@ -682,9 +689,91 @@ PERSONAL_RE = re.compile(
 )
 
 
+# An export with pictures is a .zip of `<base>.md` + `<base>-img/NN.ext`; the
+# Markdown maps note keys to those paths in this block, beside SPEC-NOTES-DATA.
+PICTURES_RE = re.compile(r"^[ \t]*<!--[ \t]*SPEC-NOTES-PICTURES\s*", re.MULTILINE)
+PICTURE_MIME = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+}
+NOTES_EXTS = (".md", ".markdown", ".json")
+
+
+def notes_text(path: Path) -> str:
+    """The export's Markdown (or JSON): the file itself, or the notes file inside a .zip."""
+    if path.suffix.lower() != ".zip":
+        return path.read_text(encoding="utf-8")
+    try:
+        with zipfile.ZipFile(path) as z:
+            names = [n for n in z.namelist() if n.lower().endswith(NOTES_EXTS)]
+            if not names:
+                raise ValueError("the .zip holds no notes file (.md)")
+            return z.read(names[0]).decode("utf-8")
+    except zipfile.BadZipFile as exc:
+        raise ValueError(f"not a readable .zip — {exc}") from None
+
+
+def read_note_pictures(path: Path) -> tuple[dict[str, list[str]], list[str]]:
+    """({note key: [data URL, …]}, [missing paths]) from an export's SPEC-NOTES-PICTURES block.
+
+    A .zip export resolves each path inside the archive; an unzipped `.md`
+    resolves it beside itself, never outside that folder.
+    """
+    text = notes_text(path)
+    matches = list(PICTURES_RE.finditer(text))
+    if not matches:
+        return {}, []
+    try:
+        loaded, _ = json.JSONDecoder().raw_decode(text, matches[-1].end())
+    except ValueError:
+        return {}, ["(the SPEC-NOTES-PICTURES block is not valid JSON)"]
+    if not isinstance(loaded, dict):
+        return {}, []
+    zf = zipfile.ZipFile(path) if path.suffix.lower() == ".zip" else None
+    base = path.parent.resolve()
+
+    def fetch(rel: str) -> bytes | None:
+        if zf is not None:
+            names = zf.namelist()
+            leaf = "/" + rel.rsplit("/", 1)[-1]
+            hit = rel if rel in names else next((n for n in names if n.endswith(leaf)), None)
+            if not hit:
+                return None
+            try:
+                return zf.read(hit)
+            except (zipfile.BadZipFile, zlib.error, RuntimeError, NotImplementedError):
+                # A damaged member (failed CRC, bad deflate stream): this picture
+                # is reported, the notes and the other pictures still seed.
+                return None
+        f = (base / rel).resolve()
+        return f.read_bytes() if f.is_file() and f.is_relative_to(base) else None
+
+    out: dict[str, list[str]] = {}
+    missing: list[str] = []
+    try:
+        for key, rels in loaded.items():
+            if not isinstance(rels, list):
+                continue
+            for rel in rels:
+                data = fetch(rel) if isinstance(rel, str) else None
+                mime = PICTURE_MIME.get(Path(str(rel)).suffix.lower())
+                if data is None or mime is None:
+                    missing.append(str(rel))
+                    continue
+                url = f"data:{mime};base64,{base64.b64encode(data).decode()}"
+                out.setdefault(key, []).append(url)
+    finally:
+        if zf is not None:
+            zf.close()
+    return out, missing
+
+
 def read_notes(path: Path) -> dict:
     """Notes from an exported reader file: raw JSON, or the block the export embeds."""
-    text = path.read_text(encoding="utf-8")
+    text = notes_text(path)
     try:
         loaded = json.loads(text)
     except ValueError:
@@ -722,16 +811,24 @@ def read_notes(path: Path) -> dict:
 # ---------------------------------------------------------------- HTML build
 
 
-def has_note_field(it: dict, seed_notes: dict) -> bool:
+def has_note_field(
+    it: dict, seed_notes: dict, seed_pictures: dict[str, list[str]] | None = None
+) -> bool:
     """One note field per section with something to comment on — never on a bare heading.
 
     Splitting on ## and ### gives each option its own slot, but a heading
     followed straight by a subheading has no body of its own: a field there sat
     under a title with nothing to annotate, and read as a field placed at
     random. A seeded note keeps its field, so a note written against an earlier
-    revision is never dropped by a rebuild.
+    revision is never dropped by a rebuild. A picture-only note counts too: its
+    text is empty, and without a field the picture would land under "Unplaced
+    notes" although its section still exists.
     """
-    return bool(it["body_html"].strip()) or bool(seed_notes.get(it["domid"], "").strip())
+    return (
+        bool(it["body_html"].strip())
+        or bool(seed_notes.get(it["domid"], "").strip())
+        or bool((seed_pictures or {}).get(it["domid"]))
+    )
 
 
 def esc(t: str) -> str:
@@ -748,6 +845,7 @@ def build_html(
     ns_key: str | None = None,
     export_stem: str | None = None,
     baked: bool = False,
+    seed_pictures: dict[str, list[str]] | None = None,
 ) -> str:
     """The self-contained HTML reader.
 
@@ -758,7 +856,9 @@ def build_html(
     before the stamp; the Export button appends the export's own stamp and `-notes.md`.
     """
     seed_notes = seed_notes or {}
-    total_notes = sum(has_note_field(it, seed_notes) for _, p in parts for it in p["items"])
+    total_notes = sum(
+        has_note_field(it, seed_notes, seed_pictures) for _, p in parts for it in p["items"]
+    )
     # `ns_key` is the output stem when it is not the kind: two design docs in
     # one folder are two readers, and a namespace keyed on the kind alone let
     # one's notes surface under the other's headings.
@@ -805,9 +905,9 @@ def build_html(
             )
         for it in p["items"]:
             tag = "h3" if it["level"] == 2 else "h4"
-            noted = has_note_field(it, seed_notes)
+            noted = has_note_field(it, seed_notes, seed_pictures)
             cls = f"sec l{it['level']}" + ("" if noted else " bare")
-            # Block notes (✎ beside each paragraph, list item or table) are
+            # Block notes (a comment button beside each paragraph, list item or table) are
             # created in the browser; the article carries the label they take.
             body.append(
                 f'<article class="{cls}" id="{it["domid"]}" data-ref="{esc(it["key"])}" '
@@ -826,7 +926,7 @@ def build_html(
                 body.append(
                     f'<div class="note" data-for="{it["domid"]}">'
                     f'<label class="note-head" for="n-{it["domid"]}">'
-                    f'<span class="note-ico" aria-hidden="true">✎</span>'
+                    f'<span class="note-ico" aria-hidden="true">{page_core.BUBBLE_SVG}</span>'
                     f'<span class="note-label">Your note</span>'
                     f'<span class="note-ref">{esc(it["key"])}</span></label>'
                     f'<textarea class="note-ta" data-key="{esc(it["domid"])}" id="n-{it["domid"]}" '
@@ -840,14 +940,13 @@ def build_html(
 
     page = HTML_TEMPLATE
     page = page.replace("__TITLE__", esc(title))
-    page = page.replace(
-        "__SOURCE_SHA__", " ".join(p["source_sha256"] for _, p in parts if "source_sha256" in p)
-    )
+    source_sha = " ".join(p["source_sha256"] for _, p in parts if "source_sha256" in p)
+    page = page.replace("__SOURCE_SHA__", source_sha)
     page = page.replace("__GEN_DATE__", gen_date)
     page = page.replace("__TOTAL__", str(total_notes))
     page = page.replace("__TOC__", toc_html)
     page = page.replace("__BODY__", body_html)
-    page = page.replace("__CSS__", CSS)
+    page = page.replace("__CSS__", page_core.css())
     page = page.replace("__DOC_LABEL__", esc(single_label))
     # The export lands in the reviewer's Downloads beside everything else they saved
     # that week, so its name says what it annotates the way the reader's does:
@@ -856,10 +955,16 @@ def build_html(
         export_stem = f"{slug(title)}-{doc_slug}-v{doc_version(parts)}"
     page = page.replace(
         "__JS__",
-        JS.replace("__LS_NS__", ls_ns)
-        .replace("__EXPORT_STEM__", export_stem)
-        .replace("__DOC_LABEL__", single_label)
-        .replace("__BAKED__", "true" if baked else "false"),
+        page_core.js(
+            {
+                "__LS_NS__": ls_ns,
+                "__EXPORT_STEM__": export_stem,
+                "__DOC_LABEL__": single_label,
+                "__BAKED__": "true" if baked else "false",
+                "__SOURCE_SHA__": source_sha,
+                "__BUILT__": generation_time().astimezone(UTC).strftime("%Y-%m-%dT%H:%MZ"),
+            }
+        ),
     )
     if baked:
         page = page.replace("(annotatable)</title>", "(reviewed)</title>")
@@ -869,11 +974,16 @@ def build_html(
             "<p>Reviewed copy: the notes returned on this revision, in place beside what "
             "they are about. Read-only.</p>",
         )
-    page = page.replace(
-        "__SEED_NOTES__",
-        json.dumps(seed_notes, ensure_ascii=False).replace("<", "\\u003c"),
-    )
-    return page
+    # Pictures returned with the notes are data URLs: a rebuilt reader shows
+    # them, and a reviewed copy keeps them beside the note they belong to.
+    # Both values go in one pass: replacing one and then the other would scan
+    # the first's text for the second's token, and a note that quotes the token
+    # would be rewritten (and, with pictures, break the script).
+    seeds = {
+        "__SEED_NOTES__": json.dumps(seed_notes, ensure_ascii=False).replace("<", "\\u003c"),
+        "__SEED_PICTURES__": json.dumps(seed_pictures or {}).replace("<", "\\u003c"),
+    }
+    return re.sub("__SEED_NOTES__|__SEED_PICTURES__", lambda m: seeds[m.group(0)], page)
 
 
 # ---------------------------------------------------------------- Markdown build
@@ -956,7 +1066,9 @@ def build_markdown(
     return "\n".join(out)
 
 
-def block_notes(notes: dict, domid: str) -> list[tuple[str, str, str]]:
+def block_notes(
+    notes: dict, domid: str, pictures: dict[str, list[str]] | None = None
+) -> list[tuple[str, str, str]]:
     """(key, quoted anchor, note) for the block notes of one section, in key order.
 
     A block note's key is `<domid>~<hash of the block's text>`; its anchor text
@@ -965,7 +1077,9 @@ def block_notes(notes: dict, domid: str) -> list[tuple[str, str, str]]:
     """
     rows = []
     for key, note in notes.items():
-        if not key.startswith(domid + "~") or key.endswith("~q") or not note.strip():
+        if not key.startswith(domid + "~") or key.endswith("~q"):
+            continue
+        if not note.strip() and not (pictures and pictures.get(key)):
             continue
         rows.append((key, notes.get(key + "~q", "").strip(), note.strip()))
     return sorted(rows)
@@ -985,6 +1099,12 @@ PICTURE_WIDTH = 1400
 PICTURE_QUALITY = 82
 
 
+# What `Pictures._name` can produce: `NN-<label><ext>`, whatever the source extension
+# was (a linked .avif is copied as it is). Matching the shape, not an extension list,
+# keeps a copy of any format prunable.
+GENERATED_PICTURE_RE = re.compile(r"^\d{2,}-.+\.[^./]+$")
+
+
 class Pictures:
     """Writes each picture once into `<stem>-img/` and hands back its relative path.
 
@@ -995,6 +1115,7 @@ class Pictures:
 
     def __init__(self, img_dir: Path, width: int, quality: int) -> None:
         self.dir, self.width, self.quality = img_dir, width, quality
+        self.written: set[str] = set()
         self.done: dict[Path, str] = {}
         self.count = 0
         self.warned = False
@@ -1003,7 +1124,24 @@ class Pictures:
         self.count += 1
         base = f"{self.count:02d}-{slug(label)[:48].rstrip('-')}"
         self.dir.mkdir(parents=True, exist_ok=True)
+        self.written.add(f"{base}{ext}")
         return self.dir / f"{base}{ext}"
+
+    def prune(self) -> None:
+        """Delete files this copy generated earlier and no longer links.
+
+        A re-bake after a screenshot was redacted must not leave the old file
+        beside the new Markdown, where `git add` would commit it. Only names this
+        class generates (`NN-<label>.<ext>`) in this copy's own directory
+        are touched, and only those not written by this run.
+        """
+        if not self.dir.is_dir():
+            return
+        for f in self.dir.iterdir():
+            if f.is_file() and f.name not in self.written and GENERATED_PICTURE_RE.match(f.name):
+                f.unlink()
+        with contextlib.suppress(OSError):  # still holds something that is not ours
+            self.dir.rmdir()
 
     def rel(self, f: Path) -> str:
         return f"{self.dir.name}/{f.name}"
@@ -1011,6 +1149,18 @@ class Pictures:
     def svg(self, svg: str, label: str) -> str:
         out = self._name(label, ".svg")
         out.write_text(svg if svg.endswith("\n") else svg + "\n", encoding="utf-8")
+        return self.rel(out)
+
+    def data(self, url: str, label: str) -> str | None:
+        """A note's picture (a data URL, already downscaled by the reader) as a file."""
+        m = re.match(r"data:image/([a-z0-9.+-]+);base64,(.*)$", url, re.I | re.S)
+        if not m:
+            return None
+        ext = "." + m.group(1).lower().replace("jpeg", "jpg")
+        if ext not in PICTURE_MIME:
+            return None
+        out = self._name(label, ext)
+        out.write_bytes(base64.b64decode(m.group(2)))
         return self.rel(out)
 
     def file(self, src: Path, label: str) -> str:
@@ -1049,6 +1199,55 @@ class Pictures:
         return self.done[key]
 
 
+FENCE_RE = re.compile(
+    r"^ {0,3}(`{3,}(?!.*`)|~{3,})"
+)  # a backtick fence's info string has no backtick
+CODE_SPAN_RE = re.compile(
+    r"(?<![`\\])(?:\\\\)*(`+)(?!`)"
+    r"(?:(?!\n[ \t]*\n)(?!\n[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t])(?!\n {0,3}(?:>|#{1,6}[ \t])).)*?(?<!`)\1(?!`)",
+    re.S,
+)  # one paragraph, list item, quote or heading; opener not escaped (backslash parity)
+REF_IMAGE_RE = re.compile(r"!\[([^\]]*)\](?:\[([^\]]*)\])?(?!\()")
+REF_DEF_RE = re.compile(r"^( {0,3}\[)([^\]]+)(\]:[ \t]*)(<[^>]+>|\S+)", re.M)
+
+
+def _prose_chunks(text: str) -> list[tuple[str, bool]]:
+    """Split Markdown into (chunk, is_code) pieces: fenced blocks are code, the rest is prose."""
+    out: list[tuple[str, bool]] = []
+    cur: list[str] = []
+    fence = ""
+    for line in text.splitlines(keepends=True):
+        m = FENCE_RE.match(line)
+        if not fence and m:
+            if cur:
+                out.append(("".join(cur), False))
+            cur, fence = [line], m.group(1)
+        elif (
+            fence
+            and m
+            and m.group(1)[0] == fence[0]
+            and len(m.group(1)) >= len(fence)
+            and not line.strip().strip(fence[0])
+        ):
+            cur.append(line)
+            out.append(("".join(cur), True))
+            cur, fence = [], ""
+        else:
+            cur.append(line)
+    if cur:
+        out.append(("".join(cur), bool(fence)))  # an unclosed fence runs to the end
+    return out
+
+
+def _outside_code_spans(text: str, fn: Callable[[str], str]) -> str:
+    """`fn` over the parts of a prose chunk that are not inline code spans."""
+    parts, pos = [], 0
+    for m in CODE_SPAN_RE.finditer(text):
+        parts += [fn(text[pos : m.start()]), m.group(0)]
+        pos = m.end()
+    return "".join(parts) + fn(text[pos:])
+
+
 def github_body(it: dict, pics: Pictures) -> str:
     """A section's Markdown with drawspec fences and local pictures swapped for files."""
     text, diagrams = extract_drawspec(it["raw_body"])
@@ -1069,14 +1268,42 @@ def github_body(it: dict, pics: Pictures) -> str:
         new = local(m.group(2))
         return f"{m.group(1)}{new}{m.group(3)}" if new else m.group(0)
 
-    text = IMG_SRC_RE.sub(html_img, MD_IMAGE_RE.sub(md_img, text))
+    def images(seg: str) -> str:
+        return IMG_SRC_RE.sub(html_img, MD_IMAGE_RE.sub(md_img, seg))
+
+    # Pictures, never code: a literal `![x](a.png)` in a fence or a span is an example.
+    # Reference-style pictures (`![alt][ref]`) are rewritten at their `[ref]: path` definition.
+    wanted: set[str] = set()
+
+    def note_refs(seg: str) -> str:
+        for m in REF_IMAGE_RE.finditer(seg):
+            wanted.add(" ".join((m.group(2) or m.group(1)).split()).casefold())
+        return seg
+
+    def ref_defs(chunk: str) -> str:
+        def swap(m: re.Match[str]) -> str:
+            if " ".join(m.group(2).split()).casefold() not in wanted:
+                return m.group(0)
+            new = local(m.group(4))
+            return f"{m.group(1)}{m.group(2)}{m.group(3)}{new}" if new else m.group(0)
+
+        return REF_DEF_RE.sub(swap, chunk)
+
+    chunks = _prose_chunks(text)
+    for chunk, is_code in chunks:
+        if not is_code:
+            _outside_code_spans(chunk, note_refs)
+    text = "".join(
+        c if is_code else _outside_code_spans(c, lambda seg: images(ref_defs(seg)))
+        for c, is_code in chunks
+    )
     # After the pictures, so a diagram's own file is not taken for one of them.
     for (token, _), svg in zip(diagrams, it.get("svgs", []), strict=False):
         text = text.replace(token, f"![diagram]({pics.svg(svg, it['label'] + ' diagram')})")
     return text
 
 
-def note_alert(label: str, quote: str | None, text: str) -> str:
+def note_alert(label: str, quote: str | None, text: str, pictures: list[str] | None = None) -> str:
     """One note as a GitHub alert; an anchored note says which passage it is on."""
     if quote is None:
         head = f"**Review note** · {label}"
@@ -1084,16 +1311,26 @@ def note_alert(label: str, quote: str | None, text: str) -> str:
         head = f"**Review note** on _“{' '.join(quote.split())}”_"
     else:
         head = f"**Review note** · {label} _(its passage changed since)_"
-    lines = ["[!NOTE]", head, ""] + [ln.rstrip() for ln in text.strip().split("\n")]
+    lines = ["[!NOTE]", head, ""]
+    if text.strip():
+        lines += [ln.rstrip() for ln in text.strip().split("\n")]
+    for i, rel in enumerate(pictures or [], 1):
+        lines += ([""] if len(lines) > 3 else []) + [f"![note picture {i}]({rel})"]
     return "\n".join(("> " + ln).rstrip() for ln in lines)
 
 
-def section_notes(notes: dict, domid: str) -> list[tuple[str | None, str]]:
-    """(quote or None for the section note, text), the section note first."""
-    rows: list[tuple[str | None, str]] = []
-    if notes.get(domid, "").strip():
-        rows.append((None, notes[domid]))
-    rows += [(quote, note) for _key, quote, note in block_notes(notes, domid)]
+def section_notes(
+    notes: dict, domid: str, pictures: dict[str, list[str]] | None = None
+) -> list[tuple[str, str | None, str]]:
+    """(key, quote or None for the section note, text), the section note first.
+
+    A note holding only pictures counts, so its pictures are not dropped.
+    """
+    pictures = pictures or {}
+    rows: list[tuple[str, str | None, str]] = []
+    if notes.get(domid, "").strip() or pictures.get(domid):
+        rows.append((domid, None, notes.get(domid, "")))
+    rows += [(key, quote, note) for key, quote, note in block_notes(notes, domid, pictures)]
     return rows
 
 
@@ -1106,10 +1343,17 @@ def build_github_markdown(
     html_name: str,
     pics: Pictures,
     reviewed: bool,
+    note_pictures: dict[str, list[str]] | None = None,
 ) -> tuple[str, int]:
     """The Markdown copy GitHub renders; returns (text, notes placed)."""
+    note_pictures = note_pictures or {}
     known = {it["domid"] for _, p in parts for it in p["items"]}
-    placed = sum(len(section_notes(notes, d)) for d in known)
+    placed = sum(len(section_notes(notes, d, note_pictures)) for d in known)
+
+    def alert(label: str, key: str, quote: str | None, text: str) -> str:
+        files = [pics.data(src, f"{label} note") for src in note_pictures.get(key, [])]
+        return note_alert(label, quote, text, [f for f in files if f])
+
     if reviewed:
         lead = (
             f"> Reviewed copy of the {single_label.lower()}: the document as reviewed, with {placed} "
@@ -1138,585 +1382,18 @@ def build_github_markdown(
             body = github_body(it, pics).strip()
             if body:
                 out += [body, ""]
-            for quote, text in section_notes(notes, it["domid"]):
-                out += [note_alert(it["label"], quote, text), ""]
+            for key, quote, text in section_notes(notes, it["domid"], note_pictures):
+                out += [alert(it["label"], key, quote, text), ""]
     lost = sorted({k.split("~")[0] for k in notes if not k.endswith("~q")} - known)
-    rows = [(d, q, t) for d in lost for q, t in section_notes(notes, d)]
+    rows = [(d, *row) for d in lost for row in section_notes(notes, d, note_pictures)]
     if rows:
         out += ["## Unplaced notes — their section changed", ""]
-        out += [note_alert(d, q, t) + "\n" for d, q, t in rows]
+        out += [alert(d, k, q, t) + "\n" for d, k, q, t in rows]
     return "\n".join(out).rstrip() + "\n", placed
 
 
-# ---------------------------------------------------------------- CSS / JS / HTML template
-
-CSS = r"""
-:root{
-  --bg:#fbfaf7;--fg:#1d1c1a;--muted:#5f5c56;--line:#e3ded4;
-  --card:#ffffff;--accent:#0f766e;--accent2:#9a4a0b;--chip:#e8efed;
-  --note:#fffaf0;--note-line:#d9a441;--note-fg:#7a3b06;--code:#f1eee8;--link:#0f766e;
-  --measure:70ch;
-  --serif:Charter,"Bitstream Charter","Iowan Old Style","Sitka Text",Cambria,Georgia,serif;
-  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{
-  margin:0;background:var(--bg);color:var(--fg);
-  font:17px/1.65 var(--sans);
-  padding-bottom:48px;
-}
-/* The document reads in a book face; the reader's own chrome (bars, buttons,
-   headings, notes) stays in the UI face, so the two never blur together. */
-.sec-body{font-family:var(--serif);font-size:1.06em;line-height:1.7}
-.sec-body table,.sec-body pre{font-family:var(--sans)}
-.sec-body pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-.wrap{max-width:calc(var(--measure) + 120px);margin:0 auto;padding:0 16px}
-a{color:var(--link);text-underline-offset:2px}
-code{background:var(--code);padding:.08em .35em;border-radius:5px;font-size:.86em;
-  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;word-break:break-word}
-pre{background:var(--code);padding:12px;border-radius:8px;overflow:auto;font-size:.88em;line-height:1.5}
-pre code{background:none;padding:0;font-size:1em}
-.topbar{position:sticky;top:0;z-index:30;background:var(--bg);
-  border-bottom:1px solid var(--line);backdrop-filter:saturate(120%) blur(6px)}
-.topbar .wrap{display:flex;align-items:center;gap:8px;padding-top:10px;padding-bottom:10px}
-.brand{font-weight:700;font-size:16px;margin-right:auto;letter-spacing:.2px;min-width:0;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.brand small{font-weight:500;color:var(--muted);display:block;font-size:11px;letter-spacing:0}
-.btn{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--fg);
-  border-radius:9px;padding:8px 11px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
-.btn:active{transform:translateY(1px)}
-.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-.count{font-size:12px;color:var(--muted);white-space:nowrap;font-weight:600}
-.savestate{font-size:12px;font-weight:700;white-space:nowrap;transition:color .2s}
-.savestate.ok{color:var(--accent)}
-.savestate.warn{color:#9a4a0b}
-.statusbar{border-bottom:1px solid var(--line);background:var(--card)}
-.statusbar .wrap{padding:7px 16px;font-size:12px;color:var(--muted)}
-#warnbar{display:none;background:#fff4e5;border-bottom:1px solid var(--note-line);color:#7c2d12}
-#warnbar .wrap{padding:10px 16px;font-size:13px;line-height:1.45}
-.hero{padding:34px 0 8px}
-.hero h1{font-size:2rem;line-height:1.15;margin:.1em 0 .3em;letter-spacing:-.02em}
-.hero p{color:var(--muted);margin:.3em 0;max-width:var(--measure)}
-.help{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:4px 14px;margin:14px 0}
-.help summary{cursor:pointer;font-weight:600;padding:10px 0}
-.help ul{margin:.2em 0 1em;padding-left:1.2em}
-.help li{margin:.3em 0}
-.toc{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:4px 14px;margin:14px 0}
-.toc>summary{cursor:pointer;font-weight:700;padding:11px 0;font-size:15px}
-.toc-part{margin:2px 0;border-top:1px solid var(--line)}
-.toc-part>summary{cursor:pointer;padding:9px 2px;font-weight:600;font-size:14px}
-.toc-part ul{margin:.1em 0 .7em;padding-left:1.1em}
-.toc-part li{margin:.22em 0;font-size:13.5px;line-height:1.4}
-.toc-part a,.toc-flat a{text-decoration:none}
-.toc-flat{margin:.1em 0 .8em;padding-left:1.1em}
-.toc-flat li{margin:.25em 0;font-size:14px;line-height:1.4;break-inside:avoid}
-.toc-flat li.sub{margin-left:1.1em;font-size:13px}
-.toc-flat a:hover{text-decoration:underline}
-.toc-part a:hover{text-decoration:underline}
-.part{margin:30px 0}
-.part-title{font-size:1.45rem;line-height:1.25;border-bottom:2px solid var(--accent);
-  padding-bottom:8px;margin:18px 0 10px}
-.badge{display:inline-block;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;
-  vertical-align:middle;padding:3px 7px;border-radius:6px;margin-right:8px}
-.badge.spec,.badge.plan{background:var(--chip);color:var(--accent)}
-.badge.workspace{background:var(--chip);color:var(--accent2)}
-/* Two heading levels, told apart by size, weight and a rule: a ## section opens
-   with a full-width rule; a ### section sits indented under it on a side rule. */
-.sec{scroll-margin-top:72px}
-.sec.l2{padding:22px 0 6px;border-top:1px solid var(--line);margin-top:18px}
-.part>.sec.l2:first-of-type{border-top:none;margin-top:0}
-.sec.l3{margin:6px 0 6px 2px;padding:2px 0 2px 14px;border-left:3px solid var(--line)}
-.sec-h{margin:6px 0 8px;line-height:1.3}
-h3.sec-h{font-size:1.3rem;font-weight:750}
-h4.sec-h{font-size:1.08rem;font-weight:650;color:var(--fg)}
-.sec.bare>.sec-h{margin-bottom:2px}
-.chip{display:inline-block;font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;
-  color:var(--accent);background:var(--chip);border-radius:6px;padding:2px 7px;margin-right:8px;vertical-align:middle}
-h4 .chip{font-size:11px;color:var(--muted)}
-.sec-title{vertical-align:middle}
-.sec-body{margin:.2em 0 .4em}
-.sec-body p,.sec-body li,.sec-body blockquote{max-width:var(--measure)}
-.sec-body p{margin:.6em 0}
-.sec-body ul,.sec-body ol{margin:.5em 0;padding-left:1.35em}
-.sec-body li{margin:.3em 0}
-.sec-body h4,.sec-body h5,.sec-body h6{font-size:1em;margin:1em 0 .3em}
-.sec-body blockquote{margin:.7em 0;padding:.5em .9em;border-left:3px solid var(--accent);
-  background:var(--code);border-radius:0 8px 8px 0;color:var(--fg)}
-.sec-body blockquote p{margin:.3em 0}
-.sec-body figure.drawspec{margin:.8em 0;overflow-x:auto}
-.sec-body figure.drawspec svg{display:block;max-width:100%;height:auto;margin:0 auto}
-.sec-body table{border-collapse:separate;border-spacing:0;font-size:14px;line-height:1.45;margin:.8em 0;
-  display:block;width:max-content;max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
-.sec-body th,.sec-body td{border-bottom:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
-.sec-body tr:last-child td{border-bottom:none}
-.sec-body tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--chip) 45%,transparent)}
-.sec-body th{background:var(--chip);font-weight:700;font-size:12.5px;letter-spacing:.02em}
-.sec-body strong{font-weight:700}
-/* The note field: the one thing on the page that is the reviewer's, so it must
-   not read as more document — but an empty one must not shout over the text
-   either. Empty: a quiet dashed margin slip. Focused: it opens into a writing
-   card. Written in: a solid amber card that stands out on a skim. */
-.note{max-width:var(--measure);background:transparent;border:1.5px dashed var(--note-line);
-  border-radius:10px;padding:6px 12px;margin:14px 0 20px;opacity:.78;
-  transition:background .15s,box-shadow .15s,opacity .15s,padding .15s}
-.note:hover{opacity:1}
-.note:focus-within,.note.filled{opacity:1;background:var(--note);border-style:solid;
-  border-left:4px solid var(--note-line);padding:10px 14px}
-.note:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,var(--note-line) 28%,transparent),0 6px 20px #0000000f}
-.note-head{display:flex;align-items:center;gap:8px;cursor:text}
-.note-ico{color:var(--note-fg);font-weight:800}
-.note-label{font-size:11px;font-weight:800;color:var(--note-fg);text-transform:uppercase;letter-spacing:.07em}
-.note-ref{margin-left:auto;font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:var(--muted);
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-/* While empty the label row collapses into the placeholder line beside the icon. */
-.note:not(.filled):not(:focus-within){display:flex;align-items:center;gap:8px}
-.note:not(.filled):not(:focus-within) .note-label,
-.note:not(.filled):not(:focus-within) .note-ref{display:none}
-.note:focus-within .note-head,.note.filled .note-head{margin-bottom:4px}
-.note-ta{display:block;width:100%;border:none;background:transparent;color:var(--fg);font:inherit;font-size:16px;
-  resize:none;outline:none;line-height:1.55;padding:2px 0;overflow:hidden;min-height:1.6em}
-.note:focus-within .note-ta{min-height:4.8em}
-.note-ta::placeholder{color:var(--muted);opacity:1;font-style:italic}
-.modal{position:fixed;inset:0;z-index:60;background:#0008;display:none;align-items:center;justify-content:center;padding:16px}
-.modal.open{display:flex}
-.modal-card{background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:680px;width:100%;
-  max-height:86vh;display:flex;flex-direction:column;padding:16px}
-.modal-card h3{margin:.1em 0 .5em}
-.modal-card p{color:var(--muted);font-size:13.5px;margin:.2em 0 .6em}
-.modal-card textarea{width:100%;flex:1;min-height:220px;border:1px solid var(--line);border-radius:8px;
-  background:var(--bg);color:var(--fg);font:13px/1.5 ui-monospace,Menlo,monospace;padding:10px;resize:vertical}
-.modal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.hidden-input{display:none}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:32px;z-index:70;background:#111;color:#fff;
-  padding:9px 14px;border-radius:9px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none}
-.toast.show{opacity:.96}
-/* Phone width: smaller type, the hint dropped. */
-@media(max-width:600px){
-  body{font-size:16px}
-  .hero h1{font-size:1.45rem}
-  .part-title{font-size:1.25rem}
-  h3.sec-h{font-size:1.15rem}
-  h4.sec-h{font-size:1rem}
-  .sec.l3{padding-left:10px}
-  .statusbar .hint{display:none}
-  .topbar .btn{padding:7px 9px}
-  .toast{bottom:24px}
-}
-/* Block notes: a faint ✎ in the right margin of every paragraph, item and table. */
-.bn-host{position:relative}
-.bn-btn{position:absolute;top:0;right:-34px;width:26px;height:26px;border-radius:7px;border:1px solid transparent;
-  background:transparent;color:var(--note-fg);font-size:14px;line-height:1;cursor:pointer;opacity:.3;padding:0}
-.bn-host:hover>.bn-btn,.bn-btn:focus-visible,.bn-btn.has{opacity:1;border-color:var(--note-line);background:var(--note)}
-.bn-btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.note.bnote{margin:6px 0 12px}
-li>.note.bnote{margin:6px 0}
-@media(max-width:820px){.bn-host{padding-right:30px}.bn-btn{right:0}}
-@media print{.topbar,.statusbar,.help,.bn-btn,.note:not(.filled){display:none}}
-/* Pictures: full column width, zoomed in place (see the zoom script). The frame
-   scrolls sideways; its height follows the picture, so the page scrolls past it. */
-.sec-body p:has(img){max-width:none}
-.zwrap{margin:.6em 0}
-.zbox{overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y;border:1px solid var(--line);border-radius:8px;
-  background:#fff;overscroll-behavior-x:contain}
-.zbox>img,.zbox>svg{display:block;margin:0 auto;width:100%;max-width:none!important;height:auto;cursor:zoom-in;-webkit-user-drag:none;user-select:none}
-.zwrap.on .zbox>img,.zwrap.on .zbox>svg{cursor:zoom-out}
-.zbar{display:none;position:sticky;top:58px;z-index:5;align-items:center;gap:6px;padding:4px 0;background:var(--bg)}
-.zwrap.on .zbar{display:flex}
-.zbar button{font:inherit;font-size:14px;min-width:34px;height:30px;border:1px solid var(--line);border-radius:7px;
-  background:var(--card);color:var(--fg);cursor:pointer}
-.zpct{font-size:12px;color:var(--muted);min-width:3.4em;text-align:center}
-.zhint{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-/* Reviewed copy (--bake): the notes as text, no controls. */
-.note-text{white-space:pre-wrap;font-size:16px;line-height:1.55;overflow-wrap:anywhere}
-body.baked #btn-import,body.baked #btn-export,body.baked .savestate,body.baked .statusbar,body.baked .help,
-body.baked .bn-btn,body.baked #warnbar{display:none!important}
-"""
-
-JS = r"""
-(function(){
-  var NS = '__LS_NS__';
-  // A reviewed copy (--bake) shows only the notes it was built with: nothing from
-  // this browser's storage, nothing editable.
-  var BAKED = __BAKED__;
-  var tas = Array.prototype.slice.call(document.querySelectorAll('.note-ta'));
-
-  function autoGrow(t){t.style.height='auto';t.style.height=(t.scrollHeight)+'px';}
-  function setFilled(t){var box=t.closest('.note');if(box){box.classList.toggle('filled',t.value.trim()!=='');}}
-  function updateCount(){
-    var n=0;tas.forEach(function(t){if(t.value.trim()!=='')n++;});
-    var el=document.getElementById('count');if(el){el.textContent=n+' / '+tas.length+' notes';}
-    return n;
-  }
-  var lsOK=true,dirty=false;
-  try{localStorage.setItem('__vs__','1');localStorage.removeItem('__vs__');}catch(e){lsOK=false;}
-  var WARN='⚠ Not saving — tap Save / Export';
-  function nowStamp(){var d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());}
-  function setState(txt,cls){var el=document.getElementById('savestate');if(el){el.textContent=txt;el.className='savestate '+(cls||'');}}
-  // An edit still inside the 350 ms debounce is saved on the way out, so closing
-  // the page right after typing (no blur) no longer loses it (#541).
-  function flushSaves(){Object.keys(pending).forEach(function(k){clearTimeout(saveTimers[k]);save(pending[k]);});pending={};}
-  window.addEventListener('pagehide',flushSaves);
-  window.addEventListener('beforeunload',function(e){flushSaves();if(!lsOK&&dirty){e.preventDefault();e.returnValue='';}});
-
-  var saveTimers={},pending={};
-  function save(t){
-    if(!lsOK){dirty=true;setState(WARN,'warn');return;}
-    var k=NS+t.dataset.key;
-    try{
-      // An empty note is stored as "", not removed: a missing key means "never
-      // touched" and the loader falls back to the seed, so removing it brought a
-      // seeded note back after the reviewer had deliberately cleared it (#477).
-      localStorage.setItem(k,t.value.trim()===''?'':t.value);
-      // A block note keeps its quote beside it, so it still says what it was
-      // about after its paragraph changes (export and re-seed read `<key>~q`).
-      if(t.closest('.bnote')){localStorage.setItem(k+'~q',t.dataset.quote||'');}
-      dirty=true;setState('✓ Saved '+nowStamp(),'ok');
-    }catch(e){dirty=true;lsOK=false;document.getElementById('warnbar').style.display='block';setState(WARN,'warn');}
-  }
-  var SEED=(typeof SPEC_SEED_NOTES!=='undefined')?SPEC_SEED_NOTES:{};
-  function wire(t){
-    // Seed first, then let storage override it. With the read inside the same
-    // try as the seed, a throwing localStorage skipped the seed too and the
-    // reader came up empty exactly when it could save nothing (#477).
-    if(Object.prototype.hasOwnProperty.call(SEED,t.dataset.key)){
-      var sv=SEED[t.dataset.key];if(typeof sv==='string'){t.value=sv;}}
-    if(!BAKED){try{var v=localStorage.getItem(NS+t.dataset.key);if(v!=null){t.value=v;}}catch(e){}}
-    autoGrow(t);setFilled(t);
-    t.addEventListener('input',function(){
-      autoGrow(t);setFilled(t);updateCount();dirty=true;
-      var k=t.dataset.key;pending[k]=t;
-      clearTimeout(saveTimers[k]);
-      saveTimers[k]=setTimeout(function(){delete pending[k];save(t);},350);
-    });
-    t.addEventListener('blur',function(){
-      save(t);
-      // An emptied block note folds away again; its ✎ stays to reopen it.
-      var box=t.closest('.bnote');
-      if(box&&t.value.trim()===''){closeBlock(box);}
-    });
-  }
-  tas.forEach(wire);
-
-  // ---- Block notes: a ✎ beside every paragraph, list item and table. The key is
-  // the section id plus a hash of the block's text, so a note stays with its
-  // paragraph when others are added around it; `<key>~q` carries the quoted text.
-  function hash(s){var h=5381;for(var i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))|0;}return (h>>>0).toString(36);}
-  function plain(el){var c=el.cloneNode(true);
-    Array.prototype.forEach.call(c.querySelectorAll('.bn-btn,.bnote,ul,ol'),function(x){x.remove();});
-    return c.textContent.replace(/\s+/g,' ').trim();}
-  function quoteOf(text){return text.length>90?text.slice(0,87)+'…':text;}
-  var hosts={},blockBtn={};
-  function hostsOf(body){
-    var out=[];
-    Array.prototype.forEach.call(body.children,function(el){
-      var tag=el.tagName;
-      if(tag==='UL'||tag==='OL'){Array.prototype.forEach.call(el.querySelectorAll('li'),function(li){out.push(li);});return;}
-      if(tag==='HR')return;
-      if(tag==='TABLE'||tag==='PRE'||tag==='FIGURE'){
-        // These scroll sideways; the ✎ goes on a wrapper so it does not scroll away.
-        var w=document.createElement('div');el.parentNode.insertBefore(w,el);w.appendChild(el);el=w;}
-      out.push(el);
-    });
-    return out;
-  }
-  Array.prototype.forEach.call(document.querySelectorAll('article.sec'),function(art){
-    var body=art.querySelector(':scope > .sec-body');if(!body)return;
-    var seen={};
-    hostsOf(body).forEach(function(el){
-      var text=plain(el);if(text==='')return;
-      var h=hash(text);seen[h]=(seen[h]||0)+1;
-      var key=art.id+'~'+h+(seen[h]>1?'-'+seen[h]:'');
-      el.classList.add('bn-host');el.dataset.bkey=key;el.dataset.quote=quoteOf(text);
-      var b=document.createElement('button');
-      b.type='button';b.className='bn-btn';b.textContent='✎';
-      b.title='Note on this';b.setAttribute('aria-label','Add a note on this point');
-      b.addEventListener('click',function(e){e.preventDefault();openBlock(key,true);});
-      el.appendChild(b);hosts[key]=el;blockBtn[key]=b;
-    });
-  });
-  // A key with no `~` is a section note whose section is gone; it goes to the
-  // unplaced area, never into whatever element happens to share its id (#541).
-  function openBlock(key,focus,quote){
-    var t=null;tas.forEach(function(x){if(x.dataset.key===key)t=x;});
-    if(!t){
-      var host=hosts[key],art=key.indexOf('~')<0?null:document.getElementById(key.split('~')[0]);
-      if(!host&&!art)art=unplaced();
-      var q=host?host.dataset.quote:(quote||'');
-      var box=document.createElement('div');box.className='note bnote';
-      var head=document.createElement('label');head.className='note-head';
-      var ico=document.createElement('span');ico.className='note-ico';ico.textContent='✎';
-      var lab=document.createElement('span');lab.className='note-label';lab.textContent='Your note';
-      var ref=document.createElement('span');ref.className='note-ref';
-      ref.textContent=host?'¶ '+q:(q?'¶ (text changed) '+q:'¶ text changed since this note');
-      head.appendChild(ico);head.appendChild(lab);head.appendChild(ref);
-      t=document.createElement('textarea');t.className='note-ta';t.rows=1;
-      t.placeholder='Note on this point…';t.dataset.key=key;t.dataset.quote=q;
-      if(art){t.dataset.label=art.dataset.label||'';t.dataset.part=art.dataset.part||'';t.dataset.ref=art.dataset.ref||'';}
-      box.appendChild(head);box.appendChild(t);
-      if(host&&host.tagName==='LI'){host.appendChild(box);}
-      else if(host){host.parentNode.insertBefore(box,host.nextSibling);}
-      else{var sn=art.querySelector(':scope > .note');art.insertBefore(box,sn);}
-      tas.push(t);wire(t);
-      if(blockBtn[key])blockBtn[key].classList.add('has');
-      updateCount();
-    }
-    if(focus)t.focus();
-    return t;
-  }
-  // Notes whose section no longer exists (a heading renamed or removed) are never
-  // dropped: they collect here, after the document, and still export.
-  function unplaced(){
-    var u=document.getElementById('bn-unplaced');
-    if(!u){u=document.createElement('article');u.id='bn-unplaced';u.className='sec l2';
-      u.dataset.label='Unplaced notes';u.dataset.ref='unplaced';u.dataset.part='Unplaced notes';
-      var h=document.createElement('h3');h.className='sec-h';h.textContent='Unplaced notes — their section changed';
-      u.appendChild(h);var parts=document.querySelectorAll('section.part');
-      var last=parts[parts.length-1];(last||document.body).appendChild(u);}
-    return u;
-  }
-  function closeBlock(box){
-    var t=box.querySelector('.note-ta');var i=tas.indexOf(t);if(i>=0)tas.splice(i,1);
-    if(blockBtn[t.dataset.key])blockBtn[t.dataset.key].classList.remove('has');
-    box.remove();updateCount();
-  }
-  // Reopen every block note that has text, from the seed or this browser —
-  // including one whose paragraph changed, which lands at the end of its section.
-  (function(){
-    var keys={};
-    Object.keys(SEED).forEach(function(k){keys[k]=1;});
-    if(!BAKED){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
-      if(k&&k.indexOf(NS)===0)keys[k.slice(NS.length)]=1;}}catch(e){}}
-    Object.keys(keys).sort().forEach(function(k){
-      if(/~q$/.test(k))return;
-      var v=null;
-      if(!BAKED){try{v=localStorage.getItem(NS+k);}catch(e){}}
-      if(v==null&&typeof SEED[k]==='string')v=SEED[k];
-      var q=null;try{q=localStorage.getItem(NS+k+'~q');}catch(e){}
-      if(q==null&&typeof SEED[k+'~q']==='string')q=SEED[k+'~q'];
-      if(v&&v.trim()!=='')openBlock(k,false,q||'');
-    });
-  })();
-  // Reviewed copy: each note becomes its text at full length, and an empty field goes.
-  if(BAKED){
-    document.body.classList.add('baked');
-    tas.forEach(function(t){
-      var box=t.closest('.note');
-      if(t.value.trim()===''){box.remove();return;}
-      var d=document.createElement('div');d.className='note-text';d.textContent=t.value;
-      t.replaceWith(d);box.classList.add('filled');
-      var lab=box.querySelector('.note-label');if(lab)lab.textContent='Review note';
-    });
-    return;
-  }
-  updateCount();
-  if(lsOK){setState('✓ Auto-saving','ok');}else{document.getElementById('warnbar').style.display='block';setState(WARN,'warn');}
-
-  function toast(msg){var el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');setTimeout(function(){el.classList.remove('show');},1900);}
-  function pad(n){return n<10?'0'+n:''+n;}
-  function today(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
-  function stamp(){var d=new Date();return today()+'-'+pad(d.getHours())+pad(d.getMinutes());}
-  // Named like the reader, <repo>-<doc>-v<N>-<YYYY-MM-DD-HHMM>-notes.md, stamped at export.
-  function exportName(){return '__EXPORT_STEM__-'+stamp()+'-notes.md';}
-
-  function buildExport(){
-    var byPart={},order=[],data={},n=0;
-    // Document order, so a block note sits beside its section's own note.
-    tas.slice().sort(function(a,b){return a.compareDocumentPosition(b)&4?-1:1;}).forEach(function(t){
-      var v=t.value.trim();if(v==='')return;n++;
-      data[t.dataset.key]=t.value;
-      if(t.closest('.bnote')){data[t.dataset.key+'~q']=t.dataset.quote||'';}
-      var part=t.dataset.part||'Other';
-      if(!byPart[part]){byPart[part]=[];order.push(part);}
-      byPart[part].push({label:t.dataset.label,ref:t.dataset.ref||keyFromDom(t.dataset.key,t),
-                         quote:t.closest('.bnote')?(t.dataset.quote||''):null,note:t.value});
-    });
-    var lines=['# __DOC_LABEL__ notes','','_Exported '+today()+' · '+n+' note'+(n===1?'':'s')+'._','',
-      '> Send this file back to continue the review. Notes are embedded as data at the bottom','> so importing this file restores them in the reader.',''];
-    order.forEach(function(part){
-      lines.push('## '+part,'');
-      byPart[part].forEach(function(it){
-        lines.push('**'+it.label+'**  `'+it.ref+'`');
-        if(it.quote!==null){lines.push(it.quote?'> ¶ _“'+it.quote+'”_':'> ¶ _(text changed since this note)_','>');}
-        it.note.split('\n').forEach(function(ln){lines.push('> '+ln);});
-        lines.push('');
-      });
-    });
-    // Which page wrote this, so an import into a different page can say so.
-    lines.push('<!-- SPEC-NOTES-DOC __EXPORT_STEM__ -->');
-    lines.push('<!-- SPEC-NOTES-DATA');
-    lines.push(JSON.stringify(data));
-    lines.push('-->');
-    return{text:lines.join('\n'),n:n};
-  }
-  function keyFromDom(domkey,t){var box=t.closest('.note');var r=box?box.querySelector('.note-ref'):null;return r?r.textContent:domkey;}
-
-  function download(name,text){
-    try{var blob=new Blob([text],{type:'text/markdown'});var url=URL.createObjectURL(blob);
-        var a=document.createElement('a');a.href=url;a.download=name;
-        document.body.appendChild(a);a.click();
-        setTimeout(function(){URL.revokeObjectURL(url);a.remove();},1500);return true;}catch(e){return false;}
-  }
-
-  var modal=document.getElementById('modal');
-  var modalTa=document.getElementById('modal-ta');
-  // A real dialog: focus moves in and comes back, and the page behind is inert
-  // so Tab cannot wander off under the overlay (#541).
-  var modalReturn=null;
-  function setInert(on){Array.prototype.forEach.call(document.body.children,function(c){if(c!==modal)c.inert=on;});}
-  function openModal(text){modalTa.value=text;modalReturn=document.activeElement;
-    modal.classList.add('open');setInert(true);document.getElementById('modal-copy').focus();}
-  function closeModal(){if(!modal.classList.contains('open'))return;
-    modal.classList.remove('open');setInert(false);
-    if(modalReturn&&modalReturn.focus)modalReturn.focus();modalReturn=null;}
-
-  document.getElementById('btn-export').addEventListener('click',function(){
-    var r=buildExport();
-    if(r.n===0){toast('No notes yet — add some first.');return;}
-    var saved=download(exportName(),r.text);openModal(r.text);
-    // download() returning only means the download was REQUESTED; a browser can
-    // still block or drop it. So `dirty` — what arms the unload warning — is
-    // cleared only on a confirmed copy: the clipboard promise fulfilling.
-    var cp=null;
-    try{if(navigator.clipboard&&navigator.clipboard.writeText){cp=navigator.clipboard.writeText(r.text);}}catch(e){cp=null;}
-    if(cp&&typeof cp.then==='function'){cp.then(function(){dirty=false;setState('✓ Copied to clipboard '+nowStamp(),'ok');},function(){});}
-    if(!saved){setState('⚠ Download blocked — copy the notes from this box','warn');
-               toast('Download blocked — copy the notes before leaving');return;}
-    setState('Download requested '+nowStamp(),'ok');
-    toast('Download requested — '+r.n+' note'+(r.n===1?'':'s'));
-  });
-
-  document.getElementById('modal-copy').addEventListener('click',function(){
-    // Success is reported only once a copy actually happened: the legacy
-    // execCommand returned true, or the clipboard promise fulfilled. Claiming it
-    // before writeText settled told the reviewer a rejected copy had worked (#477).
-    function report(ok){if(ok){dirty=false;setState('✓ Copied to clipboard '+nowStamp(),'ok');}
-                        toast(ok?'Copied to clipboard':'Select the text and copy');}
-    modalTa.select();var legacy=false;try{legacy=document.execCommand('copy')===true;}catch(e){}
-    if(legacy){report(true);return;}
-    var p=null;
-    try{if(navigator.clipboard&&navigator.clipboard.writeText){p=navigator.clipboard.writeText(modalTa.value);}}catch(e){p=null;}
-    if(p&&typeof p.then==='function'){p.then(function(){report(true);},function(){report(false);});}
-    else{report(false);}
-  });
-  document.getElementById('modal-dl').addEventListener('click',function(){download(exportName(),modalTa.value);toast('Download requested');});
-  document.getElementById('modal-close').addEventListener('click',closeModal);
-  modal.addEventListener('click',function(e){if(e.target===modal)closeModal();});
-  modal.addEventListener('keydown',function(e){if(e.key==='Escape')closeModal();});
-
-  // buildExport only ever writes strings, but an import takes whatever the file
-  // holds: an object arrives as "[object Object]", an array joins on commas,
-  // null becomes "null" — each then persisted over notes the reviewer wrote.
-  // The realistic trigger is a hand-edited or truncated export, not an attack;
-  // it just fails in the least useful way, silently and destructively. Skip
-  // anything that is not a string and say how many were skipped.
-  function applyData(obj){
-    var applied=0,skipped=0;
-    // Every note gets a textarea first — including a section note whose section
-    // is gone, which lands under "Unplaced notes" instead of being dropped (#541).
-    Object.keys(obj).forEach(function(k){
-      if(!/~q$/.test(k)&&typeof obj[k]==='string'&&obj[k].trim()!==''){
-        openBlock(k,false,typeof obj[k+'~q']==='string'?obj[k+'~q']:'');}
-    });
-    tas.forEach(function(t){
-      if(!Object.prototype.hasOwnProperty.call(obj,t.dataset.key))return;
-      var v=obj[t.dataset.key];
-      if(typeof v!=='string'){skipped++;return;}
-      t.value=v;save(t);autoGrow(t);setFilled(t);applied++;
-    });
-    updateCount();return{applied:applied,skipped:skipped};
-  }
-  document.getElementById('file-import').addEventListener('change',function(e){
-    var f=e.target.files[0];if(!f)return;
-    var rd=new FileReader();
-    rd.onload=function(){
-      var txt=String(rd.result||'');var obj=null;
-      // Last LINE-ANCHORED marker. A plain lastIndexOf lands inside the JSON
-      // string of a note that mentions the marker, and the import then reads as
-      // a corrupt file — the same defect the Python seeder had (#239).
-      var mk=/^[ \t]*<!--[ \t]*SPEC-NOTES-DATA/gm,mm=null,mx;
-      while((mx=mk.exec(txt))!==null){mm=mx;}
-      try{
-        if(mm){var after=txt.slice(mm.index+mm[0].length);var jstart=after.indexOf('{');var jend=after.lastIndexOf('}');
-                  if(jstart>=0&&jend>jstart){obj=JSON.parse(after.slice(jstart,jend+1));}}
-        else{obj=JSON.parse(txt);}
-      }catch(err){obj=null;}
-      if(!obj){toast('Could not read notes from that file');return;}
-      var dm=/^<!-- SPEC-NOTES-DOC (\S+) -->/m.exec(txt);
-      if(dm&&dm[1]!=='__EXPORT_STEM__'&&
-         !confirm('That file holds notes for '+dm[1]+', not for this page (__EXPORT_STEM__). Import anyway?'))return;
-      var r=applyData(obj);
-      toast('Imported '+r.applied+' note'+(r.applied===1?'':'s')+
-            (r.skipped?' ('+r.skipped+' skipped — not text)':''));
-    };
-    rd.readAsText(f);e.target.value='';
-  });
-  document.getElementById('btn-import').addEventListener('click',function(){document.getElementById('file-import').click();});
-})();
-
-// ---- Pictures and SVG diagrams zoom in place, never over the page. Tap or click one: it
-// widens to the window (a wide screen shows more of it), grows, and pushes the text below it down, so scrolling on reaches the note field
-// at its normal size. Pinch, Ctrl+wheel or a trackpad pinch on the picture zooms the
-// picture only; one finger (or a mouse drag) pans it. Tap again: back to fit.
-(function(){
-  var FIRST=2.5,MAX=12;
-  Array.prototype.forEach.call(document.querySelectorAll('.sec-body img,.sec-body svg'),function(img){
-    if(img.parentNode.closest('svg,button'))return;
-    var wrap=document.createElement('div');wrap.className='zwrap';
-    var bar=document.createElement('div');bar.className='zbar';
-    bar.innerHTML='<button type="button" data-z="out" aria-label="Zoom out">−</button>'+
-      '<span class="zpct"></span><button type="button" data-z="in" aria-label="Zoom in">+</button>'+
-      '<button type="button" data-z="fit">Fit</button>'+
-      '<span class="zhint">tap the picture to zoom out · pinch or Ctrl+wheel zooms it</span>';
-    var box=document.createElement('div');box.className='zbox';
-    img.parentNode.insertBefore(wrap,img);wrap.appendChild(bar);wrap.appendChild(box);box.appendChild(img);
-    img.tabIndex=0;img.title='Tap to zoom';
-    var s=1;
-    // s is relative to the column; zoomed, the frame spans the window less a 16px gutter.
-    function col(){return wrap.parentNode.clientWidth;}
-    function span(){var W=document.documentElement.clientWidth-32;
-      wrap.style.width=W+'px';wrap.style.marginLeft=(16-wrap.parentNode.getBoundingClientRect().left)+'px';}
-    // Scale to ns, keeping the point under (cx,cy) where it was on screen.
-    function set(ns,cx,cy){
-      ns=Math.max(1,Math.min(MAX,ns));
-      var r=img.getBoundingClientRect(),fx=(cx-r.left)/r.width,fy=(cy-r.top)/r.height;
-      s=ns;wrap.classList.toggle('on',s>1);
-      if(s>1)span();else{wrap.style.width='';wrap.style.marginLeft='';}
-      img.style.width=s>1?(col()*s)+'px':'';
-      var r2=img.getBoundingClientRect();
-      box.scrollLeft+=r2.left+fx*r2.width-cx;
-      window.scrollBy(0,r2.top+fy*r2.height-cy);
-      bar.querySelector('.zpct').textContent=Math.round(s*100)+'%';
-    }
-    function mid(){var r=box.getBoundingClientRect();
-      return[r.left+r.width/2,(Math.max(r.top,0)+Math.min(r.bottom,innerHeight))/2];}
-    // First tap: the window's full width on a wide screen; FIRST on a phone, where the column already is the window.
-    function toggle(cx,cy){var r=(document.documentElement.clientWidth-32)/col();set(s>1?1:(r>1.5?r:FIRST),cx,cy);}
-    var drag=null,moved=false;
-    img.addEventListener('click',function(e){if(moved){moved=false;return;}toggle(e.clientX,e.clientY);});
-    img.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();var m=mid();toggle(m[0],m[1]);}});
-    bar.addEventListener('click',function(e){var z=e.target.dataset&&e.target.dataset.z;if(!z)return;var m=mid();
-      set(z==='in'?s*1.5:z==='out'?s/1.5:1,m[0],m[1]);});
-    box.addEventListener('wheel',function(e){if(!e.ctrlKey)return;e.preventDefault();
-      set(s*Math.exp(-Math.max(-50,Math.min(50,e.deltaY))*0.01),e.clientX,e.clientY);},{passive:false});
-    // Two fingers on the picture zoom the picture; the page's own pinch is off here.
-    var pin=null;
-    function dist(t){return Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);}
-    box.addEventListener('touchstart',function(e){if(e.touches.length===2)pin={d:dist(e.touches),s:s};},{passive:true});
-    box.addEventListener('touchmove',function(e){if(!pin||e.touches.length!==2)return;e.preventDefault();
-      set(pin.s*dist(e.touches)/pin.d,(e.touches[0].clientX+e.touches[1].clientX)/2,(e.touches[0].clientY+e.touches[1].clientY)/2);},{passive:false});
-    box.addEventListener('touchend',function(e){if(e.touches.length<2)pin=null;});
-    // A mouse drag pans a zoomed picture: sideways in its frame, up and down the page.
-    img.addEventListener('pointerdown',function(e){if(e.pointerType!=='mouse'||s===1)return;
-      e.preventDefault();drag=[e.clientX,e.clientY];moved=false;});
-    addEventListener('pointermove',function(e){if(!drag)return;var dx=e.clientX-drag[0],dy=e.clientY-drag[1];
-      if(Math.abs(dx)+Math.abs(dy)>4)moved=true;box.scrollLeft-=dx;window.scrollBy(0,-dy);drag=[e.clientX,e.clientY];});
-    addEventListener('pointerup',function(){drag=null;});
-    addEventListener('resize',function(){if(s>1){wrap.style.marginLeft='';span();img.style.width=(col()*s)+'px';}});
-  });
-})();
-"""
+# ---------------------------------------------------------------- HTML template
+# The CSS and the note script are the shared page core (page-core.css / .js).
 
 HTML_TEMPLATE = r"""<!doctype html>
 <html lang="en">
@@ -1749,22 +1426,23 @@ HTML_TEMPLATE = r"""<!doctype html>
     <summary>How to annotate (tap)</summary>
     <ul>
       <li>Tap the note field under any section and type. Each note is tagged so your feedback maps to an exact point.</li>
-      <li>Tap <strong>✎</strong> at the right of any paragraph, list item or table to note on that exact spot — the box opens right below it, with the text still in view.</li>
+      <li>Tap the speech bubble at the right of any paragraph, list item or table to note on that exact spot — the box opens right below it, with the text still in view.</li>
       <li><strong>Notes save automatically</strong> in this browser as you type.</li>
       <li><strong>Save / Export</strong> downloads a Markdown file of your notes — the copy to send back. Tap whenever you pause, especially on a phone.</li>
-      <li><strong>Import</strong> reloads notes from a file you exported earlier (after clearing the browser or switching devices).</li>
+      <li>To add a picture to a note, paste it into the field (Ctrl+V or ⌘V) or drop a picture file on it. It shows under the field: tap it to enlarge, × to remove. With pictures, <strong>Save / Export</strong> downloads a .zip.</li>
+      <li><strong>Import</strong> reloads notes from a file you exported earlier (after clearing the browser, switching devices, or opening a newer copy of this document) — the .md, or the .zip when it has pictures.</li>
     </ul>
   </details>
   __TOC__
   __BODY__
 </div>
 
-<input type="file" id="file-import" class="hidden-input" accept=".md,.markdown,.json,text/markdown,application/json">
+<input type="file" id="file-import" class="hidden-input" accept=".md,.markdown,.json,.zip,text/markdown,application/json,application/zip,image/*" multiple>
 
 <div class="modal" id="modal">
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <h3 id="modal-title">Your notes</h3>
-    <p>Downloaded as a Markdown file. You can also copy the text below and paste it back.</p>
+    <p id="modal-p">Downloaded as a Markdown file. You can also copy the text below and paste it back.</p>
     <textarea id="modal-ta" readonly></textarea>
     <div class="modal-actions">
       <button class="btn primary" id="modal-copy">Copy</button>
@@ -1774,7 +1452,7 @@ HTML_TEMPLATE = r"""<!doctype html>
   </div>
 </div>
 <div class="toast" id="toast"></div>
-<script>var SPEC_SEED_NOTES=__SEED_NOTES__;</script>
+<script>var SPEC_SEED_NOTES=__SEED_NOTES__;var SPEC_SEED_PICTURES=__SEED_PICTURES__;</script>
 <script>__JS__</script>
 </body>
 </html>
@@ -1916,11 +1594,35 @@ def _main() -> int:
         base = html_file.name.removesuffix(".html").removesuffix("-reader")
         md_file = out_dir / f"{base}-annotated.md"
     else:
-        html_file = out_dir / f"{stem}-reader.html"
+        # Settled here, before the overwrite check below: a baked run writes
+        # `-reviewed.html`, so its GitHub copy is `-reviewed.md`, not `-reader.md`.
+        html_file = out_dir / f"{stem}-{'reviewed' if args.bake else 'reader'}.html"
         md_file = out_dir / f"{stem}-annotated.md"
 
     notes_path = Path(args.notes) if args.notes else out_dir / "notes.json"
+    # The GitHub copy is `<html stem>.md`. Resolve it before any write: it must
+    # not be the input document or the notes file (`--input x.md --output x.html`).
+    if not args.no_markdown:
+        copy_path = html_file.with_suffix(".md").resolve()
+        taken = {notes_path.resolve()}
+        # Every source the run read, whichever mode found it.
+        if args.input:
+            taken.add(Path(args.input).resolve())
+        elif args.input_dir:
+            taken.update(p.resolve() for p in Path(args.input_dir).glob("*/spec.md"))
+        else:
+            taken.add((cwd / "status" / "specification.md").resolve())
+            for root in ("arsenal", "claude-arsenal"):
+                taken.update(p.resolve() for p in (cwd / root / "project").glob("*/spec.md"))
+        if copy_path in taken:
+            print(
+                f"✗ the GitHub copy {copy_path} is also an input or the notes file — "
+                "refusing to overwrite it. Name the output differently or pass --no-markdown.",
+                file=sys.stderr,
+            )
+            return 2
     seed_notes: dict = {}
+    seed_pictures: dict[str, list[str]] = {}
 
     if notes_path.exists():
         try:
@@ -1942,17 +1644,29 @@ def _main() -> int:
                 return 2
         else:
             seed_notes = loaded
+            seed_pictures, missing = read_note_pictures(notes_path)
+            for rel in missing:
+                print(
+                    f"⚠  picture {rel} named by {notes_path} was not found or could not be read",
+                    file=sys.stderr,
+                )
             # An export names the page that wrote it. Another document's notes would
             # land under whatever headings share their ids; a revision apart is the
             # normal re-seed, so only the repo and document are compared.
-            m = DOC_LINE_RE.search(notes_path.read_text(encoding="utf-8"))
+            m = DOC_LINE_RE.search(notes_text(notes_path))
             if m and VERSION_RE.sub("", m.group(1)) != VERSION_RE.sub("", export_stem):
                 print(
                     f"✗ {notes_path} holds notes for {m.group(1)}, not {export_stem}",
                     file=sys.stderr,
                 )
                 return 2
-            print(f"ℹ  seeding from {notes_path} ({len(seed_notes)} notes)", file=sys.stderr)
+            n_pics = sum(len(v) for v in seed_pictures.values())
+            print(
+                f"ℹ  seeding from {notes_path} ({len(seed_notes)} notes"
+                + (f", {n_pics} picture(s)" if n_pics else "")
+                + ")",
+                file=sys.stderr,
+            )
     elif args.notes:
         print(f"✗ {notes_path} does not exist", file=sys.stderr)
         return 2
@@ -1961,8 +1675,6 @@ def _main() -> int:
         for key, text in seed_notes.items():
             for hit in sorted(set(PERSONAL_RE.findall(text))):
                 print(f"⚠  note {key} holds {hit!r}: redact it before committing", file=sys.stderr)
-        if not args.output:
-            html_file = out_dir / f"{stem}-reviewed.html"
         html_file.write_text(
             build_html(
                 parts,
@@ -1974,6 +1686,7 @@ def _main() -> int:
                 ns_key=ns_key or out_base or None,
                 export_stem=export_stem,
                 baked=True,
+                seed_pictures=seed_pictures,
             ),
             encoding="utf-8",
         )
@@ -1983,7 +1696,10 @@ def _main() -> int:
         )
         print(f"  {html_file}", file=sys.stderr)
         if not args.no_markdown:
-            write_copy(parts, title, gen_date, seed_notes, single_label, html_file, args, True)
+            pics = seed_pictures
+            write_copy(
+                parts, title, gen_date, seed_notes, single_label, html_file, args, True, pics
+            )
         _print_paths(args, html_file, None)
         return 0
 
@@ -1996,6 +1712,7 @@ def _main() -> int:
         doc_slug,
         ns_key=ns_key or out_base or None,
         export_stem=export_stem,
+        seed_pictures=seed_pictures,
     )
     md_out = build_markdown(parts, title, gen_date, seed_notes, single_label)
 
@@ -2007,12 +1724,16 @@ def _main() -> int:
 
     n_parts = len(parts)
     n_secs = sum(len(p["items"]) for _, p in parts)
-    n_notes = sum(has_note_field(it, seed_notes) for _, p in parts for it in p["items"])
+    n_notes = sum(
+        has_note_field(it, seed_notes, seed_pictures) for _, p in parts for it in p["items"]
+    )
     print(f"✓ {n_parts} part(s), {n_secs} section(s), {n_notes} note field(s)", file=sys.stderr)
     print(f"  {html_file}", file=sys.stderr)
     print(f"  {md_file}", file=sys.stderr)
     if not args.no_markdown:
-        write_copy(parts, title, gen_date, seed_notes, single_label, html_file, args, False)
+        write_copy(
+            parts, title, gen_date, seed_notes, single_label, html_file, args, False, seed_pictures
+        )
     _print_paths(args, html_file, md_file)
     return 0
 
@@ -2034,15 +1755,20 @@ def write_copy(
     html_file: Path,
     args: argparse.Namespace,
     reviewed: bool,
+    note_pictures: dict[str, list[str]] | None = None,
 ) -> None:
     """`<html stem>.md` + `<stem>-img/` beside the HTML: the copy a link should point at."""
     md_file = html_file.with_suffix(".md")
     stem = re.sub(r"-(?:reader|reviewed)$", "", html_file.stem)
-    pics = Pictures(html_file.parent / f"{stem}-img", args.picture_width, args.picture_quality)
+    # The reviewed copy has its own directory: both copies number their files from
+    # 01, so a shared one let the later run overwrite pictures the other links.
+    img_dir = html_file.parent / (f"{stem}-reviewed-img" if reviewed else f"{stem}-img")
+    pics = Pictures(img_dir, args.picture_width, args.picture_quality)
     text, placed = build_github_markdown(
-        parts, title, gen_date, notes, single_label, html_file.name, pics, reviewed
+        parts, title, gen_date, notes, single_label, html_file.name, pics, reviewed, note_pictures
     )
     md_file.write_text(text, encoding="utf-8")
+    pics.prune()
     where = f" in {pics.dir.name}/" if pics.count else ""
     print(f"✓ GitHub copy, {placed} note(s), {pics.count} picture(s){where}", file=sys.stderr)
     print(f"  {md_file}", file=sys.stderr)

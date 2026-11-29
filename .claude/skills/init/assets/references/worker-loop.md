@@ -279,6 +279,14 @@ Where the harness mandates one designated branch, `--branch <name>` (or
 no PR backend it prints the PR body, `Closes #<issue>` included, for the caller's
 own GitHub tools.
 
+**No branch per worker.** When the harness gives every worker one checkout and one
+designated branch, `git add -A` would commit the others' edits. Pass the task's
+files explicitly (`open_task_pr.sh <task> <title> --file <path> [--file <path> ...]`
+stages only those), or integrate through a throwaway `git worktree` on the branch
+into which you copy only the task's files and run the helper there. Edits to
+files several tasks share are not made in place: leave them in `tmp/` and let the
+main session integrate them serially, one task at a time.
+
 **The PR body must carry `Closes #<issue>`.** That is the entire completion
 mechanism: GitHub closes the issue when the PR merges into the default branch, so
 nothing has to remember to update the queue afterwards. For a stacked PR whose base

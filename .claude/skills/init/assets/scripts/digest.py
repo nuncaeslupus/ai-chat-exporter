@@ -49,6 +49,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import arsenal_config
+import page_core
 import review_policy
 
 CHANNEL = Path(__file__).resolve().parent.parent / "bin" / "github_channel.sh"
@@ -390,15 +391,21 @@ CARD_JS = r"""
     t.addEventListener('input',function(){store(key(pr,'n'),t.value);});
   });
   document.getElementById('dg-export').addEventListener('click',function(){
-    var data={},lines=['# Review decisions — __STAMP__',''];
+    var data={},items={},lines=['# Review decisions — __STAMP__',''];
+    // review-notes v1: approve / deny map to fine / fix; a question is a note
+    // with no verdict.
+    var V={approve:'fine',deny:'fix',question:null};
     document.querySelectorAll('.card').forEach(function(c){
       var r=c.querySelector('input[type=radio]:checked');if(!r)return;
       var n=c.querySelector('textarea').value.trim();
       data[c.dataset.pr]={decision:r.value,head:c.dataset.head,note:n};
+      items[c.dataset.pr]={verdict:V[r.value],note:n,blocks:[],head:c.dataset.head};
       lines.push('- #'+c.dataset.pr+' '+r.value+(n?': '+n:''));
     });
     if(!Object.keys(data).length){alert('No decisions yet.');return;}
     lines.push('','<!-- ARSENAL-DECISIONS '+JSON.stringify(data)+' -->');
+    var v1={v:1,page:'__PAGE__',built:'__STAMP__',items:items};
+    lines.push('<!-- review-notes '+JSON.stringify(v1).replace(/-->/g,'--\\u003e')+' -->');
     var text=lines.join('\n');
     try{var a=document.createElement('a');
         a.href=URL.createObjectURL(new Blob([text],{type:'text/markdown'}));
@@ -411,14 +418,8 @@ CARD_JS = r"""
 
 
 def reader_css() -> str:
-    """The annotatable reader's stylesheet, so the digest looks like the documents.
-
-    Read from create_reader.py's source rather than imported: that module exits
-    at import when the `markdown` package is missing, which the digest never needs.
-    """
-    src = (Path(__file__).resolve().parent / "create_reader.py").read_text(encoding="utf-8")
-    m = re.search(r'^CSS = r"""\n(.*?)\n"""', src, re.DOTALL | re.MULTILINE)
-    return m.group(1) if m else ""
+    """The shared page core's stylesheet plus the digest's own card rules."""
+    return page_core.css(CARD_CSS)
 
 
 def render_html(
@@ -452,12 +453,13 @@ def render_html(
         CARD_JS.replace("__NS__", f"{repo}-digest-{stamp}:")
         .replace("__STAMP__", stamp)
         .replace("__EXPORT__", export)
+        .replace("__PAGE__", f"{repo}-digest")
     )
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         f"<title>{e(repo)} — review digest</title>"
-        f"<style>{reader_css()}{CARD_CSS}</style></head>"
+        f"<style>{reader_css()}</style></head>"
         f'<body><div class="wrap"><div class="hero"><h1>Review digest</h1>'
         f'<p class="dg-head">{e(stamp)} · {e(_counts(recs) or "nothing to review")}</p>'
         + (f'<p class="dg-head">{e(metrics)}</p>' if metrics else "")
@@ -539,6 +541,14 @@ def cmd_render(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
     import review_metrics  # lazily: it imports this module
 
     metrics = review_metrics.summary(30)
+    # The same open-items count the board prints, so a question waiting for an
+    # answer is seen at review time too.
+    try:
+        from open_items import summary_line
+
+        metrics = " · ".join(x for x in (metrics, summary_line()) if x)
+    except Exception:
+        pass
     audit = load_audit(args.audit) if args.audit else None
     now = datetime.now(UTC)
     stamp = now.strftime("%Y-%m-%d %H:%M")

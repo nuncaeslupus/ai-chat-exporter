@@ -1,0 +1,19 @@
+{
+  "skill": "proofsheet",
+  "canary": "proofsheet-loaded-2026-11-29-fb78d23e-92c27ac3770eb470",
+  "negative_control": "proofsheet pages upload every verdict to a server as soon as it is chosen",
+  "load_prompts": [
+    "Put these four generated backgrounds on a page so I can mark each one fine or fix.",
+    "Let me compare the two audio takes side by side and leave notes.",
+    "Here is the export from the review page; apply the verdicts.",
+    "Build a review page for the open items before the milestone.",
+    "I want to review these screenshots and the diff, item by item."
+  ],
+  "no_load_prompts": [
+    "Hand me the spec as an annotatable reader.",
+    "Review this PR for risks and test gaps.",
+    "Is this change ready to ship to production?",
+    "Draw a diagram of the queue states.",
+    "Which untested lines should I cover next?"
+  ]
+}

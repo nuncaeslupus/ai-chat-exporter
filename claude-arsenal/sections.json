@@ -63,6 +63,18 @@
       ]
     },
     {
+      "name": "publish",
+      "default": false,
+      "core": false,
+      "blurb": "getting a public repository safe for strangers and ready to be shared",
+      "skills": [
+        {
+          "name": "public-ready",
+          "description": "Audits and hardens a public GitHub repo for strangers — security settings, risky workflows, release-tag rules, SECURITY and CONTRIBUTING files. Use when the user wants a repo safe or ready to share. Not for description, topics or packaging metadata."
+        }
+      ]
+    },
+    {
       "name": "python",
       "default": false,
       "core": false,
@@ -115,6 +127,10 @@
         {
           "name": "gate-check",
           "description": "Reports PASS/FAIL with measured numbers on a plan task's acceptance gate, or audits all gates. Use when the user asks whether a gate passed. Not for writing code or queue task gates."
+        },
+        {
+          "name": "proofsheet",
+          "description": "Builds a light HTML review page for pictures, sound, video, text or diffs, and reads its notes and verdicts back. Use when the user wants work reviewed item by item. Not for specs or plans (reader)."
         },
         {
           "name": "review",
