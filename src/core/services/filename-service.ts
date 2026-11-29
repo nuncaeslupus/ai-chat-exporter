@@ -73,6 +73,14 @@ export class FilenameService {
     variables: FilenameVariables,
     extension: string
   ): string {
+    return this.addExtension(this.buildStem(preferences, variables), extension);
+  }
+
+  /**
+   * The filename without its extension. Print uses it as the document
+   * `<title>`, which "Save as PDF" suggests as the file name.
+   */
+  static buildStem(preferences: FilenamePreferences, variables: FilenameVariables): string {
     const { filenamePieces } = preferences;
     const template =
       filenamePieces === undefined
@@ -82,11 +90,10 @@ export class FilenameService {
     // Every piece removed, or every piece empty for this conversation, would
     // otherwise download a bare ".md". The default list always yields the
     // date at minimum, so it can never collapse in turn.
-    const stem =
+    return (
       this.generateFilename(template, variables) ||
-      this.generateFilename(this.piecesToTemplate(DEFAULT_FILENAME_PIECES), variables);
-
-    return this.addExtension(stem, extension);
+      this.generateFilename(this.piecesToTemplate(DEFAULT_FILENAME_PIECES), variables)
+    );
   }
 
   /**
