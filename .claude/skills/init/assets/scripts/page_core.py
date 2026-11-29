@@ -79,7 +79,7 @@ def js(slots: dict[str, str]) -> str:
         return json.dumps(s)[1:-1].replace("'", "\\'").replace("</", "<\\/")
 
     filled = {**slots, "__BUBBLE__": BUBBLE_SVG}
-    for k in ("__DOC_LABEL__", "__EXPORT_STEM__"):
+    for k in ("__DOC_LABEL__", "__EXPORT_STEM__", "__LS_NS__"):
         filled[k] = js_str(filled[k])
     text = JS_FILE.read_text(encoding="utf-8")
     return re.sub("|".join(map(re.escape, filled)), lambda m: filled[m.group(0)], text)

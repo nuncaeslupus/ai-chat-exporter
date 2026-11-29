@@ -286,6 +286,14 @@ stages only those), or integrate through a throwaway `git worktree` on the branc
 into which you copy only the task's files and run the helper there. Edits to
 files several tasks share are not made in place: leave them in `tmp/` and let the
 main session integrate them serially, one task at a time.
+One designated branch carries one PR, so concurrent per-task PRs cannot share it:
+run the workers' commits through it one task at a time, or give each its own
+worktree and branch. `--file` on a shared checkout refuses to switch branches, so
+check the designated branch out first.
+The host gate still runs over the whole working tree, unselected edits included.
+When those edits differ from the commit, no receipt is written and the merge gate
+runs again on the commit itself, so a gate that passed only because of them is
+never reused.
 
 **The PR body must carry `Closes #<issue>`.** That is the entire completion
 mechanism: GitHub closes the issue when the PR merges into the default branch, so
