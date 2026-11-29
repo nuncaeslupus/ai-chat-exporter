@@ -180,7 +180,7 @@
     "description": "JSON format option"
   },
   "optionShowMetaInfo": {
-    "message": "Mostra i metadati",
+    "message": "Includi i dettagli della conversazione",
     "description": "Label for the toggle controlling whether exports include the metadata header block and per-message times"
   },
   "optionFontScale": {
