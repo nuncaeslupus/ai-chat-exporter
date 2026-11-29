@@ -121,11 +121,15 @@ describe('JsonExporter', () => {
     });
 
     it('includes title/platform/url/model/createdAt when showMetaInfo is true', async () => {
-      const result = await exporter.export(conversation, selectedPairs, {
-        format: 'json',
-        filename: 'test',
-        showMetaInfo: true,
-      });
+      const result = await exporter.export(
+        { ...conversation, createdAt: new Date('2024-05-06T07:08:09Z') },
+        selectedPairs,
+        {
+          format: 'json',
+          filename: 'test',
+          showMetaInfo: true,
+        }
+      );
       const text = await blobToText(result.blob!);
       const parsed = JSON.parse(text) as JsonExport;
       expect(parsed.title).toBe('Test Conversation');
@@ -133,6 +137,19 @@ describe('JsonExporter', () => {
       expect(parsed.url).toBe('https://chatgpt.com/c/test');
       expect(parsed.model).toBe('gpt-4');
       expect(parsed.createdAt).toBeDefined();
+    });
+
+    it('emits exportedAt always and omits createdAt when the platform gave none', async () => {
+      const noCreated: Conversation = { ...conversation };
+      delete noCreated.createdAt;
+      const result = await exporter.export(noCreated, selectedPairs, {
+        format: 'json',
+        filename: 'test',
+        showMetaInfo: true,
+      });
+      const parsed = JSON.parse(await blobToText(result.blob!)) as JsonExport;
+      expect(parsed.exportedAt).toBeDefined();
+      expect(parsed.createdAt).toBeUndefined();
     });
   });
 
@@ -182,6 +199,7 @@ describe('R-7: JSON schema and stability', () => {
     platform: 'gemini',
     model: '2.5 Pro',
     url: 'https://gemini.google.com/app/2f9c41d0a7',
+    exportedAt: new Date('2026-07-30T09:00:00Z'),
     createdAt: new Date('2026-07-29T15:12:04Z'),
     pairs: [pair],
   } as unknown as Conversation;

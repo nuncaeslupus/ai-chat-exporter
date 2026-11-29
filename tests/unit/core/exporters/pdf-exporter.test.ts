@@ -146,7 +146,7 @@ function buildConversation(): { conversation: Conversation; pairs: QAPair[] } {
     model: 'claude-3',
     pairs: [pair],
     url: 'https://claude.ai/chat/pdf-structure-test',
-    createdAt: new Date('2025-01-01T12:00:00Z'),
+    exportedAt: new Date('2025-01-01T12:00:00Z'),
   };
 
   return { conversation, pairs: [pair] };
@@ -251,7 +251,7 @@ describe('PdfExporter', () => {
       model: 'claude-3',
       pairs: [pair],
       url: 'https://claude.ai/chat/link-test',
-      createdAt: new Date('2025-01-01T12:00:00Z'),
+      exportedAt: new Date('2025-01-01T12:00:00Z'),
     };
 
     await new PdfExporter().export(conversation, [pair], {
@@ -293,7 +293,7 @@ describe('PdfExporter', () => {
       model: 'claude-3',
       pairs: [pair],
       url: 'https://claude.ai/chat/link-test-identical',
-      createdAt: new Date('2025-01-01T12:00:00Z'),
+      exportedAt: new Date('2025-01-01T12:00:00Z'),
     };
 
     await new PdfExporter().export(conversation, [pair], {
@@ -334,7 +334,7 @@ describe('PdfExporter', () => {
       model: 'claude-3',
       pairs: [pair],
       url: 'https://claude.ai/chat/image-test',
-      createdAt: new Date('2025-01-01T12:00:00Z'),
+      exportedAt: new Date('2025-01-01T12:00:00Z'),
     };
 
     await new PdfExporter().export(conversation, [pair], {
@@ -427,7 +427,7 @@ describe('PdfExporter', () => {
         model: 'claude-3',
         pairs: [pair],
         url: 'https://claude.ai/chat/no-timestamp-test',
-        createdAt: new Date('2025-01-01T12:00:00Z'),
+        exportedAt: new Date('2025-01-01T12:00:00Z'),
       };
 
       await new PdfExporter().export(conversation, [pair], {
@@ -623,7 +623,7 @@ describe('R-2b: the question turn fill', () => {
       model: 'claude-3',
       pairs: [pair],
       url: 'https://claude.ai/chat/long-question-test',
-      createdAt: new Date('2025-01-01T12:00:00Z'),
+      exportedAt: new Date('2025-01-01T12:00:00Z'),
     };
 
     instances.length = 0;
@@ -702,7 +702,7 @@ describe('R-2b: tables — horizontal rules and numeric right-alignment', () => 
       model: 'claude-3',
       pairs: [pair],
       url: 'https://claude.ai/chat/table-test',
-      createdAt: new Date('2025-01-01T12:00:00Z'),
+      exportedAt: new Date('2025-01-01T12:00:00Z'),
     };
 
     instances.length = 0;

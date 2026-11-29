@@ -146,7 +146,7 @@ function conversationOf(pairs: QAPair[]): Conversation {
     platform: 'chatgpt',
     model: 'gpt-4',
     url: 'https://chatgpt.com/c/1',
-    createdAt: new Date('2025-01-03T08:00:00Z'),
+    exportedAt: new Date('2025-01-03T08:00:00Z'),
     pairs,
   } as unknown as Conversation;
 }

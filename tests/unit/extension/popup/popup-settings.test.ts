@@ -71,7 +71,7 @@ const CONVERSATION = {
   platform: 'claude',
   pairs: [createTestQAPair(0, 'First question', 'First answer')],
   url: 'https://claude.ai/chat/abc',
-  createdAt: '2026-07-29T12:00:00.000Z',
+  exportedAt: '2026-07-29T12:00:00.000Z',
 };
 
 /** In-memory chrome.storage.local, so a set() is visible to a later get(). */

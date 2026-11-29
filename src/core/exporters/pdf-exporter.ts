@@ -315,10 +315,10 @@ export class PdfExporter extends BaseExporter {
         y += lineHeight;
       }
 
-      if (conversation.createdAt) {
+      if (conversation.exportedAt) {
         doc.text(
           this.sanitize(
-            `${this.getMetadataLabel('exported')}: ${this.formatTimestamp(conversation.createdAt)}`
+            `${this.getMetadataLabel('exported')}: ${this.formatTimestamp(conversation.exportedAt)}`
           ),
           margins.left,
           y

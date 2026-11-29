@@ -168,7 +168,7 @@ function structuredBlocksFor(
     title: 'test',
     platform: 'chatgpt',
     url: 'https://chatgpt.com/c/1',
-    createdAt: new Date('2025-01-01T00:00:00Z'),
+    exportedAt: new Date('2025-01-01T00:00:00Z'),
     pairs: [
       {
         id: 'p1',
@@ -488,7 +488,7 @@ describe('Deep Research report: fidelity across all six export formats', () => {
     title: 'Firefighting with water hoses',
     platform: 'chatgpt',
     url: 'https://chatgpt.com/c/1',
-    createdAt: new Date('2025-01-01T00:00:00Z'),
+    exportedAt: new Date('2025-01-01T00:00:00Z'),
     pairs,
   } as unknown as Conversation;
 

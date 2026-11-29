@@ -160,7 +160,9 @@ export interface Conversation {
   pairs: QAPair[];
   /** Conversation URL */
   url: string;
-  /** Conversation creation timestamp */
+  /** When the export was made (the clock at parse time). Always set. */
+  exportedAt: Date;
+  /** When the platform says the conversation was created. Only set from real platform data; never guessed. */
   createdAt?: Date;
   /** Additional metadata */
   metadata?: Record<string, unknown>;

@@ -36,7 +36,7 @@ function buildConversation(pair: QAPair): Conversation {
     model: 'gpt-4',
     pairs: [pair],
     url: 'https://chatgpt.com/c/test',
-    createdAt: new Date('2025-01-01T12:00:00Z'),
+    exportedAt: new Date('2025-01-01T12:00:00Z'),
   } as unknown as Conversation;
 }
 
@@ -278,7 +278,7 @@ describe('EXP-3: Markdown structural escaping', () => {
       model: 'gpt-4',
       pairs: [first, second],
       url: 'https://chatgpt.com/c/test',
-      createdAt: new Date('2025-01-01T00:00:00Z'),
+      exportedAt: new Date('2025-01-01T00:00:00Z'),
     } as unknown as Conversation;
     return { conversation, pairs: [first, second] };
   }

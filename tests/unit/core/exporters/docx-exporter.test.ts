@@ -50,7 +50,7 @@ function buildStructuredConversation(pair: QAPair): Conversation {
     model: 'claude-3',
     pairs: [pair],
     url: 'https://claude.ai/chat/docx-structure-test',
-    createdAt: new Date('2025-01-01T12:00:00Z'),
+    exportedAt: new Date('2025-01-01T12:00:00Z'),
   } as unknown as Conversation;
 }
 
@@ -86,7 +86,7 @@ describe('DocxExporter', () => {
         model: 'gpt-4',
         pairs: [pair],
         url: 'https://chatgpt.com/c/test',
-        createdAt: new Date('2025-01-01T12:00:00Z'),
+        exportedAt: new Date('2025-01-01T12:00:00Z'),
       };
 
       const exporter = new DocxExporter();
@@ -421,7 +421,7 @@ describe('R-3: DOCX renders the same in anyone Word', () => {
       title: 'Systematic research',
       platform: 'chatgpt',
       url: 'https://chatgpt.com/c/test',
-      createdAt: new Date('2026-07-30T12:00:00Z'),
+      exportedAt: new Date('2026-07-30T12:00:00Z'),
       pairs: [pair],
     } as unknown as Conversation;
     const result = await new DocxExporter().export(conversation, [pair], {
@@ -519,7 +519,7 @@ describe('EXP-1: XML-1.0-illegal control characters are sanitized', () => {
       title,
       platform: 'chatgpt',
       url: 'https://chatgpt.com/c/test',
-      createdAt: new Date('2026-07-30T12:00:00Z'),
+      exportedAt: new Date('2026-07-30T12:00:00Z'),
       pairs: [pair],
     } as unknown as Conversation;
     const result = await new DocxExporter().export(conversation, [pair], {

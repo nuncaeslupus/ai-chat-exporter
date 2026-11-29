@@ -118,7 +118,7 @@ const conversation: Conversation = {
   title: 'Recurring job search',
   platform: 'chatgpt',
   url: 'https://chatgpt.com/c/scheduled',
-  createdAt: new Date('2026-11-13T00:00:00Z'),
+  exportedAt: new Date('2026-11-13T00:00:00Z'),
   pairs,
 } as unknown as Conversation;
 

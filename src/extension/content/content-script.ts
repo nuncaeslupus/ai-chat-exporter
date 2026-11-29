@@ -326,10 +326,16 @@ class ContentScript {
     printWindow.document.write(`<p>${escapeHtml(getMessage('printPreparing'))}</p>`);
 
     try {
-      const { result, conversation, warning } = await this.runExportPipeline(
+      const { result, conversation, prefs, warning } = await this.runExportPipeline(
         format,
         selectedPairIds,
         'statusPrintFailed'
+      );
+      // "Save as PDF" suggests the print document's <title> as the file name,
+      // so it gets the same name the download would have (minus extension).
+      const printTitle = FilenameService.buildStem(
+        prefs,
+        FilenameService.getVariablesFromConversation(conversation)
       );
 
       // For MD format, convert to clean GitHub-style HTML for printing.
@@ -339,11 +345,16 @@ class ContentScript {
       // unhandled rejection after `{success: true}` has already been sent.
       if (format === 'md') {
         const markdown = await result.blob.text();
-        const cleanHtml = await this.renderMarkdownToCleanHtml(markdown, conversation.title);
-        await this.printBlob(printWindow, new Blob([cleanHtml], { type: 'text/html' }), 'html');
+        const cleanHtml = await this.renderMarkdownToCleanHtml(markdown, printTitle);
+        await this.printBlob(
+          printWindow,
+          new Blob([cleanHtml], { type: 'text/html' }),
+          'html',
+          printTitle
+        );
       } else {
         // Fill the already-open window and trigger print
-        await this.printBlob(printWindow, result.blob, format);
+        await this.printBlob(printWindow, result.blob, format, printTitle);
       }
 
       return warning;
@@ -354,15 +365,24 @@ class ContentScript {
     }
   }
 
-  private async printBlob(printWindow: Window, blob: Blob, format: ExportFormat): Promise<void> {
-    // HTML and PDF are already printable documents; text formats (MD, TXT,
-    // JSON) get wrapped in a minimal one first.
+  private async printBlob(
+    printWindow: Window,
+    blob: Blob,
+    format: ExportFormat,
+    printTitle: string
+  ): Promise<void> {
+    // PDF is already a printable document, named by the PDF viewer (the one
+    // format the filename setting cannot reach).
     if (format === 'pdf') {
       this.navigateAndPrint(printWindow, blob);
       return;
     }
     const text = await blob.text();
-    const printHtml = format === 'html' ? text : this.wrapInPrintHtml(text, format);
+    const printHtml =
+      format === 'html'
+        ? text.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeHtml(printTitle)}</title>`)
+        : // Text formats (TXT, JSON) get wrapped in a minimal document first.
+          this.wrapInPrintHtml(text, printTitle);
     // The blob: URL shares the chat provider's origin, so strip scripts and
     // event handlers before it is ever navigated to.
     const { sanitizePrintHtml } = await import('./print-sanitize');
@@ -409,14 +429,14 @@ class ContentScript {
     }, PRINT_POLL_INTERVAL_MS);
   }
 
-  private wrapInPrintHtml(content: string, format: ExportFormat): string {
+  private wrapInPrintHtml(content: string, printTitle: string): string {
     const escapedContent = escapeHtmlText(content);
 
     return `<!DOCTYPE html>
 <html lang="${escapeHtml(getUILanguage())}">
 <head>
   <meta charset="UTF-8">
-  <title>${escapeHtml(getMessage('printButtonFormat', format.toUpperCase()))}</title>
+  <title>${escapeHtml(printTitle)}</title>
   <style>
     body {
       font-family: 'Courier New', monospace;

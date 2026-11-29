@@ -69,6 +69,6 @@ export function createTestConversation(pairs: QAPair[]) {
     model: 'gpt-4',
     pairs,
     url: 'https://chatgpt.com/c/test',
-    createdAt: new Date('2025-01-01T12:00:00Z'),
+    exportedAt: new Date('2025-01-01T12:00:00Z'),
   };
 }

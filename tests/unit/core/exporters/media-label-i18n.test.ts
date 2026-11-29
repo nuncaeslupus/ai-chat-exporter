@@ -54,7 +54,7 @@ describe('BaseExporter.mediaLabel() locale support', () => {
       title: 'Media i18n',
       platform: 'gemini',
       url: 'https://gemini.google.com/app/1',
-      createdAt: new Date(),
+      exportedAt: new Date(),
       pairs: [pair],
     } as unknown as Conversation;
 

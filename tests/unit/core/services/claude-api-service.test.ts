@@ -36,6 +36,7 @@ function makeConversation(pairs: QAPair[]): Conversation {
     title: 'Test conversation',
     platform: 'claude',
     pairs,
+    exportedAt: new Date('2025-01-01T00:00:00Z'),
     url: 'https://claude.ai/chat/00000000-0000-4000-8000-000000000000',
   };
 }

@@ -150,7 +150,7 @@ const conversation: Conversation = {
   title: 'Generated media',
   platform: 'gemini',
   url: 'https://gemini.google.com/app/1',
-  createdAt: new Date('2025-01-01T00:00:00Z'),
+  exportedAt: new Date('2025-01-01T00:00:00Z'),
   pairs,
 } as unknown as Conversation;
 

@@ -30,7 +30,7 @@ export class ConversationStructureService {
       platform: conversation.platform,
       model: conversation.model || '',
       url: conversation.url,
-      createdAt: conversation.createdAt || new Date(),
+      exportedAt: conversation.exportedAt,
       pairs: conversation.pairs.map((pair, index) => this.convertPair(pair, index)),
     };
   }

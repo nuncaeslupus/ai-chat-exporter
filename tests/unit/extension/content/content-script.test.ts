@@ -13,6 +13,8 @@ import {
   EMBEDDED_FRAME_REPORT_ATTR,
 } from '../../../../src/core/parsers/chatgpt/selectors';
 import { WARNING_KEYS, ERROR_KEYS } from '../../../../src/shared/constants';
+import { FilenameService } from '../../../../src/core/services/filename-service';
+import { DEFAULT_PREFERENCES } from '../../../../src/shared/constants';
 import { SelectionService } from '../../../../src/core/services/selection-service';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
@@ -517,6 +519,41 @@ describe('content-script print failure reporting (lo-f854)', () => {
     // the code block is just escaped text now.
     expect(html).toContain('<pre tabindex="0"><code class="language-js">const x = 1;');
     expect(html).not.toContain('hljs');
+  });
+
+  // #264.1: "Save as PDF" suggests the print document's <title>, so it must
+  // carry the filename-setting name, not the bare conversation title.
+  it.each([
+    ['html', '<html><head><title>Old</title></head><body>x</body></html>'],
+    ['txt', 'plain text'],
+    ['json', '{"a":1}'],
+  ])('titles the printed %s document from the filename setting', async (format, body) => {
+    const pairs = [createTestQAPair(0, 'Q', 'A')];
+    const conv = createTestConversation(pairs);
+    conv.title = 'My Chat';
+    mockParse.mockReturnValue({ success: true, conversation: conv });
+    mockExport.mockResolvedValue({ success: true, blob: new Blob([body]), mimeType: 'text/html' });
+
+    let printedBlob: Blob | undefined;
+    URL.createObjectURL = vi.fn((blob: Blob) => {
+      printedBlob = blob;
+      return 'blob:mock';
+    });
+
+    const listener = await loadMessageListener();
+    const sendResponse = vi.fn();
+    listener({ type: 'print_conversation', format }, {}, sendResponse);
+    await vi.waitFor(() => {
+      expect(sendResponse).toHaveBeenCalled();
+    });
+
+    const html = await printedBlob!.text();
+    const expected = FilenameService.buildStem(
+      DEFAULT_PREFERENCES,
+      FilenameService.getVariablesFromConversation(conv)
+    );
+    expect(expected).toContain('My-Chat');
+    expect(html).toContain(`<title>${expected}</title>`);
   });
 
   // TYPE-1 (high): a null parseConversation() result used to `return

@@ -177,7 +177,7 @@ const conversation: Conversation = {
   title: 'Web search citations',
   platform: 'chatgpt',
   url: 'https://chatgpt.com/c/1',
-  createdAt: new Date('2025-01-01T00:00:00Z'),
+  exportedAt: new Date('2025-01-01T00:00:00Z'),
   pairs,
 } as unknown as Conversation;
 
@@ -309,7 +309,7 @@ describe('pdf: a wrapped source title gets one bullet, not one per line', () => 
       title: 'Web search citations',
       platform: 'chatgpt',
       url: 'https://chatgpt.com/c/1',
-      createdAt: new Date('2025-01-01T00:00:00Z'),
+      exportedAt: new Date('2025-01-01T00:00:00Z'),
       pairs: p,
     } as unknown as Conversation;
 

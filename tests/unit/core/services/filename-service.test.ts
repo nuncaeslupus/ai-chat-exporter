@@ -310,7 +310,7 @@ describe('FilenameService', () => {
         model: 'gpt-4',
         pairs: [],
         url: 'https://chatgpt.com',
-        createdAt: new Date('2025-01-01T14:30:00'),
+        exportedAt: new Date('2025-01-01T14:30:00'),
       };
       const variables = FilenameService.getVariablesFromConversation(conversation);
       expect(variables.platform).toBe('ChatGPT');
@@ -328,6 +328,7 @@ describe('FilenameService', () => {
         platform: 'claude' as const,
         pairs: [],
         url: 'https://claude.ai',
+        exportedAt: new Date('2025-01-01T14:30:00'),
       };
       const variables = FilenameService.getVariablesFromConversation(conversation);
       expect(variables.platform).toBe('Claude');
@@ -340,18 +341,33 @@ describe('FilenameService', () => {
         platform: 'chatgpt' as const,
         pairs: [],
         url: 'https://chatgpt.com',
+        exportedAt: new Date('2025-01-01T14:30:00'),
       };
       const variables = FilenameService.getVariablesFromConversation(conversation);
       expect(variables.model).toBeUndefined();
     });
 
-    it('handles missing createdAt with current time', () => {
+    it('uses exportedAt, not a platform createdAt, for date tokens', () => {
+      const variables = FilenameService.getVariablesFromConversation({
+        id: '1',
+        title: 'T',
+        platform: 'chatgpt' as const,
+        pairs: [],
+        url: 'https://chatgpt.com',
+        exportedAt: new Date('2026-03-04T05:06:00'),
+        createdAt: new Date('2020-01-01T00:00:00'),
+      });
+      expect(variables.date).toBe('2026-03-04');
+    });
+
+    it('falls back to the current time when exportedAt is missing', () => {
       const conversation = {
         id: '123',
         title: 'Test',
         platform: 'chatgpt' as const,
         pairs: [],
         url: 'https://chatgpt.com',
+        exportedAt: new Date('2025-01-01T14:30:00'),
       };
       const variables = FilenameService.getVariablesFromConversation(conversation);
       expect(variables.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);

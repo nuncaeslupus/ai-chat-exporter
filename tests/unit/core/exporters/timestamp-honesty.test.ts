@@ -2,7 +2,7 @@
  * D-18: two guarantees an export must hold.
  *
  * 1. The "Exported: …" line (the one genuinely real timestamp,
- *    `conversation.createdAt`) renders in the reader's local time, not UTC.
+ *    `conversation.exportedAt`) renders in the reader's local time, not UTC.
  *    Before this fix `formatTimestamp`/`formatTime` always called
  *    `toISOString()`, so a reader in UTC+2 read a time two hours off.
  * 2. A conversation whose messages carry no real timestamp (every parser
@@ -38,7 +38,7 @@ function conversationOf(pairs: QAPair[]): Conversation {
     title: 'Lighthouse notes',
     platform: 'chatgpt',
     url: 'https://chatgpt.com/c/1',
-    createdAt: new Date('2025-06-01T12:00:00Z'),
+    exportedAt: new Date('2025-06-01T12:00:00Z'),
     pairs,
   } as unknown as Conversation;
 }
