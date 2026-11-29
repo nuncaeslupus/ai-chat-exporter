@@ -73,11 +73,8 @@ jobs:
         if: github.event_name != 'pull_request'
       - run: pnpm build
       - run: node build/check-release.cjs manifest
-      # Report-only: a hard fail on a transitive advisory would block every PR
-      # on a timeline nobody here controls (upstream patch release, advisory
-      # database update). Findings still show up in the job log/summary.
-      - run: pnpm audit
-        continue-on-error: true
+      # Blocking at high severity and above; moderate/low advisories stay out of the way.
+      - run: pnpm audit --audit-level high
       # The build above already produced dist/; `pnpm package:all` would build again.
       - run: node build/package-all.cjs
         if: github.event_name != 'pull_request'
