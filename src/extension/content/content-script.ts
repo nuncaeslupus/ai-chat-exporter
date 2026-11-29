@@ -158,6 +158,51 @@ class ContentScript {
     format: ExportFormat,
     selectedIndices?: number[]
   ): Promise<string | undefined> {
+    try {
+      const { result, conversation, prefs, exporter, warning } = await this.runExportPipeline(
+        format,
+        selectedIndices,
+        'statusExportFailed'
+      );
+
+      // Generate filename — the same call the popup's preview makes, so the
+      // name it showed is the name that lands on disk.
+      const filename = FilenameService.buildFilename(
+        prefs,
+        FilenameService.getVariablesFromConversation(conversation),
+        exporter.extension
+      );
+
+      // Download file
+      this.downloadFile(result.blob, filename);
+
+      // Save last used format
+      await StorageService.setLastExportFormat(format);
+
+      return warning;
+    } catch (error) {
+      console.error(`[${EXTENSION_NAME}] Export failed:`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * The parse → select → (Claude enrich) → exporter sequence shared by
+   * `handleExport` and `handlePrint`, so a fix to warning precedence or the
+   * selection guard is made once. Throws locale error keys; the callers own
+   * logging and cleanup.
+   */
+  private async runExportPipeline(
+    format: ExportFormat,
+    selectedIndices: number[] | undefined,
+    failureKey: string
+  ): Promise<{
+    result: { blob: Blob };
+    conversation: Conversation;
+    prefs: Awaited<ReturnType<typeof StorageService.getUserPreferences>>;
+    exporter: NonNullable<Awaited<ReturnType<typeof getExporter>>>;
+    warning: string | undefined;
+  }> {
     // Re-parse conversation to get latest content (ChatGPT is dynamic SPA).
     // Operate on a local snapshot, not `this.conversation` — a concurrent
     // export/print call must never see or clobber this call's data (lo-08b0).
@@ -182,77 +227,57 @@ class ContentScript {
       ? WARNING_KEYS.PARSER_CONTENT
       : undefined;
 
-    try {
-      // Check if we have any pairs to export
-      if (conversation.pairs.length === 0) {
-        throw new Error(ERROR_KEYS.NOTHING_TO_EXPORT);
-      }
-
-      // Enrich Claude conversations with API data (artifacts content)
-      if (conversation.platform === 'claude') {
-        const enrichment = await this.enrichClaudeConversation(conversation);
-        conversation = enrichment.conversation;
-        warning = enrichment.warning ?? warning;
-      }
-
-      // Only the pairs the user left selected in the popup go into the export.
-      const pairsToExport = SelectionService.getSelectedPairs(conversation.pairs);
-      if (pairsToExport.length === 0) {
-        // The popup's selection matched nothing on this fresh re-parse (pairs
-        // shifted, or the page changed) — an empty file is a failure, not a
-        // degraded success.
-        throw new Error(ERROR_KEYS.NOTHING_TO_EXPORT);
-      }
-
-      // Get exporter for format
-      const exporter = await getExporter(format);
-      if (!exporter) {
-        throw new Error(ERROR_KEYS.NO_EXPORTER);
-      }
-
-      // Get export options from preferences
-      const prefs = await StorageService.getUserPreferences();
-      // The exporters run here, so this is what decides the language of the
-      // file itself — role names, section headings, dates. Applied per call
-      // rather than once at injection: a content script outlives the setting
-      // being changed in the popup, and the next export must follow it.
-      await applyExportLanguage();
-
-      // Export conversation (use all pairs)
-      const result = await exporter.export(conversation, pairsToExport, {
-        format,
-        filename: '',
-        showMetaInfo: prefs.showMetaInfo,
-        fontScale: prefs.fontScale,
-      });
-
-      if (!result.success || !result.blob) {
-        throw new Error(result.error || 'statusExportFailed');
-      }
-      // A format-level warning (e.g. PDF's fonts can't render this script)
-      // takes priority over an enrichment one — it describes the file that's
-      // actually about to land on disk.
-      warning = result.warning ?? warning;
-
-      // Generate filename — the same call the popup's preview makes, so the
-      // name it showed is the name that lands on disk.
-      const filename = FilenameService.buildFilename(
-        prefs,
-        FilenameService.getVariablesFromConversation(conversation),
-        exporter.extension
-      );
-
-      // Download file
-      this.downloadFile(result.blob, filename);
-
-      // Save last used format
-      await StorageService.setLastExportFormat(format);
-
-      return warning;
-    } catch (error) {
-      console.error(`[${EXTENSION_NAME}] Export failed:`, error);
-      throw error;
+    // Check if we have any pairs to export
+    if (conversation.pairs.length === 0) {
+      throw new Error(ERROR_KEYS.NOTHING_TO_EXPORT);
     }
+
+    // Enrich Claude conversations with API data (artifacts content)
+    if (conversation.platform === 'claude') {
+      const enrichment = await this.enrichClaudeConversation(conversation);
+      conversation = enrichment.conversation;
+      warning = enrichment.warning ?? warning;
+    }
+
+    // Only the pairs the user left selected in the popup go into the export.
+    const pairsToExport = SelectionService.getSelectedPairs(conversation.pairs);
+    if (pairsToExport.length === 0) {
+      // The popup's selection matched nothing on this fresh re-parse (pairs
+      // shifted, or the page changed) — an empty file is a failure, not a
+      // degraded success.
+      throw new Error(ERROR_KEYS.NOTHING_TO_EXPORT);
+    }
+
+    // Get exporter for format
+    const exporter = await getExporter(format);
+    if (!exporter) {
+      throw new Error(ERROR_KEYS.NO_EXPORTER);
+    }
+
+    // Get export options from preferences
+    const prefs = await StorageService.getUserPreferences();
+    // The exporters run here, so this is what decides the language of the
+    // file itself — role names, section headings, dates. Applied per call
+    // rather than once at injection: a content script outlives the setting
+    // being changed in the popup, and the next export must follow it.
+    await applyExportLanguage();
+
+    const exported = await exporter.export(conversation, pairsToExport, {
+      format,
+      filename: '',
+      showMetaInfo: prefs.showMetaInfo,
+      fontScale: prefs.fontScale,
+    });
+
+    if (!exported.success || !exported.blob) {
+      throw new Error(exported.error || failureKey);
+    }
+    // A format-level warning (e.g. PDF's fonts can't render this script)
+    // takes priority over an enrichment one — it describes the file that's
+    // actually about to land on disk / be printed.
+    warning = exported.warning ?? warning;
+
+    return { result: { blob: exported.blob }, conversation, prefs, exporter, warning };
   }
 
   /**
@@ -313,77 +338,12 @@ class ContentScript {
     }
     printWindow.document.write(`<p>${escapeHtml(getMessage('printPreparing'))}</p>`);
 
-    // Re-parse conversation to get latest content. Operate on a local
-    // snapshot, not `this.conversation` — a concurrent export/print call
-    // must never see or clobber this call's data (lo-08b0).
-    const parsed = await this.parseConversation();
-
-    if (!parsed) {
-      console.error(`[${EXTENSION_NAME}] No conversation available`);
-      printWindow.close();
-      throw new Error(ERROR_KEYS.NO_CONVERSATION);
-    }
-
-    let conversation = applySelection(parsed.conversation, selectedIndices);
-
-    // D-39: same lowest-priority parser warning as handleExport — see the
-    // comment there.
-    let warning: string | undefined = parsed.warnings?.length
-      ? WARNING_KEYS.PARSER_CONTENT
-      : undefined;
-
     try {
-      // Check if we have any pairs to print
-      if (conversation.pairs.length === 0) {
-        throw new Error(ERROR_KEYS.NOTHING_TO_EXPORT);
-      }
-
-      // Enrich Claude conversations with API data (artifacts content)
-      if (conversation.platform === 'claude') {
-        const enrichment = await this.enrichClaudeConversation(conversation);
-        conversation = enrichment.conversation;
-        warning = enrichment.warning ?? warning;
-      }
-
-      // Freeze the final snapshot in a `const` so the closures below (which
-      // outlive this function's execution) keep a stable, non-null reference.
-      const finalConversation = conversation;
-      const pairsToExport = SelectionService.getSelectedPairs(finalConversation.pairs);
-      if (pairsToExport.length === 0) {
-        // Same guard as handleExport: a selection that matches nothing left
-        // on this re-parse must fail, not print an empty document.
-        throw new Error(ERROR_KEYS.NOTHING_TO_EXPORT);
-      }
-
-      // Get exporter for format
-      const exporter = await getExporter(format);
-      if (!exporter) {
-        throw new Error(ERROR_KEYS.NO_EXPORTER);
-      }
-
-      // Get export options from preferences
-      const prefs = await StorageService.getUserPreferences();
-      // The exporters run here, so this is what decides the language of the
-      // file itself — role names, section headings, dates. Applied per call
-      // rather than once at injection: a content script outlives the setting
-      // being changed in the popup, and the next export must follow it.
-      await applyExportLanguage();
-
-      // Export conversation
-      const result = await exporter.export(finalConversation, pairsToExport, {
+      const { result, conversation, warning } = await this.runExportPipeline(
         format,
-        filename: '',
-        showMetaInfo: prefs.showMetaInfo,
-        fontScale: prefs.fontScale,
-      });
-
-      if (!result.success || !result.blob) {
-        throw new Error(result.error || 'statusPrintFailed');
-      }
-      // A format-level warning (e.g. PDF's fonts can't render this script)
-      // takes priority over an enrichment one — it describes the file that's
-      // actually about to be printed.
-      warning = result.warning ?? warning;
+        selectedIndices,
+        'statusPrintFailed'
+      );
 
       // For MD format, convert to clean GitHub-style HTML for printing.
       // Awaited (not a fire-and-forget FileReader callback) so a failure here
@@ -392,7 +352,7 @@ class ContentScript {
       // unhandled rejection after `{success: true}` has already been sent.
       if (format === 'md') {
         const markdown = await result.blob.text();
-        const cleanHtml = await this.renderMarkdownToCleanHtml(markdown, finalConversation.title);
+        const cleanHtml = await this.renderMarkdownToCleanHtml(markdown, conversation.title);
         await this.printBlob(printWindow, new Blob([cleanHtml], { type: 'text/html' }), 'html');
       } else {
         // Fill the already-open window and trigger print
@@ -497,10 +457,12 @@ class ContentScript {
     // rendered identically to plain escaped text anyway. Escaping the code
     // text directly produces the same visible output for a fraction of the
     // weight.
-    const [{ marked }, { requireDoubleTildeStrikethrough }] = await Promise.all([
-      import('marked'),
-      import('../../core/utils/markdown-options'),
-    ]);
+    const [{ marked }, { requireDoubleTildeStrikethrough }, { MARKDOWN_PRINT_CSS }] =
+      await Promise.all([
+        import('marked'),
+        import('../../core/utils/markdown-options'),
+        import('./print-styles'),
+      ]);
 
     // Configure marked for GitHub Flavored Markdown
     marked.setOptions({ gfm: true, breaks: false });
@@ -525,192 +487,7 @@ class ContentScript {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${escapeHtml(title)}</title>
   <style>
-    /* GitHub Markdown CSS - Based on github-markdown-css */
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      padding: 45px;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif;
-      font-size: 16px;
-      line-height: 1.5;
-      color: #1f2328;
-      background-color: #ffffff;
-    }
-
-    .markdown-body {
-      max-width: 980px;
-      margin: 0 auto;
-    }
-
-    .markdown-body > *:first-child {
-      margin-top: 0 !important;
-    }
-
-    .markdown-body > *:last-child {
-      margin-bottom: 0 !important;
-    }
-
-    .markdown-body h1, .markdown-body h2, .markdown-body h3,
-    .markdown-body h4, .markdown-body h5, .markdown-body h6 {
-      margin-top: 24px;
-      margin-bottom: 16px;
-      font-weight: 600;
-      line-height: 1.25;
-    }
-
-    .markdown-body h1 {
-      font-size: 2em;
-      border-bottom: 1px solid #d0d7de;
-      padding-bottom: .3em;
-    }
-
-    .markdown-body h2 {
-      font-size: 1.5em;
-      border-bottom: 1px solid #d0d7de;
-      padding-bottom: .3em;
-    }
-
-    .markdown-body h3 { font-size: 1.25em; }
-    .markdown-body h4 { font-size: 1em; }
-    .markdown-body h5 { font-size: .875em; }
-    .markdown-body h6 { font-size: .85em; color: #656d76; }
-
-    .markdown-body p {
-      margin-top: 0;
-      margin-bottom: 16px;
-    }
-
-    .markdown-body blockquote {
-      margin: 0;
-      padding: 0 1em;
-      color: #656d76;
-      border-left: .25em solid #d0d7de;
-    }
-
-    .markdown-body ul, .markdown-body ol {
-      margin-top: 0;
-      margin-bottom: 16px;
-      padding-left: 2em;
-    }
-
-    .markdown-body li {
-      margin-bottom: .25em;
-    }
-
-    .markdown-body li + li {
-      margin-top: .25em;
-    }
-
-    .markdown-body code {
-      padding: .2em .4em;
-      margin: 0;
-      font-size: 85%;
-      white-space: break-spaces;
-      background-color: rgba(175,184,193,0.2);
-      border-radius: 6px;
-      font-family: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;
-    }
-
-    .markdown-body pre {
-      margin-top: 0;
-      margin-bottom: 16px;
-      padding: 16px;
-      overflow: auto;
-      font-size: 85%;
-      line-height: 1.45;
-      background-color: #f6f8fa;
-      border-radius: 6px;
-    }
-
-    .markdown-body pre code {
-      display: inline;
-      padding: 0;
-      margin: 0;
-      overflow: visible;
-      line-height: inherit;
-      word-wrap: normal;
-      background-color: transparent;
-      border: 0;
-    }
-
-    .markdown-body table {
-      border-spacing: 0;
-      border-collapse: collapse;
-      display: block;
-      width: max-content;
-      max-width: 100%;
-      overflow: auto;
-      margin-top: 0;
-      margin-bottom: 16px;
-    }
-
-    .markdown-body table tr {
-      background-color: #ffffff;
-      border-top: 1px solid hsla(210,18%,87%,1);
-    }
-
-    .markdown-body table tr:nth-child(2n) {
-      background-color: #f6f8fa;
-    }
-
-    .markdown-body table th {
-      padding: 6px 13px;
-      border: 1px solid #d0d7de;
-      font-weight: 600;
-    }
-
-    .markdown-body table td {
-      padding: 6px 13px;
-      border: 1px solid #d0d7de;
-    }
-
-    .markdown-body hr {
-      height: .25em;
-      padding: 0;
-      margin: 24px 0;
-      background-color: #d0d7de;
-      border: 0;
-    }
-
-    .markdown-body a {
-      color: #0969da;
-      text-decoration: none;
-    }
-
-    .markdown-body a:hover {
-      text-decoration: underline;
-    }
-
-    .markdown-body strong {
-      font-weight: 600;
-    }
-
-    .markdown-body em {
-      font-style: italic;
-    }
-
-    .markdown-body img {
-      max-width: 100%;
-      box-sizing: content-box;
-      background-color: #ffffff;
-    }
-
-    @media print {
-      body {
-        padding: 0;
-      }
-
-      .markdown-body {
-        max-width: 100%;
-      }
-
-      @page {
-        margin: 2cm;
-      }
-    }
+${MARKDOWN_PRINT_CSS}
   </style>
 </head>
 <body>
