@@ -94,6 +94,7 @@ claude-arsenal/        ← upstream. /init refreshes what it ships and retires w
     gate_evidence.py
     reader_check.py    ← which spec/plan lacks a current reader; exports left in Downloads
     ideas_log.py       ← parses/checks status/ideas.md; the board's one `ideas:` line
+    open_items.py      ← arsenal/evidence/open.jsonl; the board's one `open items:` line
 
 arsenal/               ← yours. Scaffolded once, then never written by an upgrade
   config.toml          ← merge-policy, host-gate, listing budget…

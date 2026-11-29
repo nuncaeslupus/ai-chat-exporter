@@ -3,6 +3,7 @@
 # open_task_pr.sh <task_id> --title <title> [--type <type>] [--body-file <path>]
 # open_task_pr.sh <task_id> --preflight
 # open_task_pr.sh <task_id> <title> --branch <name>   (or ARSENAL_PR_BRANCH)
+# open_task_pr.sh <task_id> <title> --file <path> [--file <path> ...]
 # open_task_pr.sh --help
 # Commit a worker's task changes on a feature branch cut from the host DEFAULT
 # branch (origin/main), push it, and open a PR that closes the task's issue.
@@ -50,7 +51,14 @@
 # for this tree — not that any particular reviewer ran: nothing here can tell a
 # subagent's verdict from one a session wrote itself.
 #
+# A `Claude-Session: <id>` trailer follows the Co-Authored-By line, id from
+# ARSENAL_SESSION, else CLAUDE_CODE_REMOTE_SESSION_ID, else CLAUDE_CODE_SESSION_ID
+# (omitted when all are empty; never duplicated). `reviewer-identity =
+# "distinct-session"` compares a reviewer's session against these trailers, so
+# without one no review of this PR can ever clear.
+#
 # Env: ARSENAL_QUEUE_REMOTE (default origin); ARSENAL_COAUTHOR (optional);
+#      ARSENAL_SESSION (session id for the trailer, optional);
 #      ARSENAL_TASK_ISSUE (issue number, when the caller already knows it);
 #      ARSENAL_ISSUES_JSON (saved issue list, default /tmp/arsenal-issues.json);
 #      ARSENAL_HOME (task tree, default arsenal);
@@ -70,6 +78,7 @@ usage: open_task_pr.sh <task_id> <title> [<type>]
        open_task_pr.sh <task_id> --title <title> [--type <type>] [--body-file <path>]
        open_task_pr.sh <task_id> --preflight
        open_task_pr.sh <task_id> <title> --branch <name>
+       open_task_pr.sh <task_id> <title> --file <path> [--file <path> ...]
 
   <task_id>            the queue task this PR completes (e.g. lo-cf3d)
   <title>              the PR/commit subject, WITHOUT the Conventional Commits type
@@ -88,6 +97,12 @@ Options:
                        the current branch and it is reused as is (no checkout).
                        A <name> that does not exist yet is cut off the default
                        branch like the generated one. Env: ARSENAL_PR_BRANCH.
+  --file <path>        stage and commit ONLY this path (`git add -- <path>`) instead
+                       of `git add -A`; repeat for each file. For several workers
+                       sharing one checkout/branch, where `-A` would sweep in the
+                       others' edits. The task-file archive is still included. The
+                       shared-checkout guard does not apply, since nothing else is
+                       staged. Default (no --file): `git add -A`, unchanged.
   --preflight          run only the cheap half — the review receipt, the task
                        gate, the issue handle, the archive, and `preflight-gate`
                        if the repo declares one — then put the tree back and
@@ -96,7 +111,7 @@ Options:
 
 Env: ARSENAL_QUEUE_REMOTE, ARSENAL_COAUTHOR, ARSENAL_TASK_ISSUE,
      ARSENAL_ISSUES_JSON, ARSENAL_HOME, ARSENAL_ALLOW_UNLINKED_PR,
-     ARSENAL_ALLOW_SHARED_ADD, ARSENAL_PR_BRANCH
+     ARSENAL_ALLOW_SHARED_ADD, ARSENAL_PR_BRANCH, ARSENAL_SESSION
 USAGE
 }
 
@@ -112,6 +127,7 @@ TYPE=""
 BODY_FILE=""
 PREFLIGHT=""
 BRANCH_OPT="${ARSENAL_PR_BRANCH:-}"
+FILES=()
 _positional=()
 
 # The count check above is not the invariant this comment claims. `--title
@@ -140,6 +156,8 @@ while [[ $# -gt 0 ]]; do
         --body-file=*) _reject_optionlike --body-file "${1#--body-file=}" || exit 1; BODY_FILE="${1#--body-file=}"; shift ;;
         --branch)     [[ $# -ge 2 ]] || { echo "open_task_pr: --branch needs a value" >&2; _usage >&2; exit 1; }; _reject_optionlike --branch "$2" || exit 1; BRANCH_OPT="$2"; shift 2 ;;
         --branch=*)   _reject_optionlike --branch "${1#--branch=}" || exit 1; BRANCH_OPT="${1#--branch=}"; shift ;;
+        --file)       [[ $# -ge 2 ]] || { echo "open_task_pr: --file needs a value" >&2; _usage >&2; exit 1; }; _reject_optionlike --file "$2" || exit 1; FILES+=("$2"); shift 2 ;;
+        --file=*)     _reject_optionlike --file "${1#--file=}" || exit 1; FILES+=("${1#--file=}"); shift ;;
         --preflight)  PREFLIGHT=1; shift ;;
         --) shift; while [[ $# -gt 0 ]]; do _positional+=("$1"); shift; done ;;
         -*) echo "open_task_pr: unknown option: $1" >&2; _usage >&2; exit 1 ;;
@@ -588,7 +606,9 @@ _isolation_sentinel() {
     [[ -f "${dir}/worktree_isolation" ]] || return 1
     [[ "$(tr -d '[:space:]' < "${dir}/worktree_isolation" 2>/dev/null)" == "unavailable" ]]
 }
-if _in_linked_worktree; then
+if [[ ${#FILES[@]} -gt 0 ]]; then
+    :   # explicit paths: `git add -A` is never run, so there is nothing to sweep
+elif _in_linked_worktree; then
     :
 elif [[ "${ARSENAL_WORKTREE_ISOLATION:-}" == "unavailable" ]] || _isolation_sentinel; then
     :
@@ -1009,7 +1029,17 @@ fi
 # reads as finished work — and `_unarchive_task_file` had nothing to restore
 # from. That is exactly what the rollback above exists to prevent.
 _phase commit
-git add -A
+if [[ ${#FILES[@]} -gt 0 ]]; then
+    # Only the task's own files, plus the archive this script moved itself.
+    _commit_paths=("${FILES[@]}")
+    if [[ -n "${_ARCHIVED_DEST}" && -e "${_ARCHIVED_DEST}" ]]; then
+        _commit_paths+=("${_ARCHIVED_DEST}")
+        git cat-file -e "HEAD:${_ARCHIVED_LIVE}" 2>/dev/null && _commit_paths+=("${_ARCHIVED_LIVE}")
+    fi
+    git add -A -- "${_commit_paths[@]}"
+else
+    git add -A
+fi
 
 # `Closes #<issue>` goes in the commit message as well as the PR body. The body
 # form only fires on a merge into the default branch; the commit form survives a
@@ -1019,10 +1049,19 @@ commit_args=(-m "${TYPE}: ${TITLE}")
 if [[ -n "${ISSUE}" ]]; then
     commit_args+=(-m "Closes #${ISSUE}")
 fi
-if [[ -n "${ARSENAL_COAUTHOR:-}" ]]; then
-    commit_args+=(-m "Co-Authored-By: ${ARSENAL_COAUTHOR}")
+_trailers=""
+[[ -n "${ARSENAL_COAUTHOR:-}" ]] && _trailers="Co-Authored-By: ${ARSENAL_COAUTHOR}"
+# `reviewer-identity = "distinct-session"` reads this trailer, and nothing else
+# wrote it: without one the review is unreachable. Not duplicated when the caller
+# already put one in COAUTHOR or the title.
+_session="${ARSENAL_SESSION:-${CLAUDE_CODE_REMOTE_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+if [[ -n "${_session}" ]] && ! printf '%s\n%s\n' "${TITLE}" "${ARSENAL_COAUTHOR:-}" | grep -q '^Claude-Session:'; then
+    _trailers="${_trailers:+${_trailers}$'\n'}Claude-Session: ${_session}"
 fi
-if ! commit_err="$(git commit "${commit_args[@]}" 2>&1 >/dev/null)"; then
+[[ -n "${_trailers}" ]] && commit_args+=(-m "${_trailers}")
+_commit_pathspec=()
+[[ ${#FILES[@]} -gt 0 ]] && _commit_pathspec=(-- "${_commit_paths[@]}")
+if ! commit_err="$(git commit "${commit_args[@]}" ${_commit_pathspec[@]+"${_commit_pathspec[@]}"} 2>&1 >/dev/null)"; then
     # Not "empty diff": `_archive_task_file` moved a tracked file and `git add
     # -A` staged it, so there IS something to commit whenever the archive ran.
     # Reaching here then means a hook, a git-config problem, or an identity that

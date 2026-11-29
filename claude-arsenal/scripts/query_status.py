@@ -443,6 +443,17 @@ def main(argv: list[str] | None = None) -> int:
     except Exception:
         pass
 
+    # Open items waiting for an answer (arsenal/evidence/open.jsonl), as one line;
+    # nothing when there are none.
+    try:
+        from open_items import summary_line as open_items_line
+
+        line = open_items_line()
+        if line:
+            print(line)
+    except Exception:
+        pass
+
     if _report(notes, warnings, problems, fail_on_problems=args.fail_on_problems):
         return 1
     return 0

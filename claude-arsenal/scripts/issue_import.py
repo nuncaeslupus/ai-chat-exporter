@@ -114,14 +114,25 @@ false
 # without parsing the list, so it is left alone like code.
 # A fence may sit inside block quotes (`> ```), and a backtick fence whose info
 # string holds a backtick is not a fence at all — it is an inline code span.
-_FENCE_RE = re.compile(r"^(?: {0,3}>)* {0,3}(`{3,}(?!.*`)|~{3,})")
+# It may also open a list item (`- ```python`, `1. ~~~`): the marker is skipped.
+_FENCE_RE = re.compile(r"^(?: {0,3}>)* {0,3}(?:(?:[-*+]|\d{1,9}[.)]) {1,4})?(`{3,}(?!.*`)|~{3,})")
+# A closing fence carries no list marker: "- ```" inside a fence is content.
+_CLOSE_RE = re.compile(r"^(?: {0,3}>)* {0,3}(`{3,}|~{3,})[ \t]*$")
+# A fence opened as a list item's content closes at the item's content indent,
+# which can be four or more spaces (`10. ```` closes at `    ````), and no more
+# than three spaces past it: the closer is checked against that indent.
+_LIST_OPENER_RE = re.compile(r"^(?: {0,3}>)* {0,3}(?:[-*+]|\d{1,9}[.)])[ \t]")
+_LISTED_CLOSE_RE = re.compile(r"^( *)(`{3,}|~{3,})[ \t]*$")
 _HEADING_RE = re.compile(r"^( {0,3})(#{1,6})(?=[ \t]|$)")
 _INDENTED_RE = re.compile(r"^(?: {4}|\t)")
-_RULE_RE = re.compile(r"^ {0,3}(?:_[ \t]*){3,}$")
+_RULE_RE = re.compile(r"^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$")
 # The stretches of a prose line an escape must not land in: an inline code span
 # (shown verbatim, so a backslash would be shown too), an autolink or HTML tag,
 # and a bare URL (where a backslash changes the address).
-_PROTECTED_RE = re.compile(r"(`+)(?!`).*?(?<!`)\1(?!`)|<[^<>\s][^<>]*>|https?://\S+")
+# A code span may cross a line ending, so this runs over a whole paragraph.
+_PROTECTED_RE = re.compile(
+    r"(?<![\\`])(?:\\\\)*(`+)(?!`)(?s:.*?)(?<!`)\1(?!`)|<[^<>\s][^<>]*>|https?://\S+"
+)
 _UNDERSCORES_RE = re.compile(r"(?<!\\)_{2,}")
 
 
@@ -164,20 +175,23 @@ def normalise_body(text: str) -> str:
     lines = text.replace("\r\n", "\n").split("\n")
     kinds: list[str] = []  # "code", "heading" or "prose", one per line
     fence = ""
+    indent = -1  # content indent of a list item's fence; -1 when not listed
     for line in lines:
         m = _FENCE_RE.match(line)
         if fence:
             kinds.append("code")
+            lc = _LISTED_CLOSE_RE.match(line.expandtabs(4)) if indent >= 0 else None
+            if lc and indent <= len(lc.group(1)) <= indent + 3:
+                if lc.group(2)[0] == fence[0] and len(lc.group(2)) >= len(fence):
+                    fence = ""
+                continue
             # Closed only by the same character, at least as long, alone on its line.
-            if (
-                m
-                and m.group(1)[0] == fence[0]
-                and len(m.group(1)) >= len(fence)
-                and not line[m.end() :].strip()
-            ):
+            c = _CLOSE_RE.match(line)
+            if c and c.group(1)[0] == fence[0] and len(c.group(1)) >= len(fence):
                 fence = ""
         elif m:
             fence = m.group(1)
+            indent = m.start(1) if _LIST_OPENER_RE.match(line) else -1
             kinds.append("code")
         elif _HEADING_RE.match(line):
             kinds.append("heading")
@@ -193,13 +207,31 @@ def normalise_body(text: str) -> str:
     ]
     shift = 2 - min(levels) if levels else 0
 
+    # Prose is escaped a paragraph at a time, so a code span may cross a line
+    # ending. A blank line, a non-prose line or a new list item ends the run.
+    prose = list(lines)
+    run: list[int] = []
+    for i in range(len(lines) + 1):
+        if (
+            i < len(lines)
+            and kinds[i] == "prose"
+            and lines[i].strip()
+            and not (run and _LIST_OPENER_RE.match(lines[i]))
+        ):
+            run.append(i)
+            continue
+        if run:
+            escaped = _escape_underscores("\n".join(lines[j] for j in run)).split("\n")
+            for j, esc in zip(run, escaped, strict=True):
+                prose[j] = esc
+        run = [i] if i < len(lines) and kinds[i] == "prose" and lines[i].strip() else []
     out: list[str] = []
     for i, (line, kind) in enumerate(zip(lines, kinds, strict=True)):
         if kind == "code":
             out.append(line)
             continue
         if kind == "prose":
-            out.append(_escape_underscores(line))
+            out.append(prose[i])
             continue
         m = _HEADING_RE.match(line)
         assert m is not None  # kind == "heading" is exactly this match

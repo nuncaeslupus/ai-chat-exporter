@@ -67,7 +67,11 @@ scripts/ideas_log.py
 scripts/issue_for_task.py
 scripts/issue_import.py
 scripts/open_items.py
+scripts/page-core.css
+scripts/page-core.js
+scripts/page_core.py
 scripts/pr_audit.py
+scripts/proofsheet.py
 scripts/query_status.py
 scripts/queue_hooks.py
 scripts/reader_check.py

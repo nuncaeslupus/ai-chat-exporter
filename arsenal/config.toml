@@ -110,5 +110,6 @@ workers = "sonnet"
 [skills]
 android = false
 extract = true
+publish = false
 python = true
 workflow = true
