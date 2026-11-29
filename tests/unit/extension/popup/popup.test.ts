@@ -501,11 +501,11 @@ describe('popup Q&A pair selection (lo-adf1)', () => {
     await vi.waitFor(() => {
       const calls = mockTabsSendMessage.mock.calls as [
         number,
-        { type: string; selectedIndices?: number[] },
+        { type: string; selectedPairIds?: string[] },
       ][];
       const exportCalls = calls.filter(([, message]) => message.type === 'export_conversation');
       expect(exportCalls.length).toBeGreaterThan(0);
-      expect(exportCalls.at(-1)?.[1].selectedIndices).toEqual([0, 2]);
+      expect(exportCalls.at(-1)?.[1].selectedPairIds).toEqual(['pair-0', 'pair-2']);
     });
   });
 
