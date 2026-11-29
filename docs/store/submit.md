@@ -52,7 +52,7 @@ Output in `dist/` (sizes measured on v1.3.1):
 3. Listing: name, summary (`listing.md`, 250 characters max), description,
    category, license MIT, homepage, support site, privacy policy URL, screenshots.
 4. **Notes to Reviewer**: paste the block from `listing.md`.
-5. Submit (typically 1 to 7 days). Requires `strict_min_version` 112, already set.
+5. Submit (typically 1 to 7 days). Requires `strict_min_version` 127, already set.
 
 ## 4. Screenshots (Chrome: exactly 1280x800)
 

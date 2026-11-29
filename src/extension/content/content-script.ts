@@ -357,13 +357,17 @@ class ContentScript {
   private async printBlob(printWindow: Window, blob: Blob, format: ExportFormat): Promise<void> {
     // HTML and PDF are already printable documents; text formats (MD, TXT,
     // JSON) get wrapped in a minimal one first.
-    if (format === 'html' || format === 'pdf') {
+    if (format === 'pdf') {
       this.navigateAndPrint(printWindow, blob);
       return;
     }
     const text = await blob.text();
-    const printHtml = this.wrapInPrintHtml(text, format);
-    this.navigateAndPrint(printWindow, new Blob([printHtml], { type: 'text/html' }));
+    const printHtml = format === 'html' ? text : this.wrapInPrintHtml(text, format);
+    // The blob: URL shares the chat provider's origin, so strip scripts and
+    // event handlers before it is ever navigated to.
+    const { sanitizePrintHtml } = await import('./print-sanitize');
+    const safeHtml = await sanitizePrintHtml(printHtml);
+    this.navigateAndPrint(printWindow, new Blob([safeHtml], { type: 'text/html' }));
   }
 
   /**
