@@ -52,6 +52,7 @@ import re
 import shutil
 import sys
 import tomllib
+import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -137,6 +138,31 @@ def media_bytes(items: list[dict[str, Any]], base: Path) -> int:
             if item["kind"] in MEDIA:
                 total += p.stat().st_size
     return total
+
+
+def evidence_digest(items: list[dict[str, Any]], base: Path) -> str:
+    """A short sha256 prefix over every item's version `src` bytes, one digest per item.
+
+    It goes into the page's storage namespace so notes saved against other
+    evidence are not restored onto this page (#690). The cost: each file is read
+    once more at build time (the embed already reads media, but `--link-media`
+    did not), and the key is page-wide because page-core.js has no room for a
+    per-item key, so changing any one file starts every note on the page afresh.
+    """
+    per_item = []
+    for item in items:
+        # One fixed-size digest per version, so no byte inside a file can shift
+        # the boundary between two versions and keep the same key.
+        versions = []
+        for v in item["versions"]:
+            h = hashlib.sha256()
+            if "src" in v:
+                with (base / v["src"]).open("rb") as f:
+                    for chunk in iter(lambda: f.read(1 << 20), b""):
+                        h.update(chunk)
+            versions.append(h.hexdigest())
+        per_item.append(hashlib.sha256(",".join(versions).encode("ascii")).hexdigest())
+    return hashlib.sha256("\n".join(per_item).encode("ascii")).hexdigest()[:8]
 
 
 def media_src(src: str, base: Path, out_dir: Path, link: bool) -> str:
@@ -304,6 +330,7 @@ def build(
     base = manifest.resolve().parent
     title = str(data.get("title") or manifest.stem)
     out = out or manifest.with_suffix(".html")
+    _not_a_source(out, manifest, data, base)
     total = media_bytes(data["items"], base)
     if link is None:
         link = total > link_mb * 1024 * 1024
@@ -316,6 +343,7 @@ def build(
         else ""
     )
     source = hashlib.sha256(manifest.read_bytes()).hexdigest()
+    evidence = evidence_digest(data["items"], base)
     now = datetime.now(UTC)
     page = TEMPLATE
     for k, v in {
@@ -329,7 +357,7 @@ def build(
         page = page.replace(k, v)
     js = page_core.js(
         {
-            "__LS_NS__": f"proofsheet:{page_slug}:{source[:12]}:",
+            "__LS_NS__": f"proofsheet:{page_slug}:{source[:12]}:{evidence}:",
             "__EXPORT_STEM__": page_slug,
             "__DOC_LABEL__": title,
             "__BAKED__": "false",
@@ -344,6 +372,17 @@ def build(
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(page, encoding="utf-8")
     return out, link
+
+
+def _not_a_source(dest: Path, manifest: Path, data: dict[str, Any], base: Path) -> None:
+    """Refuse an output path that is the manifest or one of the items' evidence files."""
+    srcs = [manifest.resolve()] + [
+        (base / v["src"]).resolve() for it in data["items"] for v in it["versions"] if "src" in v
+    ]
+    if dest.resolve() in srcs or (
+        dest.exists() and any(s.exists() and dest.samefile(s) for s in srcs)
+    ):
+        raise ManifestError(f"{dest} is an input file; the output would overwrite it")
 
 
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg")
@@ -439,6 +478,7 @@ def repo_copy(
     md = page.with_suffix(".md")
     if md.resolve() == page.resolve() or (notes_path and md.resolve() == notes_path.resolve()):
         raise ManifestError(f"the repository copy {md} would overwrite the page or the notes")
+    _not_a_source(md, manifest, data, base)
     # Media is copied in under fixed names and nothing there is ever deleted: a
     # folder that already holds the manifest's own media is refused instead.
     root = media_dir.resolve()
@@ -479,7 +519,7 @@ def repo_copy(
                 out += [f"**{label}**", "", fence + lang, text.rstrip("\n"), fence, ""]
         out.append("")
         got = items.get(iid) or {}
-        if got.get("verdict") or got.get("note") or got.get("blocks"):
+        if got.get("verdict") or got.get("note") or got.get("blocks") or got.get("pics"):
             out.append(f"> **Verdict:** {got.get('verdict') or '—'}")
             if got.get("compare"):
                 out.append(f"> **Compared:** {' vs '.join(got['compare'])}")
@@ -487,10 +527,36 @@ def repo_copy(
             for blk in got.get("blocks", []):
                 quote, note = (" ".join(str(blk.get(k, "")).split()) for k in ("quote", "note"))
                 out += [f"> ¶ “{quote}” — {note}"]
+            if got.get("pics"):
+                out.append("> **Pictures:** " + ", ".join(f"`{p}`" for p in got["pics"]))
             out.append("")
     md.write_text("\n".join(out).rstrip() + "\n", encoding="utf-8")
     # "Kept" is true when there was no media to leave out.
     return md, keep or not total
+
+
+NOTES_MAX_BYTES = 16 * 1024 * 1024  # a notes .md; pictures are separate members
+
+
+def _export_text(path: Path) -> str:
+    """An export's Markdown: the file, or the notes file inside a .zip export."""
+    if path.suffix.lower() != ".zip":
+        return path.read_text(encoding="utf-8")
+    try:
+        with zipfile.ZipFile(path) as z:
+            names = [n for n in z.namelist() if n.lower().endswith(".md")]
+            if not names:
+                raise review_notes.NotesError(f"{path} holds no notes file (.md)")
+            info = z.getinfo(names[0])
+            if info.file_size > NOTES_MAX_BYTES:
+                raise review_notes.NotesError(f"{path}: {names[0]} is larger than a notes file")
+            with z.open(info) as f:
+                data = f.read(NOTES_MAX_BYTES + 1)
+            if len(data) > NOTES_MAX_BYTES:
+                raise review_notes.NotesError(f"{path}: {names[0]} is larger than a notes file")
+            return data.decode("utf-8")
+    except zipfile.BadZipFile as exc:
+        raise review_notes.NotesError(f"{path} is not a readable .zip") from exc
 
 
 def _setting(key: str, default: Any) -> Any:
@@ -528,7 +594,7 @@ def main(argv: list[str] | None = None) -> int:
             )
             return 0
         if args.cmd == "import":
-            obj = review_notes.parse_block(args.export.read_text(encoding="utf-8"))
+            obj = review_notes.parse_block(_export_text(args.export))
             if args.json:
                 print(json.dumps(obj, ensure_ascii=False, indent=2))
             else:
@@ -540,9 +606,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.notes and not args.repo_copy:
             parser.error("--notes goes with --repo-copy")
-        notes = (
-            review_notes.parse_block(args.notes.read_text(encoding="utf-8")) if args.notes else None
-        )
+        notes = review_notes.parse_block(_export_text(args.notes)) if args.notes else None
         out, linked = build(
             args.manifest, args.out, args.link, float(_setting("proofsheet-link-mb", 20))
         )

@@ -114,7 +114,11 @@ when a note loses its meaning without one, ask the reviewer. `--bake` warns on
 emails and home paths it finds in the notes. It cannot see names, so the read is
 still yours. **Pictures too: open every one in `…-notes-img/` before committing it**,
 including those no note needed, since a screenshot can show any of the above; redact
-or crop it, or ask the reviewer when that would lose what the note points at. Left in Downloads it is gone by
+or crop it, or ask the reviewer when that would lose what the note points at.
+`--bake` copies those pictures into `…-reviewed-img/`, so redact the originals in
+`…-notes-img/` (unzip a `.zip` export first and pass the unzipped `.md` to `--notes`;
+the archive still holds the originals) **before** running `--bake`, or re-run
+`--bake` after redacting. Never commit a reviewed copy baked from un-redacted pictures. Left in Downloads it is gone by
 the next session; `query_status.py` names any export of this project's still
 sitting in a Downloads folder (`~/Downloads`, `~/Descargas`, the XDG download
 dir, …) that the repo does not track.
@@ -150,6 +154,12 @@ Pictures and SVG diagrams in a reader zoom in place: a tap or click widens one t
 the window (a wide screen shows more of it) and pushes the note field down, pinch or Ctrl+wheel zooms the
 picture only, a second tap fits it again. Local images are embedded, so the HTML
 works alone from a Downloads folder or a phone.
+
+**Known limits of notes kept in the browser.** A note on one of several identical
+paragraphs is keyed by its position among them, so reordering or deleting one of
+those copies can move the note onto another. Two tabs of the same page don't merge
+their pictures: the last one to save wins, the same as for the notes. Export before
+you restructure duplicated text or switch tabs.
 
 ## A screens review — optional, when pictures say it faster
 

@@ -99,10 +99,25 @@ fi
 # The tree this run certifies, or empty when there is none to name.
 gate_tree() {
     if (( AS_COMMITTED )); then
-        local idx
+        local idx full sel=""
         idx="$(mktemp)"
         cp "$(git rev-parse --git-path index)" "${idx}" 2>/dev/null || rm -f "${idx}"
-        { GIT_INDEX_FILE="${idx}" git add -A && GIT_INDEX_FILE="${idx}" git write-tree; } 2>/dev/null || true
+        full="$( { GIT_INDEX_FILE="${idx}" git add -A && GIT_INDEX_FILE="${idx}" git write-tree; } 2>/dev/null || true)"
+        # ARSENAL_GATE_PATHS (open_task_pr.sh --file): the commit carries only
+        # these paths, but the gate ran over the whole working tree. Certify
+        # only when the two trees are the same, so an unselected edit can never
+        # make the gate pass for a commit that lacks it (no receipt otherwise).
+        if [[ -n "${ARSENAL_GATE_PATHS:-}" && -n "${full}" ]]; then
+            # The commit is `git commit -- <paths>`: HEAD plus those paths only,
+            # so a change staged outside them is not in it. Build from HEAD.
+            GIT_INDEX_FILE="${idx}" git read-tree HEAD 2>/dev/null || full=""
+            local -a ps=()
+            local p
+            while IFS= read -r p; do [[ -n "${p}" ]] && ps+=("${p}"); done <<<"${ARSENAL_GATE_PATHS}"
+            sel="$( { GIT_INDEX_FILE="${idx}" git --literal-pathspecs add -A -- ${ps[@]+"${ps[@]}"} && GIT_INDEX_FILE="${idx}" git write-tree; } 2>/dev/null || true)"
+            [[ "${sel}" == "${full}" ]] || full=""
+        fi
+        [[ -n "${full}" ]] && printf '%s\n' "${full}"
         rm -f "${idx}"
         return 0
     fi

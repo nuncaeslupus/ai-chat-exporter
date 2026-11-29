@@ -117,13 +117,15 @@
       im.src=u;
     });
   }
-  var picDB=null;
+  var picDB=null,picLost=false; // picLost: the stored pictures could not be read, so writing would replace them with a partial list
   function openPicDB(){
     if(picDB)return picDB;
     picDB=new Promise(function(res,rej){
       try{var r=indexedDB.open('arsenal-reader-pictures',1);
         r.onupgradeneeded=function(){r.result.createObjectStore('pics');};
-        r.onsuccess=function(){res(r.result);};r.onerror=function(){rej(r.error);};}
+        r.onsuccess=function(){r.result.onversionchange=function(){r.result.close();picDB=null;};res(r.result);};
+        r.onerror=function(){rej(r.error);};r.onblocked=function(){rej(new Error('picture store blocked'));};
+        setTimeout(function(){rej(new Error('picture store timed out'));},5000);}
       catch(e){rej(e);}
     });
     return picDB;
@@ -151,7 +153,7 @@
     // A note left with no pictures loses its entry rather than keeping an empty
     // one — unless the page was built with pictures for it: then the empty list
     // is the reviewer's choice, and it must outrank the seed on the next load.
-    var p;try{p=picTx('readwrite',function(st){if(v.length||seededPics(k)){st.put(v,NS+k);}else{st.delete(NS+k);}});}
+    var p;try{if(picLost)throw new Error('stored pictures not read');p=picTx('readwrite',function(st){if(v.length||seededPics(k)){st.put(v,NS+k);}else{st.delete(NS+k);}});}
     catch(e){p=Promise.reject(e);}
     storing[k]=(storing[k]||0)+1;
     function done(ok){if(--storing[k]<=0)delete storing[k];picSaved(t,ok);}
@@ -247,7 +249,7 @@
   // them: radios `.verdict input[data-key]`, selects `.cmp[data-key] select`.
   // Stored under 'v:'+NS, outside the note keys, so they never open a block note.
   var VNS='v:'+NS;
-  function store(k,v){if(BAKED)return;try{localStorage.setItem(VNS+k,v);dirty=true;setState('✓ Saved '+nowStamp(),'ok');}catch(e){}}
+  function store(k,v){if(BAKED)return;try{localStorage.setItem(VNS+k,v);dirty=true;setState('✓ Saved '+nowStamp(),'ok');}catch(e){dirty=true;setState(WARN,'warn');}}
   function stored(k){if(BAKED)return null;try{return localStorage.getItem(VNS+k);}catch(e){return null;}}
   function radios(){return Array.prototype.filter.call(document.querySelectorAll('.verdict input[data-key]'),
     function(r){return r.type==='radio';});}
@@ -257,7 +259,7 @@
   function verdictOf(k){var v=null;radios().forEach(function(r){if(r.dataset.key===k&&r.checked)v=r.value;});return v;}
   function pairOf(c){return Array.prototype.map.call(c.querySelectorAll('select'),function(s){return s.value;});}
   function setPair(c,p){Array.prototype.forEach.call(c.querySelectorAll('select'),function(s,i){
-    if(p[i]!=null){s.value=p[i];s.dispatchEvent(new Event('change'));}});}
+    if(p[i]!=null){s.value=p[i];s.dispatchEvent(new Event('change',{bubbles:true}));}});}
   radios().forEach(function(r){
     if(stored(r.dataset.key+'~v')===r.value)r.checked=true;
     if(BAKED)r.disabled=true;
@@ -400,8 +402,8 @@
           renderPics(t);setFilled(t);
         });
         updateCount();
-      }).then(null,function(){});
-    }catch(e){picsReady=Promise.resolve();}
+      }).then(null,function(){picLost=true;});
+    }catch(e){picsReady=Promise.resolve();picLost=true;}
   }
   // Reviewed copy: each note becomes its text at full length, and an empty field goes.
   if(BAKED){
@@ -444,6 +446,7 @@
       var item=items[sec]||(items[sec]={verdict:null,note:'',blocks:[]});
       var txt=t.value.trim()===''?'':t.value;
       if(block){item.blocks.push({quote:t.dataset.quote||'',note:txt});}else{item.note=txt;}
+      if(refs.length)item.pics=(item.pics||[]).concat(refs);
       var part=t.dataset.part||'Other';
       if(!byPart[part]){byPart[part]=[];order.push(part);}
       byPart[part].push({label:t.dataset.label,ref:t.dataset.ref||keyFromDom(t.dataset.key,t),
@@ -515,7 +518,9 @@
     return new Blob(out.concat(cd,[new Uint8Array(end.buffer)]),{type:'application/zip'});
   }
   // Read a zip: stored entries, and deflated ones where the browser can inflate.
+  var ZIP_MAX=256<<20,zipTotal=0;
   function unzip(buf){
+    zipTotal=0;
     var v=new DataView(buf),u8=new Uint8Array(buf),dec=new TextDecoder(),i=buf.byteLength-22;
     while(i>=0&&v.getUint32(i,true)!==0x06054b50)i--;
     if(i<0)return Promise.reject(new Error('not a zip'));
@@ -536,8 +541,15 @@
         function check(b){return b.length===usz&&crc32(b)===crc?[name,b,false]:[name,null,true];}
         if(method===0)return Promise.resolve(check(raw));
         if(method===8&&typeof DecompressionStream!=='undefined'){
-          return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')))
-            .arrayBuffer().then(function(b){return check(new Uint8Array(b));},function(){return[name,null,true];});}
+          // Read in chunks and stop at the size the archive declares (and at an
+          // overall cap), so a small member cannot inflate into memory unbounded.
+          if(usz>ZIP_MAX||(zipTotal+=usz)>ZIP_MAX)return Promise.resolve([name,null,true]);
+          var rd=new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(),got=[],len=0;
+          return (function pump(){return rd.read().then(function(c){
+            if(c.done){var o=new Uint8Array(len),q=0;got.forEach(function(g){o.set(g,q);q+=g.length;});return check(o);}
+            len+=c.value.length;
+            if(len>usz){rd.cancel();return[name,null,true];}
+            got.push(c.value);return pump();});})().then(null,function(){return[name,null,true];});}
         return Promise.resolve([name,null,false]);
       })(name,method,raw,crc,usz));
     }
@@ -574,23 +586,26 @@
   // After the stored pictures are read (or cannot be): on a reload the text is back
   // at once and the pictures a moment later, and an export in between would
   // leave them out. `picsReady` always settles, so a failed read never blocks it.
-  document.getElementById('btn-export').addEventListener('click',function(){picsReady.then(doExport);});
+  document.getElementById('btn-export').addEventListener('click',function(){
+    // And after every attachment still being prepared has landed (each settles).
+    function idle(){return Object.keys(picPending).length?new Promise(function(r){setTimeout(r,40);}).then(idle):0;}
+    picsReady.then(idle).then(doExport);});
   function doExport(){
     var base=exportBase(),r=buildExport(base);
-    if(r.n===0){toast('No notes yet — add some first.');return;}
+    var lost=picLost?'Stored pictures could not be read: this export may lack them. ':'';if(r.n===0){toast(lost||'No notes yet — add some first.');return;}
     lastExport=exportFile(r,base);
     var mp=document.getElementById('modal-p');
-    if(mp){mp.textContent=r.files.length?
+    if(mp){mp.textContent=lost+(r.files.length?
       'Downloaded as a .zip: the Markdown file and its '+r.files.length+' picture'+(r.files.length===1?'':'s')+
       '. Send the whole .zip back. Copying the text below keeps the notes but not the pictures.':
-      'Downloaded as a Markdown file. You can also copy the text below and paste it back.';}
+      'Downloaded as a Markdown file. You can also copy the text below and paste it back.');}
     var saved=download(lastExport.name,lastExport.body);openModal(r.text);
     // download() returning only means the download was REQUESTED; a browser can
     // still block or drop it. So `dirty` — what arms the unload warning — is
     // cleared only on a confirmed copy: the clipboard promise fulfilling.
     var cp=null;
     try{if(navigator.clipboard&&navigator.clipboard.writeText){cp=navigator.clipboard.writeText(r.text);}}catch(e){cp=null;}
-    if(cp&&typeof cp.then==='function'){cp.then(function(){dirty=false;setState('✓ Copied to clipboard '+nowStamp(),'ok');},function(){});}
+    if(cp&&typeof cp.then==='function'){cp.then(function(){if(buildExport(base).text!==r.text)return;dirty=false;setState('✓ Copied to clipboard '+nowStamp(),'ok');},function(){});}
     if(!saved){setState('⚠ Download blocked — copy the notes from this box','warn');
                toast('Download blocked — copy the notes before leaving');return;}
     setState('Download requested '+nowStamp(),'ok');
@@ -635,6 +650,8 @@
       if(!Object.prototype.hasOwnProperty.call(obj,k))return;
       var v=obj[k];
       if(typeof v!=='string'){skipped++;return;}
+      // An empty text is a picture-only note: with its picture missing it must not blank what is here.
+      if(v.trim()===''&&!(pics[k]&&pics[k].length))return;
       t.value=v;save(t);
       if(pics[k]&&pics[k].length){PICS[k]=pics[k].slice();np+=pics[k].length;renderPics(t);storePics(t);}
       autoGrow(t);setFilled(t);
@@ -763,7 +780,7 @@
 (function(){
   var FIRST=2.5,MAX=12;
   Array.prototype.forEach.call(document.querySelectorAll('.sec-body img,.sec-body svg'),function(img){
-    if(img.parentNode.closest('svg,button'))return;
+    if(img.parentNode.closest('svg,button,.note'))return;
     var wrap=document.createElement('div');wrap.className='zwrap';
     var bar=document.createElement('div');bar.className='zbar';
     bar.innerHTML='<button type="button" data-z="out" aria-label="Zoom out">−</button>'+

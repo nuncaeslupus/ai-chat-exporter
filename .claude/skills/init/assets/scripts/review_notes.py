@@ -12,7 +12,13 @@ so an export stays readable as Markdown and still parses exactly. The object:
      "items": {"<item id or section key>": {
          "verdict": "fine" | "fix" | "not-a-bug" | null,
          "note": "text", "compare": ["v1", "v2"],
-         "blocks": [{"quote": "...", "note": "..."}]}}}
+         "blocks": [{"quote": "...", "note": "..."}],
+         "pics": ["notes-img/01.png"]}}}
+
+`pics` is optional: the pictures attached to the item's notes, as paths or names
+in the export's `.zip`. A note that is only a picture has no text, and `pics` is
+what lets a consumer of the block (proofsheet's repo copy) keep it. A block
+without `pics` is still valid v1.
 
 Unknown keys are kept, so a newer page's export survives an older importer.
 
@@ -62,6 +68,9 @@ def validate(obj: Any) -> dict[str, Any]:
         blocks = item.get("blocks", [])
         if not isinstance(blocks, list) or not all(_is_block(b) for b in blocks):
             raise NotesError(f"item {key!r}: blocks must be a list of {{quote, note}} objects")
+        pics = item.get("pics", [])
+        if not isinstance(pics, list) or not all(isinstance(p, str) for p in pics):
+            raise NotesError(f"item {key!r}: pics must be a list of paths or names")
     return obj
 
 

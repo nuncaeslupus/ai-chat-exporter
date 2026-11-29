@@ -580,7 +580,7 @@ def superseded(out_dir: Path, prefix: str, legacy: str, keep: set[Path]) -> list
     return sorted(f for f in found if f.is_file() and f.resolve() not in kept)
 
 
-def remove_superseded(paths: list[Path]) -> None:
+def remove_superseded(paths: list[Path], inputs: set[Path] | None = None) -> None:
     """Delete earlier generated readers — but never an annotated file someone typed into.
 
     The HTML is pure output (its notes live in the browser, keyed by a namespace
@@ -594,7 +594,14 @@ def remove_superseded(paths: list[Path]) -> None:
             # committed reviewed copy of the same run still links them.
             stem = f.name.removesuffix("-reader.md")
             img = f.parent / f"{stem}-img"
-            if img.is_dir() and not (f.parent / f"{stem}-reviewed.md").exists():
+            # A picture this run reads as a note input keeps its folder; the
+            # superseded Markdown itself still goes below.
+            root = img.resolve()
+            if not img.is_dir() or (f.parent / f"{stem}-reviewed.md").exists():
+                pass
+            elif any(p.resolve().is_relative_to(root) for p in inputs or ()):
+                print(f"ℹ  kept {img}: this run reads pictures from it", file=sys.stderr)
+            else:
                 shutil.rmtree(img)
         elif f.suffix == ".md":
             text = f.read_text(encoding="utf-8", errors="replace")
@@ -716,7 +723,9 @@ def notes_text(path: Path) -> str:
         raise ValueError(f"not a readable .zip — {exc}") from None
 
 
-def read_note_pictures(path: Path) -> tuple[dict[str, list[str]], list[str]]:
+def read_note_pictures(
+    path: Path, sources: set[Path] | None = None
+) -> tuple[dict[str, list[str]], list[str]]:
     """({note key: [data URL, …]}, [missing paths]) from an export's SPEC-NOTES-PICTURES block.
 
     A .zip export resolves each path inside the archive; an unzipped `.md`
@@ -749,7 +758,11 @@ def read_note_pictures(path: Path) -> tuple[dict[str, list[str]], list[str]]:
                 # is reported, the notes and the other pictures still seed.
                 return None
         f = (base / rel).resolve()
-        return f.read_bytes() if f.is_file() and f.is_relative_to(base) else None
+        if not (f.is_file() and f.is_relative_to(base)):
+            return None
+        if sources is not None:
+            sources.add(f)
+        return f.read_bytes()
 
     out: dict[str, list[str]] = {}
     missing: list[str] = []
@@ -1116,6 +1129,7 @@ class Pictures:
     def __init__(self, img_dir: Path, width: int, quality: int) -> None:
         self.dir, self.width, self.quality = img_dir, width, quality
         self.written: set[str] = set()
+        self.sources: set[Path] = set()  # inputs this run reads; prune must never delete them
         self.done: dict[Path, str] = {}
         self.count = 0
         self.warned = False
@@ -1138,7 +1152,12 @@ class Pictures:
         if not self.dir.is_dir():
             return
         for f in self.dir.iterdir():
-            if f.is_file() and f.name not in self.written and GENERATED_PICTURE_RE.match(f.name):
+            if (
+                f.is_file()
+                and f.name not in self.written
+                and f.resolve() not in self.sources
+                and GENERATED_PICTURE_RE.match(f.name)
+            ):
                 f.unlink()
         with contextlib.suppress(OSError):  # still holds something that is not ours
             self.dir.rmdir()
@@ -1165,6 +1184,7 @@ class Pictures:
 
     def file(self, src: Path, label: str) -> str:
         key = src.resolve()
+        self.sources.add(key)
         if key in self.done:
             return self.done[key]
         ext = src.suffix.lower()
@@ -1621,6 +1641,16 @@ def _main() -> int:
                 file=sys.stderr,
             )
             return 2
+    if not args.no_markdown:
+        clash = image_dir_collision(html_file, args.bake)
+        if clash:
+            print(
+                f"✗ {html_file.name} and {clash.name} both map to "
+                f"{image_dir_for(html_file, args.bake).name}/, so one run would prune the "
+                "other's pictures. Name the output so the two stems differ, or pass --no-markdown.",
+                file=sys.stderr,
+            )
+            return 2
     seed_notes: dict = {}
     seed_pictures: dict[str, list[str]] = {}
 
@@ -1644,7 +1674,8 @@ def _main() -> int:
                 return 2
         else:
             seed_notes = loaded
-            seed_pictures, missing = read_note_pictures(notes_path)
+            args.note_picture_sources = set()
+            seed_pictures, missing = read_note_pictures(notes_path, args.note_picture_sources)
             for rel in missing:
                 print(
                     f"⚠  picture {rel} named by {notes_path} was not found or could not be read",
@@ -1720,7 +1751,10 @@ def _main() -> int:
     md_file.write_text(md_out, encoding="utf-8")
     if not args.output:
         keep = {html_file, md_file, notes_path, html_file.with_suffix(".md")}
-        remove_superseded(superseded(out_dir, f"{slug(repo)}-{slug(doc)}", doc, keep))
+        remove_superseded(
+            superseded(out_dir, f"{slug(repo)}-{slug(doc)}", doc, keep),
+            getattr(args, "note_picture_sources", None),
+        )
 
     n_parts = len(parts)
     n_secs = sum(len(p["items"]) for _, p in parts)
@@ -1746,6 +1780,68 @@ def _print_paths(args: argparse.Namespace, html_file: Path, md_file: Path | None
         print(json.dumps({k: str(v) if v else None for k, v in paths.items()}))
 
 
+def image_dir_for(html_file: Path, reviewed: bool) -> Path:
+    """The picture folder of `html_file`'s GitHub copy: `<stem>-img`, or `<stem>-reviewed-img`."""
+    stem = re.sub(r"-(?:reader|reviewed)$", "", html_file.stem)
+    return html_file.parent / (f"{stem}-reviewed-img" if reviewed else f"{stem}-img")
+
+
+def _is_reviewed_copy(html_file: Path) -> bool:
+    """Whether `html_file` was written by `--bake`, read from its own title.
+
+    Its name doesn't say (`--bake --output x.html` is a reviewed copy), and its
+    picture folder may not exist (a copy with no pictures), so the page is asked.
+    """
+    try:
+        with html_file.open(encoding="utf-8", errors="replace") as f:
+            head = f.read(65536)
+    except OSError:
+        return html_file.stem.endswith("-reviewed")
+    return "(reviewed)</title>" in head
+
+
+def image_dir_collision(html_file: Path, reviewed: bool) -> Path | None:
+    """Another html output beside `html_file` that maps to the same picture folder.
+
+    `x.html` and `x-reader.html` both strip to the stem `x`, so both would write
+    and prune `x-img/`: one run deleting the other's pictures (#688).
+    """
+    mine = image_dir_for(html_file, reviewed)
+    for other in sorted(html_file.parent.glob("*.html")):
+        if other.name == html_file.name:
+            continue
+        if image_dir_for(other, _is_reviewed_copy(other)) == mine:
+            return other
+    return None
+
+
+def warn_legacy_reviewed_pictures(out_dir: Path, stem: str, md_file: Path) -> None:
+    """Warn about pictures an older `-reviewed.md` linked in the shared `<stem>-img/`.
+
+    Older versions shared that folder between the reader and reviewed copies, so a
+    rebake leaves the old reviewed pictures behind. They may be committed, so this
+    only reports them and never deletes (#687).
+    """
+    img = out_dir / f"{stem}-img"
+    if not md_file.is_file() or not img.is_dir():
+        return
+    link = re.compile(re.escape(img.name) + r"/([^\s)\"'>]+)")
+    old = set(link.findall(md_file.read_text(encoding="utf-8", errors="replace")))
+    reader = out_dir / f"{stem}-reader.md"
+    keep = (
+        set(link.findall(reader.read_text(encoding="utf-8", errors="replace")))
+        if reader.is_file()
+        else set()
+    )
+    left = sorted(n for n in old - keep if (img / n).is_file())
+    if left:
+        print(
+            f"⚠  {len(left)} legacy reviewed picture(s) left in {img}/ "
+            f"({', '.join(left)}): not deleted, remove them if unwanted",
+            file=sys.stderr,
+        )
+
+
 def write_copy(
     parts: list[tuple[str, dict]],
     title: str,
@@ -1762,8 +1858,13 @@ def write_copy(
     stem = re.sub(r"-(?:reader|reviewed)$", "", html_file.stem)
     # The reviewed copy has its own directory: both copies number their files from
     # 01, so a shared one let the later run overwrite pictures the other links.
-    img_dir = html_file.parent / (f"{stem}-reviewed-img" if reviewed else f"{stem}-img")
+    img_dir = image_dir_for(html_file, reviewed)
+    if reviewed:
+        warn_legacy_reviewed_pictures(html_file.parent, stem, md_file)
     pics = Pictures(img_dir, args.picture_width, args.picture_quality)
+    # Seeded note pictures are read from beside the --notes export; one that
+    # sits in this directory is an input, not a stale output.
+    pics.sources.update(getattr(args, "note_picture_sources", ()))
     text, placed = build_github_markdown(
         parts, title, gen_date, notes, single_label, html_file.name, pics, reviewed, note_pictures
     )

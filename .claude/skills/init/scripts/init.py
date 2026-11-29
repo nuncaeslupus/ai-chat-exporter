@@ -1438,7 +1438,9 @@ def _vendor_skills(
             continue
         if target.exists():
             shutil.rmtree(target)
-        shutil.copytree(source / name, target)
+        shutil.copytree(
+            source / name, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc")
+        )
         (target / _VENDOR_MARKER).write_text("", encoding="utf-8")
 
     # Prune skills a previous version vendored that this one no longer ships,
@@ -2453,6 +2455,9 @@ def init_base(
     # scratch; AGENTS.md asks every longer session to write one.
     _add_gitignore_entry(repo_path, "tmp/*-notes.md")
     _add_gitignore_entry(repo_path, "tmp/.arsenal-sessions/")
+    # Running the vendored scripts leaves bytecode beside them; a first
+    # `git add -A` after install would otherwise commit it.
+    _add_gitignore_entry(repo_path, "__pycache__/")
 
     # GitHub-side queue upkeep (see the function's docstring for why by default)
     _install_queue_workflow(repo_path, arsenal, silent=silent)
