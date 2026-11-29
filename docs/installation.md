@@ -198,7 +198,7 @@ If you see permission-related errors:
 ## System Requirements
 
 - **Chrome**: Version 88 or higher (Manifest V3 support)
-- **Firefox**: Version 112 or higher (background script ES modules)
+- **Firefox**: Version 127 or higher (MV3 host permissions are granted at install from 127)
 - **Disk Space**: ~5MB for extension files
 - **Internet**: Required only for visiting AI chat platforms
 
