@@ -1377,9 +1377,9 @@ class PopupController {
     this.renderSelectionList();
   }
 
-  /** Indices of the currently selected pairs, sent along with export/print. */
-  private selectedPairIndices(): number[] {
-    return SelectionService.getSelectedPairs(this.pairs).map((pair) => pair.index);
+  /** Stable ids of the currently selected pairs, sent along with export/print. */
+  private selectedPairIds(): string[] {
+    return SelectionService.getSelectedPairs(this.pairs).map((pair) => pair.id);
   }
 
   /**
@@ -1492,7 +1492,7 @@ class PopupController {
 
       const message = createMessage<ExportConversationMessage>('export_conversation', {
         format,
-        selectedIndices: this.selectedPairIndices(),
+        selectedPairIds: this.selectedPairIds(),
       });
 
       const response: MessageResponse | undefined = await chrome.tabs.sendMessage(tab.id, message);
@@ -1520,7 +1520,7 @@ class PopupController {
 
       const message = createMessage<PrintConversationMessage>('print_conversation', {
         format: this.selectedFormat,
-        selectedIndices: this.selectedPairIndices(),
+        selectedPairIds: this.selectedPairIds(),
       });
 
       const response: MessageResponse | undefined = await chrome.tabs.sendMessage(tab.id, message);

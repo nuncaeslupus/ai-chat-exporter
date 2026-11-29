@@ -13,6 +13,7 @@ import {
   EMBEDDED_FRAME_REPORT_ATTR,
 } from '../../../../src/core/parsers/chatgpt/selectors';
 import { WARNING_KEYS, ERROR_KEYS } from '../../../../src/shared/constants';
+import { SelectionService } from '../../../../src/core/services/selection-service';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
@@ -418,10 +419,9 @@ describe('content-script print failure reporting (lo-f854)', () => {
       error: ERROR_KEYS.PRINT_POPUP_BLOCKED,
     });
     // window.open() must be the very first thing handlePrint does, before any
-    // `await` — mockParse's only call is content-script's own module-load
-    // initialize(), proving handlePrint's re-parse never ran after the
-    // (blocked) open call.
-    expect(mockParse).toHaveBeenCalledTimes(1);
+    // `await`: nothing parses at load, so no parse at all proves handlePrint's
+    // re-parse never ran after the (blocked) open call.
+    expect(mockParse).not.toHaveBeenCalled();
   });
 
   it('opens the print window synchronously and fills it once content is ready', async () => {
@@ -516,7 +516,7 @@ describe('content-script print failure reporting (lo-f854)', () => {
 
     const listener = await loadMessageListener();
     const sendResponse = vi.fn();
-    listener({ type: 'print_conversation', format: 'md', selectedIndices: [] }, {}, sendResponse);
+    listener({ type: 'print_conversation', format: 'md', selectedPairIds: [] }, {}, sendResponse);
 
     await vi.waitFor(() => {
       expect(sendResponse).toHaveBeenCalled();
@@ -711,7 +711,6 @@ describe('content-script concurrent export/print isolation (lo-08b0)', () => {
       title: 'Conversation B',
     };
     mockParse
-      .mockReturnValueOnce({ success: true, conversation: createTestConversation([]) }) // module-load initialize()
       .mockReturnValueOnce({ success: true, conversation: conversationA })
       .mockReturnValueOnce({ success: true, conversation: conversationB });
     mockExport.mockResolvedValue({ success: true, blob: new Blob(['x']) });
@@ -733,8 +732,8 @@ describe('content-script concurrent export/print isolation (lo-08b0)', () => {
     const exportedConversations = mockExport.mock.calls.map((call) => call[0] as unknown);
     // Each export call must see its OWN parsed conversation — never the
     // other call's, and never both calls exporting the same (wrong) one.
-    expect(exportedConversations).toContainEqual(conversationA);
-    expect(exportedConversations).toContainEqual(conversationB);
+    expect(exportedConversations).toContainEqual(withStableIds(conversationA));
+    expect(exportedConversations).toContainEqual(withStableIds(conversationB));
   });
 
   it('does not let a concurrent export corrupt an in-flight print', async () => {
@@ -747,7 +746,6 @@ describe('content-script concurrent export/print isolation (lo-08b0)', () => {
       title: 'Export conversation',
     };
     mockParse
-      .mockReturnValueOnce({ success: true, conversation: createTestConversation([]) }) // module-load initialize()
       .mockReturnValueOnce({ success: true, conversation: conversationPrint })
       .mockReturnValueOnce({ success: true, conversation: conversationExport });
     mockExport.mockResolvedValue({ success: true, blob: new Blob(['x']), mimeType: 'text/html' });
@@ -767,10 +765,15 @@ describe('content-script concurrent export/print isolation (lo-08b0)', () => {
 
     expect(mockExport).toHaveBeenCalledTimes(2);
     const exportedConversations = mockExport.mock.calls.map((call) => call[0] as unknown);
-    expect(exportedConversations).toContainEqual(conversationPrint);
-    expect(exportedConversations).toContainEqual(conversationExport);
+    expect(exportedConversations).toContainEqual(withStableIds(conversationPrint));
+    expect(exportedConversations).toContainEqual(withStableIds(conversationExport));
   });
 });
+
+/** The id the content script gives pair `i` of `pairs` (what the popup sends back). */
+function stableId(pairs: ReturnType<typeof createTestQAPair>[], i: number): string {
+  return SelectionService.assignStableIds(pairs)[i]!.id;
+}
 
 describe('content-script Q&A pair selection (lo-adf1)', () => {
   beforeEach(() => {
@@ -803,7 +806,7 @@ describe('content-script Q&A pair selection (lo-adf1)', () => {
     expect(exportedPairs.map((p) => p.index)).toEqual([0, 2]);
   });
 
-  it('applies selectedIndices sent from the popup, overriding the parsed selected flags', async () => {
+  it('applies selectedPairIds sent from the popup, overriding the parsed selected flags', async () => {
     const pairs = [
       createTestQAPair(0, 'Q1', 'A1', true),
       createTestQAPair(1, 'Q2', 'A2', true),
@@ -815,7 +818,11 @@ describe('content-script Q&A pair selection (lo-adf1)', () => {
     const listener = await loadMessageListener();
     const sendResponse = vi.fn();
     listener(
-      { type: 'export_conversation', format: 'md', selectedIndices: [0, 2] },
+      {
+        type: 'export_conversation',
+        format: 'md',
+        selectedPairIds: [stableId(pairs, 0), stableId(pairs, 2)],
+      },
       {},
       sendResponse
     );
@@ -828,17 +835,76 @@ describe('content-script Q&A pair selection (lo-adf1)', () => {
     expect(exportedPairs.map((p) => p.index)).toEqual([0, 2]);
   });
 
+  it('keeps the selection when a new pair is appended before export', async () => {
+    const before = [createTestQAPair(0, 'Q1', 'A1'), createTestQAPair(1, 'Q2', 'A2')];
+    const ids = [stableId(before, 0)];
+    const after = [...before, createTestQAPair(2, 'Q3', 'A3')];
+    mockParse.mockReturnValue({ success: true, conversation: createTestConversation(after) });
+    mockExport.mockResolvedValue({ success: true, blob: new Blob(['x']) });
+
+    const listener = await loadMessageListener();
+    const sendResponse = vi.fn();
+    listener({ type: 'export_conversation', format: 'md', selectedPairIds: ids }, {}, sendResponse);
+    await vi.waitFor(() => {
+      expect(sendResponse).toHaveBeenCalledWith({ success: true });
+    });
+
+    const exportedPairs = mockExport.mock.calls[0]?.[1] as typeof before;
+    expect(exportedPairs.map((p) => p.question.content)).toEqual(['Q1']);
+  });
+
+  it('does not swap in a pair whose content changed since the popup read it', async () => {
+    const before = [createTestQAPair(0, 'Q1', 'A1'), createTestQAPair(1, 'Q2', 'A2')];
+    const ids = [stableId(before, 1)];
+    const after = [createTestQAPair(0, 'Q1', 'A1'), createTestQAPair(1, 'Q2 edited', 'A2')];
+    mockParse.mockReturnValue({ success: true, conversation: createTestConversation(after) });
+    mockExport.mockResolvedValue({ success: true, blob: new Blob(['x']) });
+
+    const listener = await loadMessageListener();
+    const sendResponse = vi.fn();
+    listener({ type: 'export_conversation', format: 'md', selectedPairIds: ids }, {}, sendResponse);
+    await vi.waitFor(() => {
+      expect(sendResponse).toHaveBeenCalled();
+    });
+
+    expect(sendResponse).toHaveBeenCalledWith({
+      success: false,
+      error: ERROR_KEYS.NOTHING_TO_EXPORT,
+    });
+    expect(mockExport).not.toHaveBeenCalled();
+  });
+
+  it('tells apart pairs with identical questions by occurrence', async () => {
+    const pairs = [createTestQAPair(0, 'Same', 'A1'), createTestQAPair(1, 'Same', 'A2')];
+    mockParse.mockReturnValue({ success: true, conversation: createTestConversation(pairs) });
+    mockExport.mockResolvedValue({ success: true, blob: new Blob(['x']) });
+
+    const listener = await loadMessageListener();
+    const sendResponse = vi.fn();
+    listener(
+      { type: 'export_conversation', format: 'md', selectedPairIds: [stableId(pairs, 1)] },
+      {},
+      sendResponse
+    );
+    await vi.waitFor(() => {
+      expect(sendResponse).toHaveBeenCalled();
+    });
+
+    const exportedPairs = mockExport.mock.calls[0]?.[1] as typeof pairs;
+    expect(exportedPairs.map((p) => p.answer.content)).toEqual(['A2']);
+  });
+
   // TYPE-1 (medium): this used to export nothing but still report success —
   // a header/metadata-only file with `{success: true}`. An empty selection is
   // a failure now, not a degraded success (D-19 in the payload).
-  it('fails rather than exporting an empty document when selectedIndices deselects every pair', async () => {
+  it('fails rather than exporting an empty document when selectedPairIds deselects every pair', async () => {
     const pairs = [createTestQAPair(0, 'Q1', 'A1', true)];
     mockParse.mockReturnValue({ success: true, conversation: createTestConversation(pairs) });
     mockExport.mockResolvedValue({ success: true, blob: new Blob(['x']) });
 
     const listener = await loadMessageListener();
     const sendResponse = vi.fn();
-    listener({ type: 'export_conversation', format: 'md', selectedIndices: [] }, {}, sendResponse);
+    listener({ type: 'export_conversation', format: 'md', selectedPairIds: [] }, {}, sendResponse);
 
     await vi.waitFor(() => {
       expect(sendResponse).toHaveBeenCalled();
@@ -854,7 +920,7 @@ describe('content-script Q&A pair selection (lo-adf1)', () => {
 
 // BUILD-1 finding #4: htmlContent is the largest field on every Message and
 // the popup never reads it (it only shows title/meta/pair text and sends
-// `format` + `selectedIndices` back for export/print, which re-parse the page
+// `format` + `selectedPairIds` back for export/print, which re-parse the page
 // themselves). Serializing it across the messaging boundary on every popup
 // open is pure waste that grows unbounded with conversation length.
 describe('content-script get_conversation response strips htmlContent', () => {
@@ -1230,3 +1296,19 @@ describe('content-script host-page hygiene (#286 findings 14 and 11)', () => {
     expect(write.mock.calls[0]?.[0]).toContain('printPreparing');
   });
 });
+
+describe('content-script parses lazily', () => {
+  it('does not parse or message the background at load', async () => {
+    mockParse.mockReset();
+    await loadMessageListener();
+    expect(mockParse).not.toHaveBeenCalled();
+    expect(chrome.runtime.sendMessage).not.toHaveBeenCalled();
+  });
+});
+
+/** The conversation as the content script hands it on: pairs carry stable ids. */
+function withStableIds<T extends { pairs: Parameters<typeof SelectionService.assignStableIds>[0] }>(
+  conversation: T
+): T {
+  return { ...conversation, pairs: SelectionService.assignStableIds(conversation.pairs) };
+}

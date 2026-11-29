@@ -51,20 +51,22 @@ async function applyExportLanguage(): Promise<void> {
 }
 
 /**
- * Apply the popup's per-pair selection (by `pair.index`, the only identifier
- * stable across a re-parse — `pair.id` is regenerated every call) to a freshly
- * parsed conversation. `undefined` means the popup sent no selection (e.g. an
- * older popup, or a direct/test caller) — leave the parser's own `selected`
- * defaults untouched.
+ * Apply the popup's per-pair selection to a freshly parsed conversation.
+ * Pairs are matched by a content-derived stable id
+ * (`SelectionService.assignStableIds`), so a page that changed since the popup
+ * rendered cannot swap different content into the export: ids that no longer
+ * exist are simply dropped. `undefined` means the popup sent no selection (the
+ * keyboard shortcut / context menu, or a direct/test caller) — leave the
+ * parser's own `selected` defaults untouched.
  */
-function applySelection(conversation: Conversation, selectedIndices?: number[]): Conversation {
-  if (!selectedIndices) {
+function applySelection(conversation: Conversation, selectedPairIds?: string[]): Conversation {
+  if (!selectedPairIds) {
     return conversation;
   }
-  const selected = new Set(selectedIndices);
+  const selected = new Set(selectedPairIds);
   return {
     ...conversation,
-    pairs: conversation.pairs.map((pair) => ({ ...pair, selected: selected.has(pair.index) })),
+    pairs: conversation.pairs.map((pair) => ({ ...pair, selected: selected.has(pair.id) })),
   };
 }
 
@@ -77,28 +79,21 @@ class ContentScript {
   private drift: DriftReport | undefined;
 
   /**
-   * @param scroll Whether to scroll virtualized turns into the parse. The
-   *   load-time call passes `false`: that parse is only a warm cache, and
-   *   walking the whole chat would hijack the user's scroll for seconds on
-   *   every page they open, for an export nobody has asked for yet. Every
-   *   caller that actually wants the conversation (GET_CONVERSATION, export,
-   *   print) leaves it on.
+   * Parse on demand (GET_CONVERSATION from the popup). Nothing parses at page
+   * load: the content script only listens until someone asks.
    */
-  async initialize(scroll = true): Promise<void> {
+  async initialize(): Promise<void> {
     // Always re-parse for ChatGPT since it's a dynamic SPA
-    // Don't use the initialized flag to skip
-    const parsed = await this.parseConversation(scroll);
+    const parsed = await this.parseConversation();
     if (!parsed) {
       // The page no longer has a readable conversation (SPA navigation to a
       // settings/projects view): drop the previous chat, or GET_CONVERSATION
       // would keep answering with it.
       this.conversation = null;
-      this.notifyPageReadyState(false);
       return;
     }
 
     this.conversation = parsed.conversation;
-    this.notifyPageReadyState(true);
   }
 
   /**
@@ -113,7 +108,7 @@ class ContentScript {
    * (D-39) rides along the same return value for the same reason — a second
    * instance field would reintroduce that race for parser warnings instead.
    */
-  private async parseConversation(scroll = true): Promise<{
+  private async parseConversation(): Promise<{
     conversation: Conversation;
     warnings?: string[] | undefined;
   } | null> {
@@ -123,28 +118,20 @@ class ContentScript {
       return null;
     }
 
-    const parseResult = scroll ? await parseAllTurns(parser) : parser.parse();
+    const parseResult = await parseAllTurns(parser);
     this.drift = parseResult.drift;
     if (!parseResult.success || !parseResult.conversation) {
       console.error(`[${EXTENSION_NAME}] Failed to parse conversation:`, parseResult.error);
       return null;
     }
 
-    return { conversation: parseResult.conversation, warnings: parseResult.warnings };
-  }
-
-  /**
-   * Notify background script about page readiness state
-   */
-  private notifyPageReadyState(ready: boolean): void {
-    chrome.runtime
-      .sendMessage({
-        type: 'page_ready_state',
-        ready: ready,
-      })
-      .catch(() => {
-        // Ignore errors if background script is not available
-      });
+    return {
+      conversation: {
+        ...parseResult.conversation,
+        pairs: SelectionService.assignStableIds(parseResult.conversation.pairs),
+      },
+      warnings: parseResult.warnings,
+    };
   }
 
   /**
@@ -156,12 +143,12 @@ class ContentScript {
    */
   async handleExport(
     format: ExportFormat,
-    selectedIndices?: number[]
+    selectedPairIds?: string[]
   ): Promise<string | undefined> {
     try {
       const { result, conversation, prefs, exporter, warning } = await this.runExportPipeline(
         format,
-        selectedIndices,
+        selectedPairIds,
         'statusExportFailed'
       );
 
@@ -194,7 +181,7 @@ class ContentScript {
    */
   private async runExportPipeline(
     format: ExportFormat,
-    selectedIndices: number[] | undefined,
+    selectedPairIds: string[] | undefined,
     failureKey: string
   ): Promise<{
     result: { blob: Blob };
@@ -217,7 +204,7 @@ class ContentScript {
       throw new Error(ERROR_KEYS.NO_CONVERSATION);
     }
 
-    let conversation = applySelection(parsed.conversation, selectedIndices);
+    let conversation = applySelection(parsed.conversation, selectedPairIds);
 
     // D-39: a parser-reported read failure is the lowest-priority warning —
     // enrichment and the format-level warning below describe the file more
@@ -328,7 +315,7 @@ class ContentScript {
     URL.revokeObjectURL(url);
   }
 
-  async handlePrint(format: ExportFormat, selectedIndices?: number[]): Promise<string | undefined> {
+  async handlePrint(format: ExportFormat, selectedPairIds?: string[]): Promise<string | undefined> {
     // Open the print window synchronously, before any `await` — opening it
     // after the re-parse/API/export awaits below loses the user-gesture
     // context and gets popup-blocked.
@@ -341,7 +328,7 @@ class ContentScript {
     try {
       const { result, conversation, warning } = await this.runExportPipeline(
         format,
-        selectedIndices,
+        selectedPairIds,
         'statusPrintFailed'
       );
 
@@ -551,15 +538,6 @@ window.addEventListener('message', handleDeepResearchFrameMessage);
 // Initialize content script
 const contentScript = new ContentScript();
 
-// Wait for DOM to be ready
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => {
-    void contentScript.initialize(false);
-  });
-} else {
-  void contentScript.initialize(false);
-}
-
 // Set up message listener for communication with popup
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   void (async () => {
@@ -602,13 +580,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           origin: window.location.origin,
         });
       } else if (isExportConversationMessage(message)) {
-        const warning = await contentScript.handleExport(message.format, message.selectedIndices);
+        const warning = await contentScript.handleExport(message.format, message.selectedPairIds);
         sendResponse({
           success: true,
           ...(warning && { warning }),
         });
       } else if (isPrintConversationMessage(message)) {
-        const warning = await contentScript.handlePrint(message.format, message.selectedIndices);
+        const warning = await contentScript.handlePrint(message.format, message.selectedPairIds);
         sendResponse({
           success: true,
           ...(warning && { warning }),
