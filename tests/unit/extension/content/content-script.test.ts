@@ -477,6 +477,8 @@ describe('content-script print failure reporting (lo-f854)', () => {
     expect(html).not.toContain('<script');
     expect(html).not.toContain('alert(');
     expect(html).not.toContain('<!--');
+    // Standards mode: DOMPurify drops the doctype, the sanitiser restores it.
+    expect(html.startsWith('<!DOCTYPE html>')).toBe(true);
   });
 
   it('gives the print-window markdown code block a keyboard-focusable tabindex (A11Y-2, WCAG 2.1.1)', async () => {
