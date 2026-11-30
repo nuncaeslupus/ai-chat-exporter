@@ -18,6 +18,20 @@ being a changelog nobody reads.
 
 Format: `## [X.Y.Z] - YYYY-MM-DD`, newest first, plain bullets below.
 
+## [5.44.1] - 2026-11-29
+
+- **Fixed**: `create_reader.py` no longer overwrites a picture it reads. A `--notes`
+  picture or a document picture that sits in the output's `<name>-img/` folder under
+  the name a generated copy would take is left alone, and the copy takes the next
+  free number.
+- **Fixed**: the picture-folder collision check now counts `.htm` outputs as well as
+  `.html`, so `x.htm` beside `x-reader.html` is refused instead of one run pruning
+  the other's pictures.
+- **Fixed**: `proofsheet.py build` refuses an `--out` that is, or is hard-linked to,
+  the `--notes` export, rather than overwriting your notes.
+- **Fixed**: `/init` no longer treats a stray `.pyc` or `.pyo` file as a difference
+  when it compares a vendored skill with the shipped one, or as content to copy.
+
 ## [5.44.0] - 2026-11-29
 
 - **open_task_pr.sh `--file`** keeps the shared-checkout guard when switching branches,

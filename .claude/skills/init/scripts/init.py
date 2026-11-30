@@ -384,7 +384,10 @@ def _same_tree(src: Path, dst: Path) -> bool:
         return {
             f.relative_to(root).as_posix(): _content_sha(f)
             for f in root.rglob("*")
-            if f.is_file() and "__pycache__" not in f.parts and f.name != _VENDOR_MARKER
+            if f.is_file()
+            and "__pycache__" not in f.parts
+            and f.suffix not in (".pyc", ".pyo")
+            and f.name != _VENDOR_MARKER
         }
 
     return files(src) == files(dst)
@@ -434,7 +437,7 @@ def _refresh_bundle(bundle: Path, target: Path, silent: bool = False) -> None:
     """
     previous = _read_manifest(target)
     for src in bundle.rglob("*"):
-        if src.is_dir() or "__pycache__" in src.parts:
+        if src.is_dir() or "__pycache__" in src.parts or src.suffix in (".pyc", ".pyo"):
             continue
         rel = src.relative_to(bundle)
         dst = target / rel
@@ -479,7 +482,7 @@ def _bundle_files(bundle: Path) -> list[str]:
     return sorted(
         p.relative_to(bundle).as_posix()
         for p in bundle.rglob("*")
-        if p.is_file() and "__pycache__" not in p.parts
+        if p.is_file() and "__pycache__" not in p.parts and p.suffix not in (".pyc", ".pyo")
     )
 
 
@@ -1439,7 +1442,7 @@ def _vendor_skills(
         if target.exists():
             shutil.rmtree(target)
         shutil.copytree(
-            source / name, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc")
+            source / name, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo")
         )
         (target / _VENDOR_MARKER).write_text("", encoding="utf-8")
 

@@ -1135,11 +1135,17 @@ class Pictures:
         self.warned = False
 
     def _name(self, label: str, ext: str) -> Path:
-        self.count += 1
-        base = f"{self.count:02d}-{slug(label)[:48].rstrip('-')}"
         self.dir.mkdir(parents=True, exist_ok=True)
+        while True:
+            self.count += 1
+            base = f"{self.count:02d}-{slug(label)[:48].rstrip('-')}"
+            out = self.dir / f"{base}{ext}"
+            # An input picture (a --notes picture or a document picture already
+            # read) sitting under the name this output would take is never written over.
+            if out.resolve() not in self.sources:
+                break
         self.written.add(f"{base}{ext}")
-        return self.dir / f"{base}{ext}"
+        return out
 
     def prune(self) -> None:
         """Delete files this copy generated earlier and no longer links.
@@ -1266,6 +1272,23 @@ def _outside_code_spans(text: str, fn: Callable[[str], str]) -> str:
         parts += [fn(text[pos : m.start()]), m.group(0)]
         pos = m.end()
     return "".join(parts) + fn(text[pos:])
+
+
+def local_picture_sources(it: dict) -> set[Path]:
+    """Resolved paths of the local pictures a section links: inline, HTML and
+    reference-style (any local definition and code examples included, which only
+    ever reserves a name more)."""
+    text, _ = extract_drawspec(it.get("raw_body", ""))
+    base: Path = it.get("base", Path.cwd())
+    out = set()
+    links = [m.group(2) for m in [*MD_IMAGE_RE.finditer(text), *IMG_SRC_RE.finditer(text)]]
+    links += [m.group(4) for m in REF_DEF_RE.finditer(text)]  # `[ref]: path` definitions
+    for src in links:
+        src = src.strip("<>")
+        f = base / src.replace("%20", " ")
+        if not REMOTE_RE.match(src) and f.is_file():
+            out.add(f.resolve())
+    return out
 
 
 def github_body(it: dict, pics: Pictures) -> str:
@@ -1807,7 +1830,8 @@ def image_dir_collision(html_file: Path, reviewed: bool) -> Path | None:
     and prune `x-img/`: one run deleting the other's pictures (#688).
     """
     mine = image_dir_for(html_file, reviewed)
-    for other in sorted(html_file.parent.glob("*.html")):
+    others = [*html_file.parent.glob("*.html"), *html_file.parent.glob("*.htm")]
+    for other in sorted(others):
         if other.name == html_file.name:
             continue
         if image_dir_for(other, _is_reviewed_copy(other)) == mine:
@@ -1865,6 +1889,13 @@ def write_copy(
     # Seeded note pictures are read from beside the --notes export; one that
     # sits in this directory is an input, not a stale output.
     pics.sources.update(getattr(args, "note_picture_sources", ()))
+    # Document pictures already in this directory are inputs too. Reserve them all
+    # before the first name is handed out, or copying an early picture could take
+    # the name of one a later section still has to read.
+    # Resolved, so a link through a symlink alias still reserves its target.
+    for _, p in parts:
+        for it in p["items"]:
+            pics.sources.update(local_picture_sources(it))
     text, placed = build_github_markdown(
         parts, title, gen_date, notes, single_label, html_file.name, pics, reviewed, note_pictures
     )
