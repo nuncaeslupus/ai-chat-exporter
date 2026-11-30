@@ -323,7 +323,11 @@ def slug(text: str) -> str:
 
 
 def build(
-    manifest: Path, out: Path | None = None, link: bool | None = None, link_mb: float = 20
+    manifest: Path,
+    out: Path | None = None,
+    link: bool | None = None,
+    link_mb: float = 20,
+    notes_path: Path | None = None,
 ) -> tuple[Path, bool]:
     """Write the page; returns its path and whether media was linked."""
     data = load_manifest(manifest)
@@ -331,6 +335,12 @@ def build(
     title = str(data.get("title") or manifest.stem)
     out = out or manifest.with_suffix(".html")
     _not_a_source(out, manifest, data, base)
+    if (
+        notes_path
+        and notes_path.exists()
+        and (out.resolve() == notes_path.resolve() or (out.exists() and out.samefile(notes_path)))
+    ):
+        raise ManifestError(f"{out} is the notes export; the output would overwrite it")
     total = media_bytes(data["items"], base)
     if link is None:
         link = total > link_mb * 1024 * 1024
@@ -608,7 +618,11 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("--notes goes with --repo-copy")
         notes = review_notes.parse_block(_export_text(args.notes)) if args.notes else None
         out, linked = build(
-            args.manifest, args.out, args.link, float(_setting("proofsheet-link-mb", 20))
+            args.manifest,
+            args.out,
+            args.link,
+            float(_setting("proofsheet-link-mb", 20)),
+            args.notes,
         )
         msg = f"proofsheet: wrote {out}" + (" (media linked)" if linked else "")
         if args.repo_copy:
