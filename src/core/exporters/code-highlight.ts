@@ -188,7 +188,10 @@ export interface Highlighter {
  */
 export async function loadHighlighter(): Promise<Highlighter | null> {
   try {
-    const mod = await import('highlight.js');
+    // `lib/common` (~40 popular languages, incl. every AUTO_DETECT_LANGUAGES
+    // entry) instead of the full index, which bundles all ~190 grammars into a
+    // 914 KB chunk (#328). Languages outside the set render uncoloured.
+    const mod = await import('highlight.js/lib/common');
     return mod.default;
   } catch {
     return null;
