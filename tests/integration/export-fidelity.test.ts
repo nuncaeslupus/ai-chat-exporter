@@ -63,17 +63,42 @@ async function exportText(conv: Conversation, format: ExportFormat): Promise<str
   if (format === 'docx') {
     const xml =
       (await (await JSZip.loadAsync(buffer)).file('word/document.xml')?.async('string')) ?? '';
-    // One paragraph or run per text node; join them with a space so the check
-    // reads words, not XML fragments.
-    return xml.replace(/<w:tab\/>/g, ' ').replace(/<[^>]+>/g, ' ');
+    // Runs of one paragraph join with nothing (a missing space must show as
+    // fused words); paragraphs and tabs are real boundaries.
+    return xml.replace(/<w:tab\/>|<\/w:p>/g, ' ').replace(/<[^>]+>/g, '');
   }
   const text = buffer.toString('utf8');
   if (format === 'html') {
-    const body = new JSDOM(text).window.document.body;
-    return Array.from(textNodes(body), (n) => n.textContent ?? '').join(' ');
+    return blockText(new JSDOM(text).window.document.body);
   }
   if (format === 'json') return text.replace(/\\n/g, ' ');
   return text;
+}
+
+const INLINE = new Set([
+  'a',
+  'b',
+  'strong',
+  'i',
+  'em',
+  'code',
+  'span',
+  's',
+  'del',
+  'sup',
+  'sub',
+  'mark',
+  'kbd',
+  'u',
+]);
+
+/** Rendered text: inline runs join as-is, so a missing space shows as fused words. */
+function blockText(el: Element): string {
+  if (el.closest('style, script')) return '';
+  const inner = Array.from(el.childNodes, (n) =>
+    n.nodeType === 3 ? (n.textContent ?? '') : n.nodeType === 1 ? blockText(n as Element) : ''
+  ).join('');
+  return INLINE.has(el.tagName.toLowerCase()) ? inner : ` ${inner} `;
 }
 
 function* textNodes(root: Node): Generator<Node> {

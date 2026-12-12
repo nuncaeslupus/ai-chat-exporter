@@ -532,7 +532,8 @@ export class HtmlContentParser {
 
   private static parseInlineContent(
     element: Element,
-    excludeElements: Element[] = []
+    excludeElements: Element[] = [],
+    nested = false
   ): InlineContent[] {
     const result: InlineContent[] = [];
 
@@ -582,7 +583,7 @@ export class HtmlContentParser {
       switch (tagName) {
         case 'strong':
         case 'b': {
-          const children = this.parseInlineContent(el);
+          const children = this.parseInlineContent(el, [], true);
           if (children.length > 0) {
             result.push({
               type: 'bold',
@@ -594,7 +595,7 @@ export class HtmlContentParser {
         }
         case 'em':
         case 'i': {
-          const children = this.parseInlineContent(el);
+          const children = this.parseInlineContent(el, [], true);
           if (children.length > 0) {
             result.push({
               type: 'italic',
@@ -639,7 +640,8 @@ export class HtmlContentParser {
           // Same for a wrapped link (`<span><a href>…</a></span>`, ChatGPT's
           // inline links): flattening it dropped the URL.
           if (el.querySelector('[data-math-display], a[href]')) {
-            result.push(...this.parseInlineContent(el));
+            if (boundaryLevelForTag(tagName) > 0 && result.length > 0) this.pushText(result, ' ');
+            result.push(...this.parseInlineContent(el, [], true));
             break;
           }
           // Any other element is flattened as prose — this is the citation-pill
@@ -655,14 +657,19 @@ export class HtmlContentParser {
             // collapse below then normalises it exactly like any other
             // inter-word space, so this cannot double up or leak into D-23's
             // inline-widget spacing.
-            const needsBoundary = boundaryLevelForTag(tagName) > 0 && result.length > 0;
+            const isBlock = boundaryLevelForTag(tagName) > 0;
+            const needsBoundary = isBlock && result.length > 0;
             this.pushText(result, needsBoundary ? ` ${text}` : text);
+            // ...and nothing after it fuses onto it either (a wrapped link next).
+            if (isBlock) this.pushText(result, ' ');
           }
         }
       }
     }
 
-    const last = result[result.length - 1];
+    // Trim only at the block's own edge: inside a recursion the trailing
+    // space separates this run from whatever the caller adds next.
+    const last = nested ? undefined : result[result.length - 1];
     if (last?.type === 'text') {
       last.text = last.text.replace(/\s+$/, '');
       if (!last.text) result.pop();

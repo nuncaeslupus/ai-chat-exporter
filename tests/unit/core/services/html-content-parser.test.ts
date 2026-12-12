@@ -720,3 +720,24 @@ describe('export audit 2026-12: inline spacing, wrapped links, code languages', 
     expect(blocks).toEqual([{ type: 'code', language: 'python', code: 'x = 1' }]);
   });
 });
+
+describe('CodeRabbit #339: boundaries around recursed inline subtrees', () => {
+  const text = (html: string) =>
+    (HtmlContentParser.parse(html)[0] as ParagraphBlock).content
+      .map((c) => ('text' in c ? c.text : ''))
+      .join('');
+
+  it('keeps the space after a wrapped link run', () => {
+    expect(text('<p><span><a href="https://example.com/">link</a> word </span>next</p>')).toBe(
+      'link word next'
+    );
+  });
+
+  it('keeps a block boundary before a wrapped link', () => {
+    expect(
+      text(
+        '<p><span><section><div>alpha</div><a href="https://example.com/">bravo</a></section></span></p>'
+      )
+    ).toMatch(/alpha\s+bravo/);
+  });
+});

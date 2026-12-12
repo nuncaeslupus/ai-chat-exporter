@@ -1038,6 +1038,10 @@ export class HtmlExporter extends BaseExporter {
          * tests/unit/accessibility/contrast.test.ts, same as the light palette.
          */
         @media screen and (prefers-color-scheme: dark) {
+            .message-content .code-label {
+                color: #9198a1;
+            }
+
             body {
                 color: #c9d1d9;
                 background-color: #0d1117;

@@ -1240,11 +1240,11 @@ export class ChatGPTParser extends BaseParser {
     if (!html || artifacts.length === 0 || !html.includes('<pre')) return artifacts;
     const holder = this.document.createElement('div');
     holder.innerHTML = html;
-    const norm = (t: string) => t.replace(/\s+/g, '');
+    const norm = (t: string) => t.replace(/\s+/g, ' ').trim();
     const inline = Array.from(holder.querySelectorAll('pre'), (pre) => norm(pre.textContent ?? ''));
     return artifacts.filter((a) => {
       const code = norm(a.content ?? '');
-      return !code || !inline.some((block) => block.includes(code));
+      return !code || !inline.some((block) => block.endsWith(code));
     });
   }
 
