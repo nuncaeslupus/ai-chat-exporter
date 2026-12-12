@@ -10,6 +10,13 @@ All notable changes to AI Chats Exporter and Printer are recorded here.
 
 ### Changed
 
+- **PDF shows bold, italic, inline code and clickable links** inside sentences; it used to print everything as plain text with the URL in brackets.
+- **Formulas read as math** in PDF, HTML and Word (sub/superscripts, Greek letters, symbols) instead of raw LaTeX. Markdown keeps the LaTeX source.
+- **Fewer blank half-pages.** Long PDF code blocks split at the page end (and keep their background on every page); printed HTML lets turns, tables and lists continue on the next page.
+- **Clearer PDF header**: the metadata is a readable two-column list.
+- **Lighter Word tables**: thin rules and padding instead of a black grid.
+- **Tracking tags (`utm_…`) are removed from exported links.**
+- **Gemini Canvas exports its content** when the canvas is in Code view (Preview is a sealed frame); otherwise the export says how to include it.
 - **Renamed to "AI Chats Exporter and Printer"** in the browser, the popup, and the footer and metadata of exported files, to match the store listings.
 - **Quieter service-worker console.** It no longer logs every incoming message or the Claude API URLs (which carry organization and conversation ids).
 

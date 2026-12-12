@@ -3,6 +3,7 @@
  * Converts HTML content into structured JSON representation
  */
 
+import { stripTracking } from '../utils/clean-url';
 import type {
   StructuredContentBlock,
   ParagraphBlock,
@@ -145,7 +146,7 @@ export class HtmlContentParser {
           const img = el.querySelector('img');
           const image = img ? this.parseImage(img) : null;
           if (image) {
-            const href = (el as HTMLAnchorElement).href;
+            const href = stripTracking((el as HTMLAnchorElement).href);
             if (href) image.linkUrl = href;
             blocks.push(image);
             break;
@@ -616,7 +617,7 @@ export class HtmlContentParser {
           break;
         }
         case 'a': {
-          const href = (el as HTMLAnchorElement).href;
+          const href = stripTracking((el as HTMLAnchorElement).href);
           result.push({
             type: 'link',
             text: this.inlineText(el),
@@ -640,8 +641,11 @@ export class HtmlContentParser {
           // Same for a wrapped link (`<span><a href>…</a></span>`, ChatGPT's
           // inline links): flattening it dropped the URL.
           if (el.querySelector('[data-math-display], a[href]')) {
-            if (boundaryLevelForTag(tagName) > 0 && result.length > 0) this.pushText(result, ' ');
+            const isBlock = boundaryLevelForTag(tagName) > 0;
+            if (isBlock && result.length > 0) this.pushText(result, ' ');
             result.push(...this.parseInlineContent(el, [], true));
+            // Text after a recursed block must not fuse onto its last word.
+            if (isBlock) this.pushText(result, ' ');
             break;
           }
           // Any other element is flattened as prose — this is the citation-pill
