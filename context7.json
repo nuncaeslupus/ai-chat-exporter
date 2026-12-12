@@ -1,0 +1,7 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "AI Chats Exporter and Printer",
+  "description": "Browser extension to export or print ChatGPT, Claude and Gemini conversations as Markdown, PDF, HTML, Word, plain text or JSON.",
+  "folders": ["docs"],
+  "excludeFolders": ["tests", "node_modules", "dist", "coverage", "docs/superpowers", "claude-arsenal", "arsenal", ".claude"]
+}
