@@ -53,11 +53,13 @@ Keep one synthetic fixture per type. Missing types are work to do.
 | ChatGPT  | canvas / code artifacts, SVG                                                              | yes     |
 | ChatGPT  | citations / web search, deep research                                                     | yes     |
 | ChatGPT  | scheduled task, 2026-11 app shell                                                         | yes     |
-| ChatGPT  | project chat, image generation, file upload, branched/edited message, shared link         | **no**  |
+| ChatGPT  | image generation, image-only reply (2026-12)                                              | yes     |
+| ChatGPT  | project chat, file upload, branched/edited message, shared link                           | **no**  |
 | Claude   | plain chat, artifact panel                                                                | yes     |
 | Claude   | project chat, research, file/image upload, extended thinking, edited message, shared link | **no**  |
 | Gemini   | plain chat, table, deep research                                                          | yes     |
-| Gemini   | Gem chat, canvas, image generation, file upload, shared link                              | **no**  |
+| Gemini   | image generation (2026-12)                                                                | yes     |
+| Gemini   | Gem chat, canvas, file upload, shared link                                                | **no**  |
 
 ## Live routine (monthly, or when a provider ships a redesign)
 
