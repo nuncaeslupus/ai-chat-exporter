@@ -41,7 +41,12 @@ code; `dist.stale` lists old artifacts. The `curl` should print 404 — a 200
 means the version exists, and PyPI never accepts a re-upload of a
 `name==version`, even after a yank, so bump instead.
 
-## Step 2 — Clean build and check
+## Step 2 — Bump, build and check
+
+Set the new version in `pyproject.toml` (and `__version__` when it is a second
+string, or tag it when the version is derived from git) and commit it before
+building: the wheel carries whatever the tree says. Use the `X.Y.Z` that Step 1
+showed to be free.
 
 ```bash
 rm -rf dist/                 # twine uploads everything in dist/, old builds included
@@ -56,11 +61,13 @@ spends the version, so rehearse first:
 
 ```bash
 uvx twine upload --repository testpypi dist/*
-uv run --with PKG --index-url https://test.pypi.org/simple/ \
+uv run --directory "$(mktemp -d)" --no-project --with PKG --index-url https://test.pypi.org/simple/ \
   --extra-index-url https://pypi.org/simple/ python -c "import PKG; print(PKG.__version__)"
 ```
 
-The extra index supplies dependencies TestPyPI rarely hosts.
+The extra index supplies dependencies TestPyPI rarely hosts. Run the import from
+a temporary directory, as above: from the project root, `import PKG` resolves to
+the local checkout and proves nothing about the uploaded wheel.
 
 ## Step 4 — Tag, publish, verify
 
@@ -73,5 +80,5 @@ the user's explicit go-ahead for this version, whatever `autonomy` says.
 ```bash
 git tag vX.Y.Z && git push origin vX.Y.Z
 uvx twine upload dist/*
-uv run --with PKG==X.Y.Z python -c "import PKG; print(PKG.__version__)"
+uv run --directory "$(mktemp -d)" --no-project --with PKG==X.Y.Z python -c "import PKG; print(PKG.__version__)"
 ```

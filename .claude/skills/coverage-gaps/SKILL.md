@@ -1,6 +1,6 @@
 ---
 name: coverage-gaps
-description: Ranks the most valuable missing tests from coverage.py's coverage.json. Use when the user asks which tests are missing. Not for non-Python code.
+description: Ranks the most valuable missing tests from coverage.py's coverage.json. Use when the user asks which tests are missing. Not for non-Python code, or for surviving mutants (mutmut-report).
 argument-hint: "--input coverage.json --limit N"
 user-invocable: true
 metadata:

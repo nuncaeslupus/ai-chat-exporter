@@ -2,7 +2,7 @@
 name: queue-add
 description: Adds a task to the claude-arsenal queue. Use when the user wants a new task queued. Not for editing existing tasks.
 user-invocable: true
-argument-hint: "--title TITLE [--label WORDS] [--priority N] [--workspace NAME] [--tag TAG] [--requires surface:X] [--deps t-XXXXXXXX] [--max-attempts N]"
+argument-hint: "--title TITLE [--label WORDS] [--size S|M|L | --priority N] [--workspace NAME] [--tag TAG] [--requires surface:X] [--deps t-XXXXXXXX] [--max-attempts N] [--body TEXT]"
 ---
 
 # queue-add
@@ -25,21 +25,27 @@ CANARY: queue-add-loaded-2026-06-13-fb78d23e-c3d4e5f6a7b8c9d0
 python3 "${CLAUDE_SKILL_DIR}/scripts/create_task.py" \
   --title "Extract the surface probe into its own script" \
   --label "extract surface probe" \
-  --priority 5 --deps t-aaaa1111 --requires "surface:cli" \
+  --size M --deps t-aaaa1111 --requires "surface:cli" \
   --tag INFRA --workspace BACKEND
 ```
 
 It prints the new id on stdout and, on stderr, the issue to open. Create that
-issue with the `arsenal:task` label and a visible `` `arsenal-task: <id>` ``
-line in the body: the marker links issue to task, and the label makes it
-claimable work. `--label` is the board's short name (five words at most);
+issue with the `arsenal:task` and `arsenal-id:<id>` labels and a visible
+`` `arsenal-task: <id>` `` line in the body: the label and the marker each link
+issue to task (the label survives a rename of either, and is the one a body-less
+fetch can see), and `arsenal:task` makes it claimable work.
+`--size S|M|L` writes the documented priority (10, 5, 1) and is preferred;
+`--priority N` is a raw override, and the two are mutually exclusive.
+`--body TEXT` fills the task detail above the gate; a `## Acceptance gate`
+inside it replaces the placeholder. `--label` is the board's short name (five words at most);
 it defaults to the first five words of the title. Use the printed id as a
 `--deps` argument for dependent tasks.
 
 ## Write a real gate
 
 The generated file carries a placeholder gate that fails until replaced.
-Replace it before the task is claimed:
+Replace it before the task is claimed, or in the task's own PR (the one
+exception to a gate being fixed once claimed; see `evidence-gates.md`):
 
 ````markdown
 ## Acceptance gate

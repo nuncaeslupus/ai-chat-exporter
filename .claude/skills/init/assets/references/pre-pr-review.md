@@ -16,6 +16,9 @@ protocol; the skills point here.
 
 ---
 
+For a diff touching untrusted input, auth, subprocesses, files or the network, walk
+`claude-arsenal/references/secure-development.md` before the round.
+
 Lint and tests catch what is broken; they cannot catch a change that works and
 is not what was asked for, because the only reader so far shares the assumption
 that produced it. The review is one reader that has never seen the work, given

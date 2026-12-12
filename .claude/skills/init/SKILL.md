@@ -2,7 +2,7 @@
 name: init
 description: Installs or refreshes claude-arsenal/ in a host repo, or adds a workspace. Use when the user wants the arsenal set up, updated or a workspace added. Not for queueing tasks.
 user-invocable: true
-argument-hint: "[--repo-path PATH] [--profile NAME] [--sections A,B] [--no-branch-protection] [--no-statusline] [--no-attribution] [--interview] [--workspace NAME] [--root PATH] [--spec PATH] [--plan PATH]"
+argument-hint: "[--repo-path PATH] [--profile NAME] [--sections A,B] [--no-branch-protection] [--no-statusline] [--no-attribution] [--interview-declined] [--workspace NAME] [--root PATH] [--spec PATH] [--plan PATH]"
 ---
 
 # init
@@ -19,6 +19,7 @@ CANARY: init-loaded-2026-06-13-fb78d23e-a1b2c3d4e5f6a7b8
 - A repo needs the task queue set up for the first time ("init the arsenal",
   "/arsenal-init", "/init"). `/arsenal-init` is this skill under a name Claude
   Code's built-in `/init` does not share; tell users to type that one.
+- Refreshing or updating an existing `claude-arsenal/` copy to a newer bundle.
 - Adding a new workspace to an existing `claude-arsenal/` setup.
 
 ## First install — ask for the profile
@@ -44,7 +45,7 @@ sections directly instead.
 
 On a first install, whenever init prints `SETUP INTERVIEW PENDING` (no
 `setup-interview` in `arsenal/config.toml`, on any run, `--silent` included), or when
-the user asks to redo setup (`/init --interview`), ask these in one AskUserQuestion
+the user asks to redo setup, ask these in one AskUserQuestion
 with the defaults first, before picking up other work. Answering records
 `setup-interview` with the date; a user who skips it gets `--interview-declined`,
 which records `"declined"`, and neither is asked again.
@@ -55,10 +56,10 @@ which records `"declined"`, and neither is asked again.
 3. Minutes per review round (10) and minutes to wait on a silent review bot (20)?
 4. Which review bots post on this repo's PRs (`review-bots`; none means CI-only)? Then
    which manual review triggers to post: offer what `init.py --suggest-bot-triggers`
-   prints for them. CodeRabbit skips auto-review on repos under 10
-   stars; on a public repo recommend `@coderabbitai review` (about one on-demand
-   review per hour). On a private Free-plan repo it posts only a summary, so the
-   local adversarial review stands in.
+   prints for them. Only when the repo uses that bot: CodeRabbit skips auto-review on
+   repos under 10 stars; on a public repo recommend `@coderabbitai review` (about one
+   on-demand review per hour). On a private Free-plan repo it posts only a summary, so
+   the local adversarial review stands in.
 5. Who approves what, by risk tier? `solo-trust` (agent merges all; high-risk flagged
    to ratify), `solo-gated` (a human approves medium and high), `team` (0/1/2 humans),
    `manual`, or skip to keep merge-policy alone. Optionally, paths that always need a human.

@@ -105,7 +105,7 @@ def json_path(value: Any, expression: str) -> list[Any]:
     for token in re.findall(r"[^.\[\]]+|\[\*\]|\[\d+\]", expression):
         step: list[Any] = []
         for item in current:
-            if token == "[*]":
+            if token == "[*]":  # noqa: S105  # a JSONPath wildcard segment, not a credential
                 if isinstance(item, list):
                     step.extend(item)
             elif token.startswith("[") and token.endswith("]"):
@@ -328,7 +328,7 @@ def main(argv: list[str] | None = None) -> int:
             data = args.input.read_bytes()
             verify_for_seek(args.input, header, data)
             spans = scan_entries(data)
-        assert spans is not None
+        assert spans is not None  # noqa: S101  # type narrowing; the branch above always sets spans
         return data, spans
 
     matched: list[dict[str, Any]] = []
@@ -406,7 +406,7 @@ def _extracted_lines(entry: dict[str, Any], args: argparse.Namespace) -> list[st
         if args.xpath:
             import xml.etree.ElementTree as ET
 
-            root = ET.fromstring(text)
+            root = ET.fromstring(text)  # noqa: S314  # stdlib expat fetches no external entities and caps expansion; no defusedxml dep
             return [
                 (node.text or "").strip() for node in root.findall(args.xpath) if node.text
             ] or ["<no match>"]

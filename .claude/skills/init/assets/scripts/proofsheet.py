@@ -311,7 +311,7 @@ aria-labelledby="modal-title"><h3 id="modal-title">Your notes</h3>
 <button class="btn primary" id="modal-copy">Copy</button>
 <button class="btn" id="modal-dl">Download again</button>
 <button class="btn" id="modal-close">Close</button></div></div></div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <script>var SPEC_SEED_NOTES={};var SPEC_SEED_PICTURES={};</script>
 <script>__JS__</script><script>__PAGE_JS__</script>
 </body></html>

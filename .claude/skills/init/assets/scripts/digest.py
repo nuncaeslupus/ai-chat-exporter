@@ -547,7 +547,7 @@ def cmd_render(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
         from open_items import summary_line
 
         metrics = " · ".join(x for x in (metrics, summary_line()) if x)
-    except Exception:
+    except Exception:  # noqa: S110  # the open-items line is optional; never break the digest
         pass
     audit = load_audit(args.audit) if args.audit else None
     now = datetime.now(UTC)

@@ -1,6 +1,6 @@
 ---
 name: execution
-description: Implements a planned task test-first, through to a merge-ready PR. Use when the user is building what a plan describes. Not for one-off scripts.
+description: Implements a planned task test-first, through to a merge-ready PR. Use when the user is building what a plan describes. Not for one-off scripts, or for picking the next queue task (queue-next).
 metadata:
   section: workflow
   type: workflow
@@ -27,7 +27,7 @@ cleanup as follow-ups in the PR description rather than fixing them in this diff
 
 ### Step 1: Prepare
 
-- The design is approved and the branch is created from the default branch.
+- The design is approved (`validate_plan.py --input status/plan.md --require-approved`, in the `design` skill's `scripts/`; in a workspace point `--input` at its `plan.md`) and the branch is created from the default branch.
 - **Where the work lives.** Run `git status --short` and check the branch. A clean
   tree on the default branch (or on a finished, unrelated branch) works in place.
   A dirty tree, an in-flight branch the user may still be using, or a long-running
@@ -119,8 +119,7 @@ reference.
 
 ## Abbreviation
 
-**Abbreviated execution** = Steps 2, 3 and 4, where the host repo's `CLAUDE.md`
-allows it. Tests, gate evidence and the independent review stay, because
+**Abbreviated execution** = Steps 2, 3 and 4, when the user asks for the short form. Tests, gate evidence and the independent review stay, because
 abbreviating skips ceremony, not the checks the author cannot do on their own work.
 
 ## Workspace-aware paths

@@ -89,10 +89,12 @@ def labels_of(issue: dict[str, Any]) -> set[str]:
 
     REST returns objects, the MCP tools and some fixtures return bare strings.
     """
+    labels = issue.get("labels")
+    if not isinstance(labels, list):  # a truncated or hand-edited fetch
+        return set()
     return {
-        label["name"] if isinstance(label, dict) else str(label)
-        for label in (issue.get("labels") or [])
-    }
+        str(label.get("name", "")) if isinstance(label, dict) else str(label) for label in labels
+    } - {""}
 
 
 def task_id_from_labels(issue: dict[str, Any]) -> str | None:

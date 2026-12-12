@@ -219,7 +219,7 @@ class Source:
         self.repo = repo
 
     def _file(self, name: str, default: Any) -> Any:
-        assert self.fixture is not None
+        assert self.fixture is not None  # noqa: S101  # type narrowing; only called in fixture mode
         path = self.fixture / name
         if not path.is_file():
             return default

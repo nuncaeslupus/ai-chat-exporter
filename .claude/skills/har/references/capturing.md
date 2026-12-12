@@ -116,8 +116,8 @@ Two failure shapes worth recognising in that report:
 
 | Report says | What happened |
 |---|---|
-| `0 response bodies` | the content mode was `omit`, or the run captured only a redirect |
-| `undecodable bodies` | a real encoding problem, not the embed shape above — `query_har.py --show IDX` names the reason per entry |
+| `no response bodies captured` | the content mode was `omit`, or the run captured only a redirect |
+| `undecodable_bodies` above zero | a real encoding problem, not the embed shape above — `query_har.py --show IDX` names the reason per entry |
 
 ## What this does not do
 

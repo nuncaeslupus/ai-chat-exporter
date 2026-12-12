@@ -3,16 +3,18 @@
   --card:#ffffff;--accent:#0f766e;--accent2:#9a4a0b;--chip:#e8efed;
   --note:#fffaf0;--note-line:#d9a441;--note-fg:#7a3b06;--code:#f1eee8;--link:#0f766e;
   --measure:70ch;
-  --serif:Charter,"Bitstream Charter","Iowan Old Style","Sitka Text",Cambria,Georgia,serif;
+  --serif:"Source Serif 4",Charter,"Bitstream Charter","Iowan Old Style","Sitka Text",Cambria,Georgia,serif;
   --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
 }
 *{box-sizing:border-box}
 /* Form controls take the page's face too: a browser gives buttons and fields its own. */
 button,input,select,textarea{font-family:inherit}
 html{-webkit-text-size-adjust:100%}
+/* Desktop reads from further away: type a step larger (rem sizes follow). */
+@media(min-width:1000px){html{font-size:125%}}
 body{
   margin:0;background:var(--bg);color:var(--fg);
-  font:17px/1.65 var(--sans);
+  font:1.0625rem/1.65 var(--sans);
   padding-bottom:48px;
 }
 /* The document reads in a book face; the reader's own chrome (bars, buttons,
@@ -71,12 +73,11 @@ pre code{background:none;padding:0;font-size:1em}
   vertical-align:middle;padding:3px 7px;border-radius:6px;margin-right:8px}
 .badge.spec,.badge.plan{background:var(--chip);color:var(--accent)}
 .badge.workspace{background:var(--chip);color:var(--accent2)}
-/* Two heading levels, told apart by size, weight and a rule: a ## section opens
-   with a full-width rule; a ### section sits indented under it on a side rule. */
+/* ## opens with a full-width rule; ### has none (a side rule read as a quote). */
 .sec{scroll-margin-top:72px}
 .sec.l2{padding:22px 0 6px;border-top:1px solid var(--line);margin-top:18px}
 .part>.sec.l2:first-of-type{border-top:none;margin-top:0}
-.sec.l3{margin:6px 0 6px 2px;padding:2px 0 2px 14px;border-left:3px solid var(--line)}
+.sec.l3{margin:6px 0;padding:2px 0}
 .sec-h{margin:6px 0 8px;line-height:1.3}
 h3.sec-h{font-size:1.3rem;font-weight:750}
 h4.sec-h{font-size:1.08rem;font-weight:650;color:var(--fg)}
@@ -94,21 +95,21 @@ h4 .chip{font-size:11px;color:var(--muted)}
 .sec-body blockquote{margin:.7em 0;padding:.5em .9em;border-left:3px solid var(--accent);
   background:var(--code);border-radius:0 8px 8px 0;color:var(--fg)}
 .sec-body blockquote p{margin:.3em 0}
-.sec-body figure.drawspec{margin:.8em 0;overflow-x:auto}
+.sec-body figure.drawspec{margin:.8em 0;overflow-x:auto;max-width:var(--measure)}
 .sec-body figure.drawspec svg{display:block;max-width:100%;height:auto;margin:0 auto}
-.sec-body table{border-collapse:separate;border-spacing:0;font-size:14px;line-height:1.45;margin:.8em 0;
+.sec-body table{border-collapse:separate;border-spacing:0;font-size:.82em;line-height:1.45;margin:.8em 0;
   display:block;width:max-content;max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 .sec-body th,.sec-body td{border-bottom:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
 .sec-body tr:last-child td{border-bottom:none}
 .sec-body tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--chip) 45%,transparent)}
-.sec-body th{background:var(--chip);font-weight:700;font-size:12.5px;letter-spacing:.02em}
+.sec-body th{background:var(--chip);font-weight:700;font-size:.9em;letter-spacing:.02em}
 .sec-body strong{font-weight:700}
 /* The note field: the one thing on the page that is the reviewer's, so it must
    not read as more document — but an empty one must not shout over the text
    either. Empty: a quiet dashed margin slip. Focused: it opens into a writing
    card. Written in: a solid amber card that stands out on a skim. It is chrome,
-   so it takes the UI face even inside the serif document body. */
-.note{font-family:var(--sans);max-width:var(--measure);background:transparent;border:1.5px dashed var(--note-line);
+   so it takes the UI face even inside the serif document body */
+.note{font-family:var(--sans);font-size:1rem;max-width:var(--measure);background:transparent;border:1.5px dashed var(--note-line);
   border-radius:10px;padding:6px 12px;margin:14px 0 20px;opacity:.78;
   transition:background .15s,box-shadow .15s,opacity .15s,padding .15s}
 .note:hover{opacity:1}
@@ -119,14 +120,16 @@ h4 .chip{font-size:11px;color:var(--muted)}
 .note-ico{color:var(--note-fg);font-weight:800;display:inline-flex}
 .bubble{display:block;width:16px;height:16px}
 .note-label{font-size:11px;font-weight:800;color:var(--note-fg);text-transform:uppercase;letter-spacing:.07em}
-.note-ref{margin-left:auto;font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:var(--muted);
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+/* What a note is on: read out (it is in the label), not shown; shown when its passage changed. */
+.note-ref{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#bn-unplaced .note-ref{position:static;width:auto;height:auto;clip-path:none;margin-left:auto;font-size:11px;color:var(--muted)}
+.note{position:relative}
 /* While empty the label row collapses into the placeholder line beside the icon. */
 .note:not(.filled):not(:focus-within){display:flex;align-items:center;gap:8px}
 .note:not(.filled):not(:focus-within) .note-label,
 .note:not(.filled):not(:focus-within) .note-ref{display:none}
 .note:focus-within .note-head,.note.filled .note-head{margin-bottom:4px}
-.note-ta{display:block;width:100%;border:none;background:transparent;color:var(--fg);font:inherit;font-size:16px;
+.note-ta{display:block;width:100%;border:none;background:transparent;color:var(--fg);font:inherit;font-size:1rem;
   resize:none;outline:none;line-height:1.55;padding:2px 0;overflow:hidden;min-height:1.6em}
 .note:focus-within .note-ta{min-height:4.8em}
 .note-ta::placeholder{color:var(--muted);opacity:1;font-style:italic}
@@ -163,7 +166,6 @@ h4 .chip{font-size:11px;color:var(--muted)}
   .part-title{font-size:1.25rem}
   h3.sec-h{font-size:1.15rem}
   h4.sec-h{font-size:1rem}
-  .sec.l3{padding-left:10px}
   .statusbar .hint{display:none}
   .topbar .btn{padding:7px 9px}
   .toast{bottom:24px}
@@ -179,9 +181,7 @@ h4 .chip{font-size:11px;color:var(--muted)}
 li>.note.bnote{margin:6px 0}
 @media(max-width:820px){.bn-host{padding-right:30px}.bn-btn{right:0}}
 @media print{.topbar,.statusbar,.help,.bn-btn,.note:not(.filled){display:none}}
-/* Pictures: full column width, zoomed in place (see the zoom script). The frame
-   scrolls sideways; its height follows the picture, so the page scrolls past it. */
-.sec-body p:has(img){max-width:none}
+/* Pictures: text width, zoomed in place (zoom script); the frame scrolls sideways. */
 .zwrap{margin:.6em 0}
 .zbox{overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y;border:1px solid var(--line);border-radius:8px;
   background:#fff;overscroll-behavior-x:contain}
@@ -194,6 +194,6 @@ li>.note.bnote{margin:6px 0}
 .zpct{font-size:12px;color:var(--muted);min-width:3.4em;text-align:center}
 .zhint{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 /* Reviewed copy (--bake): the notes as text, no controls. */
-.note-text{white-space:pre-wrap;font-size:16px;line-height:1.55;overflow-wrap:anywhere}
+.note-text{white-space:pre-wrap;font-size:1rem;line-height:1.55;overflow-wrap:anywhere}
 body.baked #btn-import,body.baked #btn-export,body.baked .savestate,body.baked .statusbar,body.baked .help,
 body.baked .bn-btn,body.baked #warnbar{display:none!important}

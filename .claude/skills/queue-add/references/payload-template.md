@@ -15,8 +15,8 @@ Copy from the plan's Tests column. The worker writes these as failing (RED) test
 Add one line per anchor needed to start the task without grepping.
 Format: `<file> §<section or anchor>` — <one-line explanation of why this matters for the task>
 
-- Spec: `spec.md §7.3` — full-Σ NegBin table (gate formula lives here)
-- Decision: `DECISIONS.md #1` — R-1 enum divergence rationale
+- Spec: `spec.md §7.3` — the threshold table (the gate formula lives here)
+- Decision: `DECISIONS.md #1` — why the enum diverges from the upstream one
 - Sibling: `<subproject>/path/to/sibling.py` — <what pattern to reuse and why>
 
 ## Context

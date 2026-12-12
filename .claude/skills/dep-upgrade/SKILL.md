@@ -41,7 +41,7 @@ It splits `changed` into `direct` (declared in `pyproject.toml`) and transitive,
 with counts, plus `added` and `removed` — read this rather than the raw
 `git diff uv.lock`, which is mostly hash noise. Read the transitive bumps: they
 can pass locally on a cached wheel and fail a clean install, so re-resolve in a
-clean environment before trusting green.
+clean environment (`uv sync --reinstall`) before trusting green.
 
 ## Step 3 — Audit for CVEs
 

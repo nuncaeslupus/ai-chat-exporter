@@ -234,7 +234,7 @@ def normalise_body(text: str) -> str:
             out.append(prose[i])
             continue
         m = _HEADING_RE.match(line)
-        assert m is not None  # kind == "heading" is exactly this match
+        assert m is not None  # noqa: S101  # kind == "heading" is exactly this match
         level = min(6, len(m.group(2)) + shift)
         if out and out[-1].strip():
             out.append("")
