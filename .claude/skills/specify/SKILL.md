@@ -60,7 +60,12 @@ Output: an **impact assessment** with severity (Low / Medium / High) per dimensi
 
 ### Step 4: Propose options
 
-Present 2-3 viable approaches. For each:
+Present 2-3 viable approaches. Before listing them, check the cheapest shape: could
+configuration, plain code, one API call or an existing tool solve it? When an option uses
+an LLM or agent, script the deterministic steps and keep model judgment for the steps
+that need it; say which are which.
+
+For each:
 
 - **Description**: what the approach does in plain language
 - **Scope**: which services and files are touched
@@ -88,7 +93,7 @@ Output: a clear **recommendation with action item**.
 
 ## Abbreviation
 
-**Abbreviated specify** = Steps 1 + 2 (one paragraph each), where the host repo's `CLAUDE.md` allows it.
+**Abbreviated specify** = Steps 1 + 2 (one paragraph each), when the user asks for the short form.
 
 ## Write and check the file
 
@@ -117,7 +122,7 @@ reply, so their notes attach to the section they are about. Proceeding without
 annotations needs the reviewer to say so.
 
 ```bash
-create_reader.py   # in claude-arsenal/scripts/; run via `uv run --with markdown python3`
+uv run --with markdown python3 claude-arsenal/scripts/create_reader.py
 ```
 
 It finds the spec (`arsenal/project/*/spec.md` or `status/specification.md`), writes

@@ -66,9 +66,9 @@ its XHR/JSON count says whether to look for endpoints or parse rendered HTML.
 | `compare_har.py` | What changed between two captures: the scraper's early-warning test |
 | `capture_har.py` | Record a capture when nobody is at the browser |
 
-The readers share `--input`, `--json` and one selection grammar (`--url`,
-`--host`, `--status`, `--type`, `--param`, `--response-match`, …), and each runs
-`--help` for its flags. Output is capped at 20 rows / 4096 bytes and says so;
+The readers share `--input` and `--json`; only `query_har.py`, `create_har.py` and
+`compare_har.py` take the selection grammar (`--url`, `--host`, `--status`, `--type`,
+`--param`, `--response-match`, …). Each runs `--help` for its flags. Output is capped at 20 rows / 4096 bytes and says so;
 `--limit 0` or `--output PATH` gives the full result. Files written to disk
 carry redacted credentials; `create_repro.py --secrets` and
 `create_har.py --keep-bodies` opt back in and say the result is as sensitive as

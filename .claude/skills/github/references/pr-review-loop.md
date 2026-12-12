@@ -1,5 +1,7 @@
 # PR review loop — bot state machine + handling rubric
 
+Load this when a state from `query_pr_state.py` is unclear or a comment needs a reply decision.
+
 The agile review loop, triggered after `gh pr create`, runs `query_pr_state.py` on a 90-second cadence (via `/loop`). The script emits a JSON snapshot of the PR's review state and exits with a code that drives the next step.
 
 ## State machine
@@ -39,7 +41,7 @@ hand between ticks is. Read the comments, not the check.
 
 ## Which bots are watched
 
-None by default (since 5.19.0): the loop runs CI-only until the repo names its bots.
+None by default: the loop runs CI-only until the repo names its bots.
 
 Name them once, in `arsenal/config.toml`:
 
@@ -81,7 +83,7 @@ Never silently skip a comment. Every comment gets *some* response — code chang
 
 ## How the script tracks "addressed"
 
-By default the script does not — it returns ALL bot line-comments and pushes the judgment to Claude per-comment. The previous timestamp-based heuristic ("addressed if older than the head commit") was wrong: a later commit may fix something unrelated, leaving the original comment still outstanding.
+By default the script does not — it returns ALL bot line-comments and leaves the judgment to Claude per-comment (see "No timestamp filter on comments" above).
 
 Pass `--unresolved-only` and the script filters comments via a GraphQL fetch of the PR's review threads. A comment is considered **addressed** (and dropped from the output) when its thread satisfies either:
 
@@ -96,7 +98,7 @@ The fetch costs one extra GraphQL call per tick (~50 ms typical), well under the
 
 - Cadence: `/loop 90s …`. Lower than 60s risks hitting `gh` rate limits on long-running PRs; higher than 120s slows the user.
 - **Cron's floor is 1 minute.** `/loop` converts `Ns` to `ceil(N/60)m`, so `90s` schedules as `*/2 * * * *` (every 2 min) — it does NOT poll sub-minute. Treat the `90s` figure as user-facing intent; the underlying cron cadence is 2 min. If you genuinely need every-minute polling, write `/loop 1m …` and accept the higher API load.
-- **Pass `--unresolved-only` and let the `next` field drive each tick.** A bare `/loop 90s python3 .../query_pr_state.py --pr <N>` forces the LLM to re-derive what to do from the skill body every time. `query_pr_state.py` prints, with each state, the action for it in `next` (the agree/disagree/ambiguous rubric below for `bot_commented`), so the loop prompt stays one line:
+- **Pass `--unresolved-only` and let the `next` field drive each tick.** A bare `/loop 90s python3 .../query_pr_state.py --pr <N>` forces the LLM to re-derive what to do from the skill body every time. `query_pr_state.py` prints, with each state, the action for it in `next` (the agree/disagree/ambiguous rubric above for `bot_commented`), so the loop prompt stays one line:
 
   ```text
   /loop 90s python3 "${CLAUDE_SKILL_DIR}/scripts/query_pr_state.py" --pr <N> --unresolved-only --trigger — do what its "next" field says for the printed state (bot_approved still waits for the quiet window); on ready_to_merge, merged or closed, CronDelete <job-id> and hand back to the user.

@@ -63,8 +63,7 @@ For each risk:
 - **What could go wrong**: specific failure scenario
 - **Likelihood**: Low / Medium / High
 - **Impact**: Low / Medium / High
-- **Mitigation**: what to do to prevent or handle it
-- **Rollback plan**: how to undo if it goes wrong
+- **Mitigation**: what to do to prevent or handle it, including how to undo it if it goes wrong (the rollback plan, in the Mitigation cell)
 
 Pay special attention to:
 - Backwards compatibility (API consumers, data formats)
@@ -95,7 +94,7 @@ explicitly, since auto-discovery finds only specs, and send `--output-dir` with 
 (`arsenal/project/<WORKSPACE>/` for a workspace plan):
 
 ```bash
-create_reader.py --input status/plan.md --output-dir status   # in claude-arsenal/scripts/; uv run --with markdown
+uv run --with markdown python3 claude-arsenal/scripts/create_reader.py --input status/plan.md --output-dir status
 ```
 
 It writes `<repo>-plan-v<N>-<date>-reader.html` and `…-annotated.md` and prints both paths. The plan
@@ -109,7 +108,7 @@ export arrives or when recording approval.
 
 ## Abbreviation
 
-**Abbreviated design** = Step 1 (one paragraph) + Step 3 (task list only), where the host repo's `CLAUDE.md` allows it.
+**Abbreviated design** = Step 1 (one paragraph) + Step 3 (task list only), when the user asks for the short form.
 
 ## Workspace-aware paths
 

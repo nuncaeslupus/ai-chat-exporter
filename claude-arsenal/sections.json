@@ -51,6 +51,18 @@
       ]
     },
     {
+      "name": "extension",
+      "default": false,
+      "core": false,
+      "blurb": "releasing browser extensions to the Chrome Web Store and Firefox Add-ons",
+      "skills": [
+        {
+          "name": "extension-release",
+          "description": "Publishes a browser extension version to the Chrome Web Store and Firefox Add-ons (AMO) via their APIs. Use when the user wants an extension released to the stores. Not for PyPI or building the extension."
+        }
+      ]
+    },
+    {
       "name": "extract",
       "default": false,
       "core": false,
@@ -71,6 +83,10 @@
         {
           "name": "public-ready",
           "description": "Audits and hardens a public GitHub repo for strangers — security settings, risky workflows, release-tag rules, SECURITY and CONTRIBUTING files. Use when the user wants a repo safe or ready to share. Not for description, topics or packaging metadata."
+        },
+        {
+          "name": "showcase",
+          "description": "Audits a public repo's visible craft for people and AI tools — live badges, Scorecard, pinned actions, community files, llms.txt, context7.json, CITATION.cff, a why-this-not-X README section, a demo image — and scaffolds the missing files. Use when the user wants a repo to look well built or be found. Not for security settings (public-ready) or topics (repo_health.py)."
         }
       ]
     },
@@ -82,7 +98,7 @@
       "skills": [
         {
           "name": "coverage-gaps",
-          "description": "Ranks the most valuable missing tests from coverage.py's coverage.json. Use when the user asks which tests are missing. Not for non-Python code."
+          "description": "Ranks the most valuable missing tests from coverage.py's coverage.json. Use when the user asks which tests are missing. Not for non-Python code, or for surviving mutants (mutmut-report)."
         },
         {
           "name": "dep-upgrade",
@@ -118,7 +134,7 @@
         },
         {
           "name": "execution",
-          "description": "Implements a planned task test-first, through to a merge-ready PR. Use when the user is building what a plan describes. Not for one-off scripts."
+          "description": "Implements a planned task test-first, through to a merge-ready PR. Use when the user is building what a plan describes. Not for one-off scripts, or for picking the next queue task (queue-next)."
         },
         {
           "name": "explore-idea",

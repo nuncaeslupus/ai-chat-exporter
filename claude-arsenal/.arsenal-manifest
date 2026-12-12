@@ -51,6 +51,7 @@ references/pre-pr-review.md
 references/queue-seeding.md
 references/quota-governance.md
 references/repo-housekeeping.md
+references/secure-development.md
 references/state-layout.md
 references/worker-loop.md
 scripts/apply_decisions.py
@@ -61,6 +62,9 @@ scripts/branch_protection.py
 scripts/ci_shape.py
 scripts/create_reader.py
 scripts/digest.py
+scripts/fonts/OFL.md
+scripts/fonts/source-serif-4-italic.woff2
+scripts/fonts/source-serif-4-roman.woff2
 scripts/gate_evidence.py
 scripts/handle_sync.py
 scripts/ideas_log.py

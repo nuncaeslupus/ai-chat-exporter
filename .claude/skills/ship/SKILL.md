@@ -12,6 +12,8 @@ CANARY: ship-loaded-2026-06-15-3b7e91c2d84fa056
 
 Reads `status/specification.md` to know what should be shipping. Confirms scope coverage, compatibility, tests, observability, and rollback before the merge.
 
+**Workspace-aware paths.** When `arsenal/project/<WORKSPACE>/` exists, read `arsenal/project/<WORKSPACE>/spec.md` and `plan.md` instead of `status/specification.md` and `status/plan.md`, the same switch `design` makes. Every `status/` path below means whichever file applies.
+
 ## Steps
 
 ### Step 1: Confirm final scope
@@ -28,8 +30,8 @@ Reads `status/specification.md` to know what should be shipping. Confirms scope 
 - Every task's **Gate** is recorded and met — the `gate-check` skill's
   `run_gate.py --input status/plan.md` answers it.
 
-  Exit 1 is No-Go. Exit 0 still leaves each manual (`?`) gate to a human verdict; one not yet confirmed is No-Go. Exit 2 (no Gate column or usage error): confirm the plan path, then fall back to the acceptance criteria only for a plan that predates gates.
-- Every spec or plan the branch changed has a reader built from its current text (exit 1 is No-Go: regenerate the reader it names, hand the HTML over, and commit it with the document):
+  Exit 1 is Not ready. Exit 0 still leaves each manual (`?`) gate to a human verdict; one not yet confirmed is Not ready. Exit 2 (no Gate column or usage error): confirm the plan path, then fall back to the acceptance criteria only for a plan that predates gates.
+- Every spec or plan the branch changed has a reader built from its current text (exit 1 is Not ready: regenerate the reader it names, hand the HTML over, and commit it with the document):
 
   ```bash
   python3 claude-arsenal/scripts/reader_check.py branch
@@ -65,7 +67,7 @@ When producing the ship output, fill in `references/template.md` (loaded at Step
 
 ## Abbreviation
 
-**Abbreviated ship** = Step 2 + the Tests checklist from Steps 3–6 + Step 7 + Go/No-Go, where the host repo's
-`CLAUDE.md` allows it. Step 7 may be skipped only when that file carries
+**Abbreviated ship** = Step 2 + the Tests checklist from Steps 3–6 + Step 7 + the decision (Ready / Ready with cautions / Not ready), when the user asks for the short form.
+Step 7 may be skipped only when the host repo's `CLAUDE.md` carries
 `<!-- ship: adversarial-review=skip -->` and the change is docs-only or
 config-only; every code change runs it.

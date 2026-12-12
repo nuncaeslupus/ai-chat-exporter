@@ -319,13 +319,13 @@
       if(!host&&!art)art=unplaced();
       var q=host?host.dataset.quote:(quote||'');
       var box=document.createElement('div');box.className='note bnote';
-      var head=document.createElement('label');head.className='note-head';
+      var head=document.createElement('label');head.className='note-head';head.htmlFor='n-'+key;
       var ico=document.createElement('span');ico.className='note-ico';ico.innerHTML=BUBBLE;
       var lab=document.createElement('span');lab.className='note-label';lab.textContent='Your note';
       var ref=document.createElement('span');ref.className='note-ref';
       ref.textContent=host?'¶ '+q:(q?'¶ (text changed) '+q:'¶ text changed since this note');
       head.appendChild(ico);head.appendChild(lab);head.appendChild(ref);
-      t=document.createElement('textarea');t.className='note-ta';t.rows=1;
+      t=document.createElement('textarea');t.className='note-ta';t.rows=1;t.id='n-'+key;
       t.placeholder='Note on this point…';t.dataset.key=key;t.dataset.quote=q;
       if(art){t.dataset.label=art.dataset.label||'';t.dataset.part=art.dataset.part||'';t.dataset.ref=art.dataset.ref||'';}
       box.appendChild(head);box.appendChild(t);

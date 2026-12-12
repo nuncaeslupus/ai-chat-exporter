@@ -1,7 +1,7 @@
 {
   "skill": "har",
   "canary": "har-loaded-2026-08-30-7f3a91c4-2b6d4e8a1c9f0b73",
-  "negative_control": "this-fact-is-false-and-must-not-appear-in-the-skill-body",
+  "negative_control": "har replays every captured request against the live server and writes the fresh responses back into the HAR file",
   "load_prompts": [
     "I saved a HAR from DevTools — which request returns the job listings?",
     "Analyse this capture.har and tell me what API this site uses",

@@ -75,6 +75,7 @@ import zipfile
 import zlib
 from collections.abc import Callable
 from datetime import UTC, datetime
+from html.parser import HTMLParser
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -310,7 +311,9 @@ def slug(text: str) -> str:
     text_slug = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
     if text_slug:
         return text_slug
-    return "doc-" + hashlib.sha1(text.encode("utf-8")).hexdigest()[:8]  # a name, not a signature
+    return (
+        "doc-" + hashlib.sha1(text.encode("utf-8"), usedforsecurity=False).hexdigest()[:8]
+    )  # a name, not a signature
 
 
 def parse_doc(raw: str) -> tuple[str, str, list[dict]]:
@@ -671,7 +674,7 @@ def infer_title(cwd: Path) -> str:
         name = match.group(1) if match else ""
         if name:
             return name.replace("-", " ").replace("_", " ").title()
-    except Exception:
+    except Exception:  # noqa: S110  # the git remote is only a nicer title; fall back to the dir name
         pass
     return cwd.name.replace("-", " ").replace("_", " ").title()
 
@@ -848,6 +851,22 @@ def esc(t: str) -> str:
     return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
 
+def display_label(parts: list[tuple[str, dict]], title: str, single_label: str) -> str:
+    """What the page calls the document: its own `# heading` when it is one document.
+
+    "Project — Specification" on every reader of a project told two of them apart
+    only by date; the heading says which part of the project this one is. A heading
+    that repeats the project name drops that prefix, since the title already says it.
+    """
+    if len(parts) != 1:
+        return single_label
+    h1 = strip_inline_md(parts[0][1].get("h1") or "").strip()
+    low, name = h1.lower(), title.strip().lower()
+    if name and low.startswith(name):
+        h1 = h1[len(name) :].lstrip(" -—–:·|").strip()
+    return h1 or single_label
+
+
 def build_html(
     parts: list[tuple[str, dict]],
     title: str,
@@ -859,8 +878,12 @@ def build_html(
     export_stem: str | None = None,
     baked: bool = False,
     seed_pictures: dict[str, list[str]] | None = None,
+    since: dict | None = None,
 ) -> str:
     """The self-contained HTML reader.
+
+    `since` is `{"label", "hashes"}` from an earlier version (`--since`): the page
+    marks what is new or changed against it.
 
     `baked` renders the seed notes as read-only boxes in place of note fields:
     the reviewed copy committed beside the export (`--bake`).
@@ -959,8 +982,9 @@ def build_html(
     page = page.replace("__TOTAL__", str(total_notes))
     page = page.replace("__TOC__", toc_html)
     page = page.replace("__BODY__", body_html)
-    page = page.replace("__CSS__", page_core.css())
-    page = page.replace("__DOC_LABEL__", esc(single_label))
+    page = page.replace("__SINCE_JS__", SINCE_JS)
+    page = page.replace("__CSS__", page_core.css(font_css() + SINCE_CSS))
+    page = page.replace("__DOC_LABEL__", esc(display_label(parts, title, single_label)))
     # The export lands in the reviewer's Downloads beside everything else they saved
     # that week, so its name says what it annotates the way the reader's does:
     # `yourproject-spec-v3-2026-10-12-1735-notes.md`, not a bare `spec-notes-…`.
@@ -995,8 +1019,141 @@ def build_html(
     seeds = {
         "__SEED_NOTES__": json.dumps(seed_notes, ensure_ascii=False).replace("<", "\\u003c"),
         "__SEED_PICTURES__": json.dumps(seed_pictures or {}).replace("<", "\\u003c"),
+        "__SINCE__": json.dumps(since, ensure_ascii=False).replace("<", "\\u003c"),
     }
-    return re.sub("__SEED_NOTES__|__SEED_PICTURES__", lambda m: seeds[m.group(0)], page)
+    return re.sub("__SEED_NOTES__|__SEED_PICTURES__|__SINCE__", lambda m: seeds[m.group(0)], page)
+
+
+# ---------------------------------------------------------------- Changes since a version
+#
+# `--since` marks what is new or changed against an earlier version of the document.
+# The reader keys every paragraph, list item and table by a hash of its text (the
+# block-note key, page-core.js `plain` + `hash`); the earlier version's hashes are
+# embedded and the page marks each block whose hash is not among them. So the
+# hashing here must match the script's exactly — reader_since_test.sh holds the two
+# together by building a reader against its own source and expecting no marks.
+
+_VOID = {"area", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "wbr"}
+_WS_RE = re.compile(r"[\s\ufeff]+")
+
+
+class _Tree(HTMLParser):
+    """A minimal element tree: enough for textContent and child order."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.root: dict = {"tag": "#root", "kids": []}
+        self.stack = [self.root]
+
+    def handle_starttag(self, tag: str, attrs: list) -> None:
+        node = {"tag": tag, "kids": []}
+        self.stack[-1]["kids"].append(node)
+        if tag not in _VOID:
+            self.stack.append(node)
+
+    def handle_startendtag(self, tag: str, attrs: list) -> None:
+        self.stack[-1]["kids"].append({"tag": tag, "kids": []})
+
+    def handle_endtag(self, tag: str) -> None:
+        for i in range(len(self.stack) - 1, 0, -1):
+            if self.stack[i]["tag"] == tag:
+                del self.stack[i:]
+                return
+
+    def handle_data(self, data: str) -> None:
+        self.stack[-1]["kids"].append(data)
+
+
+def _text(node: dict) -> str:
+    """textContent with nested lists left out, as page-core.js `plain` does."""
+    out = []
+    for k in node["kids"]:
+        if isinstance(k, str):
+            out.append(k)
+        elif k["tag"] not in ("ul", "ol"):
+            out.append(_text(k))
+    return "".join(out)
+
+
+def _lis(node: dict) -> list[dict]:
+    found = []
+    for k in node["kids"]:
+        if isinstance(k, dict):
+            if k["tag"] == "li":
+                found.append(k)
+            found += _lis(k)
+    return found
+
+
+def text_hash(text: str) -> str:
+    """page-core.js `hash`: djb2 over UTF-16 code units, base 36."""
+    h = 5381
+    data = text.encode("utf-16-le")
+    for i in range(0, len(data), 2):
+        h = (h * 33 + int.from_bytes(data[i : i + 2], "little")) & 0xFFFFFFFF
+    digits = "0123456789abcdefghijklmnopqrstuvwxyz"
+    out = ""
+    while True:
+        h, r = divmod(h, 36)
+        out = digits[r] + out
+        if not h:
+            return out
+
+
+def html_block_hashes(html: str) -> set[str]:
+    """The hash of every block the reader would key in this section body."""
+    tree = _Tree()
+    tree.feed(html)
+    tree.close()
+    hashes = set()
+    for el in tree.root["kids"]:
+        if isinstance(el, str) or el["tag"] == "hr":
+            continue
+        for host in _lis(el) if el["tag"] in ("ul", "ol") else [el]:
+            text = _WS_RE.sub(" ", _text(host)).strip()
+            if text:
+                hashes.add(text_hash(text))
+    return hashes
+
+
+def since_hashes(raw: str, where: str) -> list[str]:
+    """Block and heading hashes of an earlier version of a document."""
+    _h1, intro_md, sections = parse_doc(raw)
+    hashes: set[str] = set()
+    bodies = [("Preamble & scope", intro_md)] if intro_md.strip() else []
+    if bodies:
+        hashes.add(text_hash("Preamble & scope"))
+    for sec in sections:
+        m = NUM_RE.match(sec["heading"])
+        hashes |= html_block_hashes(f"<p>{render_inline(m.group(2) if m else sec['heading'])}</p>")
+        bodies.append((sec["heading"], sec["body_md"]))
+    for heading, body in bodies:
+        try:
+            hashes |= html_block_hashes(render_md(body, f"{where} § {heading}"))
+        except DrawspecError:
+            hashes |= html_block_hashes(_md.convert(body))  # its diagrams then count as changed
+    return sorted(hashes)
+
+
+def read_since(spec: str, input_path: Path) -> tuple[str, str]:
+    """(text, label) of the earlier version: a file, or a git revision of the input."""
+    path = Path(spec)
+    if path.is_file():
+        return path.read_text(encoding="utf-8"), path.stem
+    top = subprocess.run(
+        ["git", "-C", str(input_path.parent), "rev-parse", "--show-toplevel"],
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout.strip()
+    if top:
+        rel = input_path.resolve().relative_to(Path(top).resolve()).as_posix()
+        got = subprocess.run(
+            ["git", "-C", top, "show", f"{spec}:{rel}"], capture_output=True, text=True, check=False
+        )
+        if got.returncode == 0:
+            return got.stdout, spec
+    raise FileNotFoundError(f"--since {spec}: not a file, nor a git revision holding {input_path}")
 
 
 # ---------------------------------------------------------------- Markdown build
@@ -1229,10 +1386,16 @@ FENCE_RE = re.compile(
     r"^ {0,3}(`{3,}(?!.*`)|~{3,})"
 )  # a backtick fence's info string has no backtick
 CODE_SPAN_RE = re.compile(
-    r"(?<![`\\])(?:\\\\)*(`+)(?!`)"
-    r"(?:(?!\n[ \t]*\n)(?!\n[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t])(?!\n {0,3}(?:>|#{1,6}[ \t])).)*?(?<!`)\1(?!`)",
-    re.S,
-)  # one paragraph, list item, quote or heading; opener not escaped (backslash parity)
+    r"(?<![`\\])(?:\\\\)*(`+)(?!`).*?(?<!`)\1(?!`)", re.S
+)  # opener not escaped (backslash parity)
+BLOCK_START_RE = re.compile(
+    r"^(?:[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]|[ \t]{0,3}(?:>|#{1,6}(?:[ \t]|$)|\||~{3,}|`{3,}"
+    r"|<(?:!--|[?!]|/?(?:address|article|aside|blockquote|body|center|dd|details|div|dl|dt"
+    r"|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|html|li|main|nav|ol|p|pre"
+    r"|script|section|style|summary|table|tbody|td|textarea|th|thead|tr|ul)(?:[ \t/>]|$))))"
+)  # lines that interrupt a paragraph: list item, quote, ATX heading, table row, fence, HTML block
+SETEXT_RE = re.compile(r"^ {0,3}(?:=+|-+)[ \t]*$")  # underline: the heading ends here
+TABLE_DELIM_RE = re.compile(r"^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$")
 REF_IMAGE_RE = re.compile(r"!\[([^\]]*)\](?:\[([^\]]*)\])?(?!\()")
 REF_DEF_RE = re.compile(r"^( {0,3}\[)([^\]]+)(\]:[ \t]*)(<[^>]+>|\S+)", re.M)
 
@@ -1265,12 +1428,44 @@ def _prose_chunks(text: str) -> list[tuple[str, bool]]:
     return out
 
 
+def _blocks(text: str) -> list[str]:
+    """Split a prose chunk into blocks a code span cannot cross: blank lines, setext
+    underlines and every line that starts a list item, quote, heading, table row,
+    fence or HTML block end the block before it (a table's header row, found only at
+    its delimiter row, is moved into a block of its own)."""
+    out: list[list[str]] = [[]]
+    table = False
+    for line in text.splitlines(keepends=True):
+        bare = line.strip()
+        if not bare:
+            out[-1].append(line)
+            out.append([])
+            table = False
+            continue
+        if "|" in line and TABLE_DELIM_RE.match(line) and not table and out[-1]:
+            head = out[-1].pop()
+            out += [[head], []]
+            table = True
+        elif table and "|" not in line:
+            table = False
+        if BLOCK_START_RE.match(line) or table:
+            out.append([])
+        out[-1].append(line)
+        if SETEXT_RE.match(line):
+            out.append([])
+    return ["".join(b) for b in out]
+
+
 def _outside_code_spans(text: str, fn: Callable[[str], str]) -> str:
-    """`fn` over the parts of a prose chunk that are not inline code spans."""
+    """`fn` over the parts of a prose chunk that are not inline code spans (found per block)."""
+    spans, off = [], 0
+    for block in _blocks(text):
+        spans += [(off + m.start(), off + m.end()) for m in CODE_SPAN_RE.finditer(block)]
+        off += len(block)
     parts, pos = [], 0
-    for m in CODE_SPAN_RE.finditer(text):
-        parts += [fn(text[pos : m.start()]), m.group(0)]
-        pos = m.end()
+    for lo, hi in spans:
+        parts += [fn(text[pos:lo]), text[lo:hi]]
+        pos = hi
     return "".join(parts) + fn(text[pos:])
 
 
@@ -1438,6 +1633,63 @@ def build_github_markdown(
 # ---------------------------------------------------------------- HTML template
 # The CSS and the note script are the shared page core (page-core.css / .js).
 
+# The document face, embedded: the reader is one offline file, so a face that is not
+# on the reader's device must travel inside it. Source Serif 4 (SIL OFL, fonts/OFL.md),
+# Latin subset, variable weight 300-700, about 140 KB as data URLs; anything outside
+# the subset falls back to the next face in --serif.
+FONT_DIR = Path(__file__).resolve().parent / "fonts"
+BODY_WEIGHT = 360  # a shade under regular: 400 read heavy at desktop size
+
+
+def font_css() -> str:
+    faces = []
+    for style, name in (("normal", "roman"), ("italic", "italic")):
+        f = FONT_DIR / f"source-serif-4-{name}.woff2"
+        if f.is_file():
+            data = base64.b64encode(f.read_bytes()).decode("ascii")
+            faces.append(
+                f'@font-face{{font-family:"Source Serif 4";font-style:{style};font-weight:300 700;'
+                f"font-display:swap;src:url(data:font/woff2;base64,{data}) format('woff2')}}"
+            )
+    return "\n".join(faces) + f"\n.sec-body{{font-weight:{BODY_WEIGHT}}}\n"
+
+
+# Changed since an earlier version (`--since`): a quiet dot in the left margin of each
+# new or changed paragraph, item or table, a word on its heading, a dot in the
+# contents. One colour, nothing in the text itself. Reader-only, so not in the core.
+SINCE_CSS = """
+.sec-body .chg::before{content:"";position:absolute;left:-15px;top:.68em;width:7px;height:7px;
+  border-radius:50%;background:var(--accent);opacity:.7}
+.sec-body li.chg::before{left:calc(-1.35em - 15px)}
+.sec-new>.sec-h::after,.sec-chg>.sec-h::after{font:700 10px/1 var(--sans);text-transform:uppercase;
+  letter-spacing:.08em;color:var(--accent);border:1px solid currentColor;border-radius:5px;
+  padding:3px 5px;margin-left:10px;vertical-align:middle;opacity:.8}
+.sec-new>.sec-h::after{content:"new"}
+.sec-chg>.sec-h::after{content:"updated"}
+.toc-chg::before{content:"● ";color:var(--accent);font-size:.8em}
+.chg-dot{color:var(--accent)}
+"""
+
+# Runs after the core script has keyed every block (`data-bkey` = section id ~ text
+# hash); a block whose hash the earlier version lacks is marked. `hash` is the
+# core's, repeated: the heading has no key of its own.
+SINCE_JS = r"""(function(){
+  if(!SPEC_SINCE)return;var S={},n=0;SPEC_SINCE.hashes.forEach(function(x){S[x]=1;});
+  function hash(s){var h=5381;for(var i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))|0;}return (h>>>0).toString(36);}
+  Array.prototype.forEach.call(document.querySelectorAll('article.sec'),function(art){
+    var st=art.querySelector('.sec-title'),cls='';
+    if(st&&!S[hash(st.textContent.replace(/\s+/g,' ').trim())])cls='sec-new';
+    Array.prototype.forEach.call(art.querySelectorAll('.bn-host'),function(el){
+      if(el.closest('article.sec')!==art||S[el.dataset.bkey.split('~')[1].split('-')[0]])return;
+      el.classList.add('chg');cls=cls||'sec-chg';});
+    if(!cls)return;art.classList.add(cls);n++;
+    var a=document.querySelector('.toc a[href="#'+art.id+'"]');if(a)a.classList.add('toc-chg');});
+  var sb=document.querySelector('.statusbar .wrap');if(!sb)return;
+  var m=document.createElement('span');m.className='chg-legend';m.innerHTML=' · <span class="chg-dot">●</span> ';
+  m.appendChild(document.createTextNode(n?n+' section'+(n===1?'':'s')+' new or changed since '+SPEC_SINCE.label
+    :'nothing changed since '+SPEC_SINCE.label));sb.insertBefore(m,sb.querySelector('.hint'));
+})();"""
+
 HTML_TEMPLATE = r"""<!doctype html>
 <html lang="en">
 <head>
@@ -1494,9 +1746,10 @@ HTML_TEMPLATE = r"""<!doctype html>
     </div>
   </div>
 </div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <script>var SPEC_SEED_NOTES=__SEED_NOTES__;var SPEC_SEED_PICTURES=__SEED_PICTURES__;</script>
 <script>__JS__</script>
+<script>var SPEC_SINCE=__SINCE__;__SINCE_JS__</script>
 </body>
 </html>
 """
@@ -1562,6 +1815,12 @@ def _main() -> int:
     )
     parser.add_argument(
         "--name", metavar="TEXT", help="project name for the reader title (default: git repo name)"
+    )
+    parser.add_argument(
+        "--since",
+        metavar="FILE|REV",
+        help="with --input: mark what is new or changed against an earlier version — "
+        "its file, or a git revision of the input (e.g. HEAD, main)",
     )
     parser.add_argument(
         "--json",
@@ -1757,6 +2016,17 @@ def _main() -> int:
         _print_paths(args, html_file, None)
         return 0
 
+    since = None
+    if args.since:
+        if not args.input:
+            print("✗ --since works with --input (one document)", file=sys.stderr)
+            return 2
+        try:
+            prev_raw, prev_label = read_since(args.since, Path(args.input))
+        except FileNotFoundError as e:
+            print(f"✗ {e}", file=sys.stderr)
+            return 2
+        since = {"label": prev_label, "hashes": since_hashes(prev_raw, prev_label)}
     html_out = build_html(
         parts,
         title,
@@ -1767,6 +2037,7 @@ def _main() -> int:
         ns_key=ns_key or out_base or None,
         export_stem=export_stem,
         seed_pictures=seed_pictures,
+        since=since,
     )
     md_out = build_markdown(parts, title, gen_date, seed_notes, single_label)
 

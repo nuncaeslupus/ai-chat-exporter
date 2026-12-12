@@ -18,6 +18,110 @@ being a changelog nobody reads.
 
 Format: `## [X.Y.Z] - YYYY-MM-DD`, newest first, plain bullets below.
 
+## [5.50.1] - 2026-12-12
+
+- `showcase`: the badges row now lists OpenSSF Best Practices and Context7; Step 3
+  adds security lint, a fuzz test and a first tagged release (the Best Practices
+  criteria need all three); the owner-only list explains how a session fills the
+  Best Practices form and requests Context7/DeepWiki indexing through the owner's
+  browser.
+
+## [5.50.0] - 2026-12-12
+
+- **Added**: `extension-release` skill in a new opt-in `extension` section (off by default;
+  enable it with `/init --sections extension` or the `[skills]` table). It publishes a browser
+  extension version to the Chrome Web Store (API v2 upload + publish) and Firefox Add-ons
+  (`web-ext sign --channel listed` with source upload), lists the credentials each store needs,
+  and records the store-review rejections and browser-automation dead ends seen in practice.
+
+## [5.49.1] - 2026-12-12
+
+- **Fixed**: the issue-board scripts no longer crash on an issue whose `labels` field is
+  missing, not a list, or holds a label object without a `name`; such labels are ignored.
+  Suppression comments and `usedforsecurity=False` on non-security hashes only, from enabling
+  ruff's bandit rules in this repo.
+ - 2026-12-12
+
+- **Added**: `claude-arsenal/references/secure-development.md`, generic secure-development
+  guidance: the Saltzer and Schroeder design principles, a checklist of common error classes
+  (injection, path traversal, deserialisation, SSRF, access control, secrets, randomness, TLS,
+  dependencies) with the check for each, tooling (security linters, fuzzing, secret scanning,
+  Scorecard) and a map to the OpenSSF Best Practices security criteria. `pre-pr-review.md`,
+  the `review` skill's security step and `showcase` now point to it; `AGENTS.md` gains one
+  table row.
+
+## [5.49.0] - 2026-12-12
+
+- **Every returned notes export now has to be baked.** `reader_check.py reviewed` exits 1 when a notes export (`<repo>-<doc>-v<N>-<stamp>-notes.md|zip`, at any path, not only spec/plan folders) has no `<repo>-<doc>-v<N>-*-reviewed.md` beside it, and prints the `create_reader.py --notes … --bake` command. `reader_check.py branch` runs the same check, so a `host-gate` or `ship` that already calls it gets it for free. `--index <file>` also fails on a `-reviewed.md` your page of review rounds does not link. The session-start board names each unbaked export. Until now the bake was a rule in `annotatable-reader.md` that nothing checked, and a review whose document moved on without one could only be rebuilt from history.
+
+## [5.48.0] - 2026-12-12
+
+- **Added**: `claude-arsenal/references/secure-development.md`, generic secure-development
+  guidance: the Saltzer and Schroeder design principles, a checklist of common error classes
+  (injection, path traversal, deserialisation, SSRF, access control, secrets, randomness, TLS,
+  dependencies) with the check for each, tooling (security linters, fuzzing, secret scanning,
+  Scorecard) and a map to the OpenSSF Best Practices security criteria. `pre-pr-review.md`,
+  the `review` skill's security step and `showcase` now point to it; `AGENTS.md` gains one
+  table row.
+
+## [5.47.1] - 2026-12-12
+
+- **Fixed**: `showcase` skill tightened after its rubric review. The description now names
+  the sibling checks it leaves alone (`public-ready`, `repo_health.py`), `allowed-tools`
+  pre-approves the audit script, and the scaffold step ends by re-running the audit.
+
+## [5.47.0] - 2026-12-12
+
+- **Added**: `showcase` skill (`publish` section, off by default) makes a public repo visibly
+  well built for people and AI tools. `audit_showcase.py audit --repo-path .` works offline
+  on a checkout and reports one PASS/GAP/NOTE line each for a live CI badge, an OpenSSF
+  Scorecard workflow and badge, a DeepWiki badge, SHA-pinned actions, CODE_OF_CONDUCT,
+  CONTRIBUTING, SECURITY, CHANGELOG, CITATION.cff, context7.json, glama.json, llms.txt,
+  AGENTS.md or CLAUDE.md, a "Why this, not X" section, a demo image, build provenance and
+  issue templates (`--json`, `--fail-on-gaps`). `scaffold` writes the missing files and
+  never overwrites. Complements `public-ready` (security settings) and `repo_health.py`.
+
+## [5.46.0] - 2026-12-10
+
+- **Added**: `create_reader.py --since <file|git revision>` marks what is new or changed
+  against an earlier version: a quiet dot beside each changed paragraph, list item or
+  table, a *new* / *updated* tag on the heading, a dot in the contents and a count in
+  the status bar. One colour; no marks without the flag.
+- **Changed**: the reader's document text is set in Source Serif 4 (SIL OFL, Latin
+  subset, weight 360), embedded in every reader (about 140 KB), so it looks the same on
+  every device. Notes, headings and buttons stay in the system sans.
+- **Changed**: the reader's title names the document by its own `#` heading
+  ("Project — Screens, draft 9"), not only "Project — Specification".
+- **Changed**: reading type is a step larger on desktop screens (phones unchanged);
+  pictures default to the text width (zoom unchanged); `###` sections lose the side
+  rule that read as a quotation; the "refers to" line above a note is no longer
+  shown (still read out by screen readers).
+- **Fixed**: the toast is a live region, so import errors are announced; a block
+  note's field is tied to its label (#698).
+
+## [5.45.0] - 2026-12-09
+
+- **Added**: `specify` now checks the cheapest shape before listing options: could
+  configuration, plain code, one API call or an existing tool solve it? When an option
+  uses an LLM or agent, it says which steps are scripted and which need model judgment.
+- **Added**: `skill-workshop`'s validation reference gains a "Behavioural evals" section
+  for tuning what a skill does, not just whether it loads: real frozen cases, every
+  correction becomes a case, a rationale per label, versioned and held-out sets, several
+  trials per case, failure clustering, and a budget with a stop rule.
+
+## [5.44.3] - 2026-12-01
+
+- **Fixed**: `create_reader.py` no longer lets an unclosed backtick swallow a picture
+  that sits after an HTML block, a setext heading, a table or a fence. A code span now
+  ends at the block it started in, so the picture is copied into `<name>-img/` and its
+  link rewritten.
+
+## [5.44.2] - 2026-12-01
+
+- **Fixed**: skill documentation corrections across `github`, `queue-add`, `init`, `har`, `design`, `execution`, `ship`, `specify`, `review`, `pypi-release`, `bugreport`, `repo-audit`, `explain-repo` and `skill-workshop`: stale references, wrong quoted report strings, undocumented `queue-add` flags and the `arsenal-id:` label, runnable `create_reader.py` commands, workspace paths in `ship`, and a `pypi-release` verify step that now runs from a temporary directory so it tests the installed wheel.
+- **Changed**: the abbreviated forms of `design`, `specify`, `execution`, `review` and `ship` apply when the user asks for them; `ship` names its decision Ready / Ready with cautions / Not ready.
+- **Changed**: skill loading evals now carry real negative controls.
+
 ## [5.44.1] - 2026-11-29
 
 - **Fixed**: `create_reader.py` no longer overwrites a picture it reads. A `--notes`

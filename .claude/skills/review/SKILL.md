@@ -30,6 +30,7 @@ If engineering standards exist in the host repo (a project-level engineering-sta
 - [ ] Code conventions (naming, async patterns, type hints, no hardcoded secrets)
 - [ ] API versioning (backwards compatible? New version if breaking?)
 - [ ] Security (auth on new endpoints, input validation, audit logging, no sensitive data in logs)
+- [ ] For untrusted input, auth, subprocess, files or network, walk `claude-arsenal/references/secure-development.md`
 - [ ] Configuration (URLs via env vars, safe defaults)
 
 ### Step 3: Check functional correctness
@@ -64,10 +65,10 @@ Exit 1 (a gate failed or lacks evidence) is a blocker. Exit 2 means no Gate colu
 
 ### Step 6: Filter and produce the output
 
-Now sort the findings: blockers, recommendations, and anything dropped as a false positive (say why). Load `references/template.md` when writing the review document.
+Now sort the findings: blockers, recommendations, and anything dropped as a false positive (say why). Load `references/template.md` before writing the review document: it fixes the sections and their order.
 
 ---
 
 ## Abbreviation
 
-**Abbreviated review** = Step 1 + quick diff scan + verdict, where the host repo's `CLAUDE.md` allows it.
+**Abbreviated review** = Step 1 + quick diff scan + verdict, when the user asks for the short form.

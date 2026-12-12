@@ -24,7 +24,11 @@ Two mechanisms make this hold without anyone remembering it:
   when any of those documents changed on the branch without a reader generated
   from its current content (the reader embeds a digest of what it rendered).
   `ship` treats that as No-Go; a host that wants it on every PR adds it to
-  `host-gate` in `arsenal/config.toml`.
+  `host-gate` in `arsenal/config.toml`. The same gate fails on a notes export, at
+  any path, with no `--bake`d `-reviewed.md` beside it (below); `reader_check.py
+  reviewed [--index <file>]` runs only that part, and `--index` also fails on a
+  `-reviewed.md` the host's page of review rounds does not link. The session-start
+  board names each unbaked export it finds.
 
 ## Any document that specifies or plans work gets a reader
 
@@ -89,7 +93,10 @@ create_reader.py --input <doc> --output-dir <its dir> --notes <the export> --bak
 ```
 
 That writes `<repo>-<doc>-v<N>-<stamp>-reviewed.html` and its GitHub copy
-`…-reviewed.md` (below), and nothing else; a rebuild does not remove them. Run it before the bump, while the text still matches the notes.
+`…-reviewed.md` (below), and nothing else; a rebuild does not remove them. Run it before the bump, while the text still matches the notes,
+and for every export, whatever the document is and however the export arrived (a
+shared folder, a chat upload): an export left unbaked once the text moves on can
+only be rebuilt from history.
 Applying the export makes the next revision: bump `**Revision**`, add a
 `**Revision log**` line naming the export, regenerate the reader, and commit the
 export, the reviewed copy and its `.md` + `-reviewed-img/` **in the same commit** as that
@@ -130,6 +137,13 @@ named for that revision or an explicit `— without annotations`.
 committed, and with `--require-approved` on a missing or unbacked approval —
 `design` runs that on the spec before planning, and seeding or `execution` runs
 it on the plan.
+
+When the document has an earlier version, pass `--since <its file or a git
+revision>` (`--since HEAD` before committing the new one, or the previous draft's
+file). The reader then marks each new or changed paragraph, item or table with a
+dot in the margin, tags its heading *new* or *updated*, and dots it in the
+contents, so a reviewer of a long revision finds what moved. Removed text has no
+mark; say what was dropped in the document itself.
 
 To re-seed a rebuilt reader with previous notes, pass `--notes <the returned
 file>`; the export carries its own note data, so hand back the file the reviewer

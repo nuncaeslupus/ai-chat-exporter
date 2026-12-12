@@ -23,8 +23,7 @@ State is **derived, never stored**: `open` is an open issue with no claim, `clai
 open issue carrying `arsenal:claimed` or an assignee, `done` is an issue closed **as
 completed**. An issue closed as not-planned leaves dependents blocked on purpose — a stray
 close must not release work that was never done. Because state is derived, a stored status
-cannot drift from reality, which is the entire class of bug the old queue doctor existed
-to detect.
+cannot drift from reality.
 
 ## Task format — the rest of it
 
@@ -50,10 +49,8 @@ bash tests/surface_probe_test.sh
 `priority` encodes **task size** — S=10, M=5, L=1, larger runs sooner — and nothing
 else. Build order belongs in `deps`. Only `id` and `title` are required.
 
-**Ids are random** (`t-` plus eight hex characters). They used to be a hash of the title
-truncated to four characters, checked for uniqueness against the local file only — so two
-agents adding a task with the same title minted the same id. Random ids need no
-coordination, which is what lets several agents add tasks at once.
+**Ids are random** (`t-` plus eight hex characters). Random ids need no coordination,
+which is what lets several agents add tasks at once.
 
 ## State directory layout
 

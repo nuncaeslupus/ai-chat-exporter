@@ -74,15 +74,15 @@ when its decision line calls for one: `claude-arsenal/references/pre-pr-review.m
 its tools), subscribe to the PR instead of starting `/loop`, then end the turn: CI
 results, reviews, comments and conflicts each wake the session, so polling only spends
 turns on what is already pushed. On each wake, run `query_pr_state.py --pr <N>
---unresolved-only --trigger` once and act on its state as listed below and per the
-rubric in the loop command. Some changes send no event (a silent bot, a reaction, the
+--unresolved-only --trigger` once and act on its `next` field and the state table in
+the loop reference. Some changes send no event (a silent bot, a reaction, the
 quiet window, mergeability), so whenever the script exits 1 in a state other than
 `ci_running`, schedule one check-in rather than a loop. If the subscription result says
 another agent already receives the events, run the loop instead. Everywhere else, run
 the loop.
 
-After `gh pr create` returns the PR number, start the loop. Each tick's output carries its own instructions in `next`, and with `--unresolved-only`, so handled
-comments drop out:
+After `gh pr create` returns the PR number, start the loop. Each tick's output carries
+its own instructions in `next`, and `--unresolved-only` drops comments already handled:
 
 ```bash
 /loop 90s python3 "${CLAUDE_SKILL_DIR}/scripts/query_pr_state.py" --pr <PR_NUMBER> --unresolved-only --trigger — do what its "next" field says for the printed state (bot_approved still waits for the quiet window); on ready_to_merge, merged or closed, CronDelete <job-id> and hand back to the user.
