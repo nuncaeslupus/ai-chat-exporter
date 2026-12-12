@@ -977,6 +977,48 @@ body {
   flex-shrink: 0;
 }
 
+/* Rating ask: shares .privacy-line's box so swapping one for the other never
+   shifts the layout. Only one of the two is visible at a time. */
+.privacy-line[hidden] {
+  display: none;
+}
+
+.rate-star {
+  color: var(--color-accent);
+}
+
+.rate-link {
+  color: var(--color-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.rate-link:hover,
+.rate-link:focus-visible {
+  text-decoration: underline;
+}
+
+.rate-dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-left: 2px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.rate-dismiss:hover,
+.rate-dismiss:focus-visible {
+  color: var(--color-text-secondary);
+  background: var(--color-surface-hover);
+}
+
 section {
   margin-bottom: 0;
   padding-bottom: 0;

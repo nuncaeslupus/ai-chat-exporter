@@ -242,6 +242,21 @@
               </svg>
               <span data-i18n="privacyNotice">Generated in your browser. Nothing is sent to any server.</span>
             </p>
+            <!--
+              Rating ask. Takes the privacy line's place (same height, no
+              jump) after a few successful exports; gone for good once the
+              user rates or dismisses it. popup.ts sets the store link.
+            -->
+            <p class="privacy-line rate-line" id="rate-line" hidden>
+              <span class="rate-star" aria-hidden="true">★</span>
+              <span data-i18n="ratePrompt">Enjoying it?</span>
+              <a class="rate-link" id="rate-link" data-rate-link target="_blank" rel="noopener" data-i18n="rateAction">Rate it</a>
+              <button type="button" class="rate-dismiss" id="rate-dismiss" data-i18n-label="rateDismiss">
+                <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                  <path d="M2 2l6 6M8 2L2 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </p>
           </div>
 
           <!--
@@ -467,6 +482,10 @@
               data-i18n="footerGitHub"
             >
               GitHub
+            </a>
+            <span class="options-footer-dot" aria-hidden="true"></span>
+            <a class="options-footer-link" data-rate-link target="_blank" rel="noopener" data-i18n="footerRate">
+              Rate
             </a>
           </div>
         </section>

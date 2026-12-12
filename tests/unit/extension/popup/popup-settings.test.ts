@@ -37,6 +37,7 @@ const EN_MESSAGES: Record<string, string> = {
   settingsThemeAuto: 'Auto',
   footerPrivacy: 'Privacy',
   footerGitHub: 'GitHub',
+  footerRate: 'Rate',
   submenuBack: 'Back',
   settingsLanguageLabel: 'Language',
   settingsLanguageAuto: 'Browser language',
@@ -371,7 +372,7 @@ describe('gear view — About', () => {
     const footer = document.querySelector('#view-settings .submenu-footer');
     expect(footer?.querySelector('#settings-footer-version')?.textContent).toBe('v1.1.1');
     const links = Array.from(footer?.querySelectorAll('a') ?? []).map((a) => a.textContent?.trim());
-    expect(links).toEqual(['Privacy', 'GitHub']);
+    expect(links).toEqual(['Privacy', 'GitHub', 'Rate']);
     // The footer's Done went with the redundant back-navigation pass; the
     // header chevron is the single way out of every submenu now.
     expect(footer?.querySelector('[data-nav="main"]')).toBeNull();
