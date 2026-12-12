@@ -851,20 +851,20 @@ describe('ChatGPT Parser - section-based turns (2026-07 DOM)', () => {
   // viewer (nested <pre>, no language class on <code>). These lock in that
   // each of the fixture's two code blocks (python, json) is extracted exactly
   // once with its body intact -- no duplicate from the nested <pre>.
-  it('extracts each CodeMirror code block exactly once, with a real (not guessed) language', () => {
-    const result = parser.parse();
-    const artifacts = result.conversation?.pairs[0]?.answer.metadata?.artifacts;
-    expect(artifacts).toHaveLength(2);
+  it('does not repeat inline CodeMirror code blocks as artifacts', () => {
+    const result = parser.parse({ preserveHtml: true });
+    // Both blocks are already in htmlContent; listing them again under
+    // "Artifacts" exported every code block twice.
+    expect(result.conversation?.pairs[0]?.answer.metadata?.artifacts).toBeUndefined();
+  });
 
-    const python = artifacts?.find((a) => a.language === 'python');
-    expect(python?.content).toBe(
-      'factory = "Fictional"\nwidgets = ["Alpha", "Beta"]\ncount = len(widgets)\nfor w in widgets:\n    print(w)\nready = count == 2\nprint(ready)'
-    );
-    expect(python?.title).toBe('Python');
-
-    const json = artifacts?.find((a) => a.language === 'json');
-    expect(json?.content).toBe('{\n  "factory": "Fictional"\n}');
-    expect(json?.title).toBe('Json');
+  it('labels inline CodeMirror code blocks with their real language', () => {
+    const result = parser.parse({ preserveHtml: true });
+    const blocks = HtmlContentParser.parse(result.conversation?.pairs[0]?.answer.htmlContent ?? '');
+    const languages = blocks
+      .filter((b) => b.type === 'code')
+      .map((b) => (b as { language: string }).language);
+    expect(languages).toEqual(['python', 'json']);
   });
 
   it('parses htmlContent into exactly one structured code block per CodeMirror block, body intact', () => {

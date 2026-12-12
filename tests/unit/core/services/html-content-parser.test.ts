@@ -667,3 +667,56 @@ describe('D-35: block-level content flattened as prose never joins wordlessly', 
     expect(paragraphText(html)).toBe('footnote1 continues');
   });
 });
+
+describe('export audit 2026-12: inline spacing, wrapped links, code languages', () => {
+  const para = (html: string) => {
+    const [block] = HtmlContentParser.parse(html);
+    expect(block?.type).toBe('paragraph');
+    return (block as ParagraphBlock).content;
+  };
+
+  it('keeps the space between adjacent inline elements', () => {
+    const content = para('<p><strong>Bold</strong> <em>italic</em> <code>x()</code> end</p>');
+    expect(content.map((c) => c.type)).toEqual(['bold', 'text', 'italic', 'text', 'code', 'text']);
+    expect(content[1]).toEqual({ type: 'text', text: ' ' });
+  });
+
+  it('does not end a paragraph with a dangling space', () => {
+    const content = para('<p><strong>Bold</strong> </p>');
+    expect(content).toHaveLength(1);
+  });
+
+  it('keeps the URL of a link wrapped in a span', () => {
+    const content = para(
+      '<p>See <span><a href="https://example.com/">example.com</a></span> now</p>'
+    );
+    expect(content).toContainEqual({
+      type: 'link',
+      text: 'example.com',
+      url: 'https://example.com/',
+    });
+  });
+
+  it.each([
+    [
+      'a ChatGPT CodeMirror sticky header',
+      '<pre><div class="sticky"><div>Python</div><button>Copy</button></div><code>x = 1</code></pre>',
+      'python',
+    ],
+    [
+      'an older ChatGPT div.h-9 header',
+      '<pre><div><div class="h-9">makefile</div><code>all:</code></div></pre>',
+      'makefile',
+    ],
+  ])('reads the language from %s', (_label, html, language) => {
+    const [block] = HtmlContentParser.parse(html);
+    expect(block).toMatchObject({ type: 'code', language });
+  });
+
+  it("reads Gemini's code-block-decoration label and drops it as text", () => {
+    const blocks = HtmlContentParser.parse(
+      '<div><div class="code-block-decoration"><span>Python</span></div><pre><code>x = 1</code></pre></div>'
+    );
+    expect(blocks).toEqual([{ type: 'code', language: 'python', code: 'x = 1' }]);
+  });
+});

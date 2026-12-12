@@ -96,6 +96,11 @@ export class HtmlContentParser {
       const el = child as Element;
       const tagName = el.tagName.toLowerCase();
 
+      // Gemini's code-block header ("Python" + download/copy buttons) sits
+      // beside the <pre>, not in it. parseCodeBlock reads the language from
+      // it; as a block of its own it exported a stray "Python" paragraph.
+      if (el.classList.contains('code-block-decoration')) continue;
+
       switch (tagName) {
         case 'pre': {
           const codeBlock = this.parseCodeBlock(el);
@@ -214,6 +219,22 @@ export class HtmlContentParser {
       if (classMatch?.[1]) {
         language = classMatch[1];
       }
+    }
+    // ChatGPT's CodeMirror viewer (2026-07+) has no `language-*` class: the
+    // name is the text of the sticky header above the editor ("Python").
+    // Gemini puts the same label in a `.code-block-decoration` sibling.
+    if (language === 'code') {
+      // Older ChatGPT markup: a `div.h-9` header holding the name.
+      const header = (
+        pre.querySelector('div.h-9') ??
+        pre.querySelector('.sticky') ??
+        pre.parentElement?.querySelector(':scope > .code-block-decoration')
+      )?.cloneNode(true) as Element | undefined;
+      header?.querySelectorAll('button').forEach((btn) => {
+        btn.remove();
+      });
+      const label = header?.textContent?.trim().toLowerCase() ?? '';
+      if (/^[a-z][\w#+.-]{0,19}$/.test(label)) language = label;
     }
 
     return {
@@ -530,6 +551,11 @@ export class HtmlContentParser {
           // This preserves spacing while removing unwanted newlines from HTML formatting
           const normalizedText = originalText.replace(/\s+/g, ' ');
           this.pushText(result, normalizedText);
+        } else if (originalText && result.length > 0) {
+          // The space between two inline siblings (`<b>Bold</b> <em>x</em>`)
+          // is a whitespace-only node; dropping it fused the words. Kept as one
+          // space; a trailing one is trimmed below.
+          this.pushText(result, ' ');
         }
         continue;
       }
@@ -610,7 +636,9 @@ export class HtmlContentParser {
           // `.katex-display`, Gemini wraps inline math in its own `.math-inline`
           // span. Flattening the wrapper to textContent would keep the delimited
           // source but lose the math type, so recurse to reach the marker.
-          if (el.querySelector('[data-math-display]')) {
+          // Same for a wrapped link (`<span><a href>…</a></span>`, ChatGPT's
+          // inline links): flattening it dropped the URL.
+          if (el.querySelector('[data-math-display], a[href]')) {
             result.push(...this.parseInlineContent(el));
             break;
           }
@@ -634,6 +662,11 @@ export class HtmlContentParser {
       }
     }
 
+    const last = result[result.length - 1];
+    if (last?.type === 'text') {
+      last.text = last.text.replace(/\s+$/, '');
+      if (!last.text) result.pop();
+    }
     return result;
   }
 

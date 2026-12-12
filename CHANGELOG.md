@@ -9,6 +9,15 @@ All notable changes to AI Chats Exporter and Printer are recorded here.
 - **Renamed to "AI Chats Exporter and Printer"** in the browser, the popup, and the footer and metadata of exported files, to match the store listings.
 - **Quieter service-worker console.** It no longer logs every incoming message or the Claude API URLs (which carry organization and conversation ids).
 
+### Fixed
+
+- **Words no longer run together** around bold, italic and inline code ("Bold italic" exported as "Bolditalic").
+- **ChatGPT links keep their URL** in every format; they were exported as plain text.
+- **ChatGPT code blocks export once**, with their language. Each was repeated under "Artifacts", and labelled "CODE".
+- **Gemini code blocks** carry their language instead of a stray "Python" line above them.
+- **Generated images export again** on ChatGPT (image-only replies were dropped) and Gemini (the image was removed with its button).
+- **Printed HTML wraps long code lines** instead of cutting them off at the page edge.
+
 ## [1.3.1] — 2026-11-13
 
 ### Fixed
