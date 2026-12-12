@@ -7,7 +7,7 @@
 [![Chrome Web Store](https://img.shields.io/chrome-web-store/v/jnllafelflonllnhccgofcakopbpjahf?label=chrome%20web%20store)](https://chromewebstore.google.com/detail/ai-chat-exporter/jnllafelflonllnhccgofcakopbpjahf)
 [![Firefox Add-ons](https://img.shields.io/amo/v/ai-chat-exporter-and-printer?label=firefox%20add-ons)](https://addons.mozilla.org/en-US/firefox/addon/ai-chat-exporter-and-printer/)
 [![CI](https://github.com/nuncaeslupus/ai-chat-exporter/actions/workflows/ci.yml/badge.svg)](https://github.com/nuncaeslupus/ai-chat-exporter/actions/workflows/ci.yml)
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/nuncaeslupus/ai-chat-exporter/badge)](https://securityscorecards.dev/viewer/?uri=github.com/nuncaeslupus/ai-chat-exporter)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/nuncaeslupus/ai-chat-exporter/badge)](https://scorecard.dev/viewer/?uri=github.com/nuncaeslupus/ai-chat-exporter)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18046/badge)](https://www.bestpractices.dev/projects/18046)
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue)](https://deepwiki.com/nuncaeslupus/ai-chat-exporter)
 [![Context7](https://img.shields.io/badge/Context7-docs-0a7cff)](https://context7.com/nuncaeslupus/ai-chat-exporter)

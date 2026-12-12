@@ -1,0 +1,53 @@
+name: sign releases
+
+# Signs the assets of the latest releases with Sigstore (keyless, this
+# repository's GitHub OIDC identity) and attaches a <asset>.sigstore.json
+# bundle next to each one. Idempotent: a release whose assets are already
+# signed is skipped, so the schedule only catches what the release event missed
+# (releases created by another workflow's GITHUB_TOKEN do not fire it).
+on:
+  release:
+    types: [published]
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Download unsigned release assets
+        id: dl
+        run: |
+          set -euo pipefail
+          mkdir -p dl
+          for tag in $(gh release list -R "$REPO" -L 5 --json tagName -q '.[].tagName'); do
+            names=$(gh release view "$tag" -R "$REPO" --json assets -q '.assets[].name')
+            [ -z "$names" ] && continue
+            echo "$names" | grep -q '\.sigstore\.json$' && continue
+            mkdir -p "dl/$tag"
+            gh release download "$tag" -R "$REPO" -D "dl/$tag"
+          done
+          if find dl -type f | grep -q .; then echo "any=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Sign
+        if: steps.dl.outputs.any == 'true'
+        uses: sigstore/gh-action-sigstore-python@790bc6befb9d733738f18d8f895854b453640ec9 # v3.5.0
+        with:
+          inputs: ./dl/*/*
+      - name: Attach bundles to each release
+        if: steps.dl.outputs.any == 'true'
+        run: |
+          set -euo pipefail
+          for dir in dl/*/; do
+            tag=$(basename "$dir")
+            gh release upload "$tag" -R "$REPO" --clobber "$dir"*.sigstore.json
+          done
