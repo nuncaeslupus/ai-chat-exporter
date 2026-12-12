@@ -25,10 +25,10 @@ export interface RatePromptState {
 
 /**
  * The store this copy came from. Firefox serves extension pages from
- * `moz-extension://` (the popup's own origin); everything else (Chrome, Edge, Brave…) installs from the
+ * `moz-extension://` (the popup's own URL); everything else (Chrome, Edge, Brave…) installs from the
  * Chrome Web Store.
  */
-export function reviewUrl(extensionBaseUrl: string = location.origin): string {
+export function reviewUrl(extensionBaseUrl: string = location.href): string {
   return extensionBaseUrl.startsWith('moz-extension:') ? FIREFOX_REVIEW_URL : CHROME_REVIEW_URL;
 }
 
