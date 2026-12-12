@@ -10,11 +10,12 @@ on:
 concurrency:
   group: gh-pages
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
   site:
+    permissions:
+      contents: write
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
