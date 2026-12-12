@@ -2,6 +2,7 @@
  * PDF exporter using jsPDF with structured content rendering
  */
 
+import { toRuns, wrapRuns, drawRunLine, type Run, type RunStyle } from './pdf-rich-text';
 import type { jsPDF } from 'jspdf';
 import type {
   ExportFormat,
@@ -59,6 +60,9 @@ function splitLines(doc: jsPDF, text: string, width: number): string[] {
  * and strands it — which is exactly what used to happen to the role label.
  */
 const BLOCK_MIN_LINES = 3;
+
+/** A code block split across pages keeps at least this many lines on each side. */
+const CODE_MIN_SPLIT = 4;
 
 /**
  * Padding (mm) around the question's turn-fill rect (R-2b), so the fill reads
@@ -281,57 +285,42 @@ export class PdfExporter extends BaseExporter {
     doc.text(this.sanitize(conversation.title), margins.left, y);
     y += lineHeight * 2.5;
 
-    // Metadata
+    // Metadata: a two-column label/value list. It used to be one pale 8.5 pt
+    // run of "Label: value" lines, hard to scan and hard to read.
     if (options.showMetaInfo) {
-      doc.setFontSize(this.sizes.meta);
-      doc.setFont(this.fonts.body, 'normal');
-      doc.setTextColor(...hexToRgbTuple(COLOR.textMuted));
-
-      doc.text(
-        this.sanitize(
-          `${this.getMetadataLabel('platform')}: ${this.formatPlatformName(conversation.platform)}`
-        ),
-        margins.left,
-        y
-      );
-      y += lineHeight;
-
-      if (conversation.model) {
-        doc.text(
-          this.sanitize(`${this.getMetadataLabel('model')}: ${conversation.model}`),
-          margins.left,
-          y
-        );
-        y += lineHeight;
-      }
-
+      const rows: [string, string][] = [
+        [this.getMetadataLabel('platform'), this.formatPlatformName(conversation.platform)],
+      ];
+      if (conversation.model) rows.push([this.getMetadataLabel('model'), conversation.model]);
       const dateRange = this.formatDateRange(conversation.pairs);
-      if (dateRange) {
-        doc.text(
-          this.sanitize(`${this.getMetadataLabel('dateRange')}: ${dateRange}`),
-          margins.left,
-          y
-        );
-        y += lineHeight;
-      }
-
+      if (dateRange) rows.push([this.getMetadataLabel('dateRange'), dateRange]);
       if (conversation.exportedAt) {
-        doc.text(
-          this.sanitize(
-            `${this.getMetadataLabel('exported')}: ${this.formatTimestamp(conversation.exportedAt)}`
-          ),
-          margins.left,
-          y
-        );
-        y += lineHeight;
+        rows.push([
+          this.getMetadataLabel('exported'),
+          this.formatTimestamp(conversation.exportedAt),
+        ]);
       }
+      rows.push([this.getMetadataLabel('url'), conversation.url]);
 
-      doc.text(
-        this.sanitize(`${this.getMetadataLabel('url')}: ${conversation.url}`),
-        margins.left,
-        y
-      );
-      y += lineHeight;
+      const metaSize = this.sizes.body - 1;
+      const rowHeight = lineHeight * 0.85;
+      doc.setFontSize(metaSize);
+      doc.setFont(this.fonts.body, 'bold');
+      const labelWidth =
+        Math.max(...rows.map(([label]) => doc.getTextWidth(this.sanitize(label)))) + 4;
+      const valueWidth = contentWidth - labelWidth;
+      for (const [label, value] of rows) {
+        doc.setFont(this.fonts.body, 'bold');
+        doc.setTextColor(...hexToRgbTuple(COLOR.textMuted));
+        doc.text(this.sanitize(label), margins.left, y);
+        doc.setFont(this.fonts.body, 'normal');
+        doc.setTextColor(...hexToRgbTuple(COLOR.textBody));
+        const lines = splitLines(doc, this.sanitize(value), valueWidth);
+        for (const line of lines) {
+          doc.text(line, margins.left + labelWidth, y);
+          y += rowHeight;
+        }
+      }
 
       // Draw separator line
       y += lineHeight * 0.5;
@@ -998,10 +987,19 @@ export class PdfExporter extends BaseExporter {
     pageHeight: number
   ): number {
     let y = startY;
-    const text = this.renderInline(content);
+    const runs = toRuns(content);
 
-    if (text.trim()) {
-      y = this.renderText(doc, text, y, margins, contentWidth, lineHeight, pageHeight, false);
+    if (runs.some((r) => r.text.trim())) {
+      y = this.renderRuns(
+        doc,
+        runs,
+        y,
+        margins.left,
+        contentWidth,
+        margins,
+        lineHeight,
+        pageHeight
+      );
       y += lineHeight * 0.3; // Small spacing after paragraph
     }
 
@@ -1081,9 +1079,9 @@ export class PdfExporter extends BaseExporter {
       if (!item) continue;
 
       const prefix = block.ordered ? `${i + 1}.` : '•';
-      const text = this.renderInline(item.content).trim(); // Strip emojis and trim
+      const runs = toRuns(item.content);
 
-      if (text.trim()) {
+      if (runs.some((r) => r.text.trim())) {
         // Check if we need a new page
         y = this.ensureSpace(doc, y, lineHeight * 2, margins, pageHeight);
 
@@ -1091,24 +1089,12 @@ export class PdfExporter extends BaseExporter {
         const textX = bulletX + 8; // Space for bullet + gap
         const textWidth = contentWidth - indent - 8;
 
-        // Split ONLY the text (not the prefix) to avoid breaking the bullet
-        const lines = splitLines(doc, text, textWidth);
-
-        // Render all lines
-        for (const [j, line] of lines.entries()) {
-          if (y > pageHeight - margins.bottom) {
-            doc.addPage();
-            y = margins.top;
-          }
-
-          if (j === 0) {
-            // First line: render bullet and text
-            doc.text(prefix, bulletX, y);
-          }
-          // Continuation lines: indent to align with first line text
-          doc.text(line, textX, y);
-          y += lineHeight;
-        }
+        doc.setFont(this.fonts.body, 'normal');
+        doc.setFontSize(this.sizes.body);
+        doc.setTextColor(...hexToRgbTuple(COLOR.textBody));
+        doc.text(prefix, bulletX, y);
+        // Wrap ONLY the text (not the prefix) so continuation lines align.
+        y = this.renderRuns(doc, runs, y, textX, textWidth, margins, lineHeight, pageHeight);
       }
 
       // Render nested list if present
@@ -1470,6 +1456,53 @@ export class PdfExporter extends BaseExporter {
   }
 
   /**
+   * Styled inline text (bold, italic, code, links, math), wrapped to `width`
+   * at `x`, with the same orphan/widow control as renderText.
+   */
+  private renderRuns(
+    doc: jsPDF,
+    runs: Run[],
+    startY: number,
+    x: number,
+    width: number,
+    margins: { top: number; right: number; bottom: number; left: number },
+    lineHeight: number,
+    pageHeight: number
+  ): number {
+    let y = startY;
+    doc.setFont(this.fonts.body, 'normal');
+    doc.setFontSize(this.sizes.body);
+    const trimmed = runs.map((r) => ({ ...r, text: r.text.replace(/\s+/g, ' ') }));
+    const first = trimmed[0];
+    if (first) first.text = first.text.trimStart();
+    const lines = wrapRuns(doc, trimmed, width);
+    const style: RunStyle = {
+      bodyFont: this.fonts.body,
+      codeFont: this.fonts.code,
+      size: this.sizes.body,
+      textColor: hexToRgbTuple(COLOR.textBody),
+      linkColor: hexToRgbTuple(COLOR.link),
+      codeBackground: hexToRgbTuple(COLOR.surfaceMuted),
+    };
+
+    const limit = pageHeight - margins.bottom;
+    let keepHere = Math.max(0, Math.floor((limit - y) / lineHeight) + 1);
+    if (keepHere < lines.length) {
+      if (lines.length - keepHere < PAGINATION.widows) keepHere = lines.length - PAGINATION.widows;
+      if (keepHere < PAGINATION.orphans) keepHere = 0;
+    }
+    for (const [i, segs] of lines.entries()) {
+      if (i === keepHere || y > limit) {
+        doc.addPage();
+        y = margins.top;
+      }
+      drawRunLine(doc, segs, x, y, style, (t) => this.sanitize(t));
+      y += lineHeight;
+    }
+    return y;
+  }
+
+  /**
    * Get assistant name and color based on platform
    */
   private getAssistantInfo(platform: string): { name: string; color: [number, number, number] } {
@@ -1504,7 +1537,6 @@ export class PdfExporter extends BaseExporter {
     const codeLines = code.split('\n');
     const codeContentWidth = contentWidth - 8; // Padding inside code block
 
-    let totalCodeHeight = 0;
     const wrappedLines: string[] = [];
 
     doc.setFont(this.fonts.code, 'normal');
@@ -1514,7 +1546,6 @@ export class PdfExporter extends BaseExporter {
       const sanitized = this.sanitize(line || ' ');
       const wrapped = splitLines(doc, sanitized, codeContentWidth);
       wrappedLines.push(...wrapped);
-      totalCodeHeight += wrapped.length * lineHeight * 0.9;
     }
 
     // R-2b: the language renders in a tab ABOVE the block, not inline —
@@ -1523,8 +1554,18 @@ export class PdfExporter extends BaseExporter {
     const tabLabel = language && language !== 'code' ? this.sanitize(language.toUpperCase()) : '';
     const tabHeight = tabLabel ? lineHeight * 0.9 : 0;
 
-    // Check if we need a new page (tab + code block together)
-    if (y + tabHeight + totalCodeHeight + 6 > pageHeight - margins.bottom) {
+    // Page breaks: a block that fits stays whole. One that does not is split
+    // where the page ends -- at least CODE_MIN_SPLIT lines on each side -- and
+    // carries on, background and all, at the top of the next page. It used to
+    // jump whole to a new page (leaving the rest of this one blank) and, when
+    // longer than a page, ran its background off the bottom edge.
+    const step = lineHeight * 0.9;
+    const limit = pageHeight - margins.bottom;
+    const fitsHere = Math.floor((limit - y - tabHeight - 6) / step);
+    const fitsWhole = wrappedLines.length <= fitsHere;
+    const splitHere =
+      fitsHere >= CODE_MIN_SPLIT && wrappedLines.length - fitsHere >= CODE_MIN_SPLIT;
+    if (!fitsWhole && !splitHere) {
       doc.addPage();
       y = margins.top;
     }
@@ -1544,28 +1585,32 @@ export class PdfExporter extends BaseExporter {
       y += tabHeight;
     }
 
-    // Draw background rectangle
-    doc.setFillColor(...hexToRgbTuple(COLOR.surfaceMuted));
-    doc.setDrawColor(...hexToRgbTuple(COLOR.border));
-    doc.setLineWidth(0.2);
-    doc.roundedRect(margins.left, y - 2, contentWidth, totalCodeHeight + 6, 2, 2, 'FD');
-
-    // Render code lines. pdf renders code monochrome by choice, unlike docx and
-    // html: it draws each wrapped line as one flattened string (see
-    // `wrappedLines` above), not per-token, so it never consumes
-    // code-highlight.ts's `highlightCode`/`tokenLines` or CODE_TOKEN_COLOR.
-    y += 3;
-    doc.setFont(this.fonts.code, 'normal');
-    doc.setFontSize(this.sizes.code);
-    doc.setTextColor(...hexToRgbTuple(COLOR.textStrong)); // Dark text for code
-
-    for (const line of wrappedLines) {
-      if (y > pageHeight - margins.bottom) {
+    // pdf renders code monochrome by choice, unlike docx and html: each
+    // wrapped line is one flattened string, never code-highlight.ts tokens.
+    let next = 0;
+    while (next < wrappedLines.length) {
+      if (next > 0) {
         doc.addPage();
         y = margins.top;
       }
-      doc.text(line, margins.left + 4, y);
-      y += lineHeight * 0.9;
+      const room = Math.max(1, Math.floor((limit - y - 6) / step));
+      const chunk = wrappedLines.slice(next, next + room);
+      next += chunk.length;
+
+      doc.setFillColor(...hexToRgbTuple(COLOR.surfaceMuted));
+      doc.setDrawColor(...hexToRgbTuple(COLOR.border));
+      doc.setLineWidth(0.2);
+      doc.roundedRect(margins.left, y - 2, contentWidth, chunk.length * step + 6, 2, 2, 'FD');
+
+      y += 3;
+      doc.setFont(this.fonts.code, 'normal');
+      doc.setFontSize(this.sizes.code);
+      doc.setTextColor(...hexToRgbTuple(COLOR.textStrong));
+      for (const line of chunk) {
+        doc.text(line, margins.left + 4, y);
+        y += step;
+      }
+      if (next < wrappedLines.length) y += 3;
     }
 
     y += 3; // Bottom padding

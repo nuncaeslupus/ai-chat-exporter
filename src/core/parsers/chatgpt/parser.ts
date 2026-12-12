@@ -2,6 +2,7 @@
  * ChatGPT-specific conversation parser
  */
 
+import { stripTracking } from '../../utils/clean-url';
 import type {
   PlatformInfo,
   ParserConfig,
@@ -1354,7 +1355,8 @@ export class ChatGPTParser extends BaseParser {
     }[] = [];
 
     citationLinks.forEach((link) => {
-      const url = link.getAttribute('href');
+      const rawUrl = link.getAttribute('href');
+      const url = rawUrl ? stripTracking(rawUrl) : rawUrl;
       const title = link.textContent?.trim();
 
       if (url && title) {

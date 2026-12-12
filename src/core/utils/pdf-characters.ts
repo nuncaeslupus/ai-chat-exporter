@@ -212,7 +212,7 @@ const PDF_CHARACTER_REPLACEMENTS: Record<string, string> = {
  * (emoji sequences) are always replaced: coverage is checked per codepoint and a
  * sequence is about more than glyph presence.
  */
-function embeddedFontRenders(char: string): boolean {
+export function embeddedFontRenders(char: string): boolean {
   const codepoints = [...char].map((c) => c.codePointAt(0) ?? 0);
   if (codepoints.length !== 1) return false;
   const cp = codepoints[0] ?? 0;

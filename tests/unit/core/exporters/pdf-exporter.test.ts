@@ -94,6 +94,9 @@ const { instances, MockJsPDF } = vi.hoisted(() => {
     addFont(...args: unknown[]) {
       this.record('addFont', args);
     }
+    link(...args: unknown[]) {
+      this.record('link', args);
+    }
     getTextWidth(text: string) {
       // Enough for layout maths; real jsPDF measures the font.
       return text.length * 2;
@@ -263,7 +266,12 @@ describe('PdfExporter', () => {
     const instance = instances[0]!;
     const combined = textCallsOf(instance).join(' ');
     expect(combined).toContain('the source');
-    expect(combined).toContain('https://example.com/source');
+    // A real, clickable link now, not "text (url)" printed inline.
+    expect(combined).not.toContain('https://example.com/source');
+    const links = instance.calls.filter((c) => c.method === 'link');
+    expect(links.map((c) => (c.args[4] as { url: string }).url)).toContain(
+      'https://example.com/source'
+    );
   });
 
   it('omits the redundant URL suffix when the link text is the URL itself', async () => {
@@ -865,5 +873,31 @@ describe('I18N-1: Artifacts/Type/Web Search Results section labels (German local
     expect(rendered).not.toContain('Type: Code');
     expect(rendered).not.toContain('Web Search Results:');
     expect(rendered).not.toContain('2 results found');
+  });
+});
+
+describe('PdfExporter: long code blocks split at the page end', () => {
+  beforeEach(() => {
+    instances.length = 0;
+  });
+
+  it('draws a 150-line block as one background per page, never off the page', async () => {
+    const code = Array.from({ length: 150 }, (_, i) => `line_${i} = ${i}`).join('\n');
+    const { conversation, pairs } = buildConversation();
+    pairs[0]!.answer.htmlContent = `<p>Intro.</p><pre><code class="language-python">${code}</code></pre>`;
+    await new PdfExporter().export(conversation, pairs, {
+      format: 'pdf',
+      filename: 'test',
+      showMetaInfo: false,
+    });
+
+    const doc = instances[0]!;
+    const backgrounds = doc.calls.filter((c) => c.method === 'roundedRect' && c.args[6] === 'FD');
+    expect(backgrounds.length).toBeGreaterThan(1);
+    for (const bg of backgrounds) {
+      const [, y, , h] = bg.args as number[];
+      expect(y! + h!).toBeLessThanOrEqual(297);
+    }
+    expect(textCallsOf(doc)).toContain('line_149 = 149');
   });
 });
