@@ -197,8 +197,11 @@ describe('math survives export in all six formats', () => {
       format: 'html',
     });
     const text = await blobToText(result.blob!);
-    expect(text).toContain(`<span class="math math-inline">${INLINE_TEX}</span>`);
-    expect(text).toContain(`<span class="math math-display">${DISPLAY_TEX}</span>`);
+    // Readable math with real scripts; the source rides along in data-latex.
+    expect(text).toContain(
+      `<span class="math math-inline" data-latex="${INLINE_TEX}">E = mc<sup>2</sup></span>`
+    );
+    expect(text).toContain('∑<sub>i=1</sub><sup>3</sup> i = 6</span>');
     // PR #54 pins this for the whole document; re-asserted here because a
     // KaTeX stylesheet/font is the obvious way to "improve" this rendering.
     expect(text).not.toMatch(/<link[^>]+href="https?:/i);
@@ -220,7 +223,7 @@ describe('math survives export in all six formats', () => {
     expect(answer.htmlContent).toContain(DISPLAY_TEX);
   });
 
-  it('pdf: writes the delimited source — jsPDF cannot typeset math', async () => {
+  it('pdf: writes readable math, not the LaTeX source', async () => {
     instances.length = 0;
     const result = await new PdfExporter().export(conversation, pairs, {
       ...options,
@@ -232,11 +235,14 @@ describe('math survives export in all six formats', () => {
       .flatMap((doc) => doc.calls.filter((c) => c.method === 'text'))
       .map((c) => String(c.args[0]))
       .join('\n');
-    expect(combined).toContain(`Einstein wrote ${INLINE_TEX} on the board.`);
-    expect(combined).toContain(DISPLAY_TEX);
+    // Runs are drawn one style at a time: the formula is its own italic run.
+    expect(combined).toContain('Einstein wrote ');
+    expect(combined).toContain('E = mc²');
+    expect(combined).toContain('sum _(i=1)³ i = 6');
+    expect(combined).not.toContain('$');
   });
 
-  it('docx: writes the delimited source in the code font', async () => {
+  it('docx: writes readable math with real sub/superscripts', async () => {
     const result = await new DocxExporter().export(conversation, pairs, {
       ...options,
       format: 'docx',
@@ -244,7 +250,9 @@ describe('math survives export in all six formats', () => {
     expect(result.success).toBe(true);
 
     const xml = await extractDocxEntry(result.blob!, 'word/document.xml');
-    expect(xml).toContain(INLINE_TEX);
-    expect(xml).toContain(DISPLAY_TEX);
+    expect(xml).not.toContain(INLINE_TEX);
+    expect(xml).toContain('E = mc');
+    expect(xml).toMatch(/<w:vertAlign w:val="superscript"\/>.*?<w:t[^>]*>2<\/w:t>/s);
+    expect(xml).toMatch(/<w:vertAlign w:val="subscript"\/>.*?<w:t[^>]*>i=1<\/w:t>/s);
   });
 });

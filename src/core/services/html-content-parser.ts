@@ -3,6 +3,7 @@
  * Converts HTML content into structured JSON representation
  */
 
+import { stripTracking } from '../utils/clean-url';
 import type {
   StructuredContentBlock,
   ParagraphBlock,
@@ -145,7 +146,7 @@ export class HtmlContentParser {
           const img = el.querySelector('img');
           const image = img ? this.parseImage(img) : null;
           if (image) {
-            const href = (el as HTMLAnchorElement).href;
+            const href = stripTracking((el as HTMLAnchorElement).href);
             if (href) image.linkUrl = href;
             blocks.push(image);
             break;
@@ -616,7 +617,7 @@ export class HtmlContentParser {
           break;
         }
         case 'a': {
-          const href = (el as HTMLAnchorElement).href;
+          const href = stripTracking((el as HTMLAnchorElement).href);
           result.push({
             type: 'link',
             text: this.inlineText(el),

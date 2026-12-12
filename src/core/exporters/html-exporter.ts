@@ -3,6 +3,7 @@
  * Generates standalone HTML with ChatGPT-like styling from structured conversation content
  */
 
+import { mathToParts } from '../utils/math-text';
 import type {
   ExportFormat,
   ExportOptions,
@@ -457,15 +458,23 @@ export class HtmlExporter extends BaseExporter {
           case 'strikethrough':
             return `<del>${text}</del>`;
 
-          // lo-320b: the delimited LaTeX source, tagged so it is identifiable as
-          // math rather than prose that happens to contain "$". Deliberately NOT
-          // MathML or a KaTeX span: converting LaTeX to either needs a TeX parser,
-          // and KaTeX's stylesheet + fonts would have to be inlined to keep the
-          // export self-contained (no remote subresource, pinned since PR #54).
-          // The class is the hook for a reader who wants to run KaTeX auto-render
-          // over the saved file themselves.
-          case 'math':
-            return `<span class="math math-${item.display === 'block' ? 'display' : 'inline'}">${text}</span>`;
+          // Readable math: base text plus real <sub>/<sup>, in a math face.
+          // The LaTeX source stays in data-latex for anyone who wants to
+          // typeset it (KaTeX auto-render) or copy it.
+          case 'math': {
+            const body = mathToParts(item.text)
+              .map((p) => {
+                const t = escapeHtml(p.text);
+                return p.pos === 'sup'
+                  ? `<sup>${t}</sup>`
+                  : p.pos === 'sub'
+                    ? `<sub>${t}</sub>`
+                    : t;
+              })
+              .join('');
+            const kind = item.display === 'block' ? 'display' : 'inline';
+            return `<span class="math math-${kind}" data-latex="${escapeHtml(item.text)}">${body}</span>`;
+          }
 
           default:
             return text;
@@ -768,10 +777,11 @@ export class HtmlExporter extends BaseExporter {
             background: rgba(0, 0, 0, 0.08);
         }
 
-        /* Untypeset LaTeX source — see renderInline's 'math' case. Styled to
-           read as a formula rather than prose; display math gets its own line. */
+        /* Readable math — see renderInline's 'math' case; display math gets its own line. */
         .message-content .math {
-            font-family: ${FONT_FAMILY.code.css};
+            font-family: 'Cambria Math', 'STIX Two Math', 'Latin Modern Math', 'Times New Roman', serif;
+            font-style: italic;
+            font-size: 1.05em;
         }
 
         .message-content .math-display {
@@ -1239,53 +1249,40 @@ export class HtmlExporter extends BaseExporter {
                 box-shadow: none;
             }
 
-            .qa-pair {
-                page-break-inside: avoid;
-                break-inside: avoid;
-                page-break-before: auto;
+            /*
+             * Turns flow across pages. Keeping whole turns together pushed any
+             * turn longer than the space left to the next page and left the
+             * rest of the page blank. Only short pieces stay whole now.
+             */
+            .message-header,
+            .message-content .code-label {
+                break-after: avoid;
                 page-break-after: avoid;
-            }
-
-            .message {
-                page-break-inside: avoid;
-                break-inside: avoid;
-                page-break-before: avoid;
-                page-break-after: avoid;
-            }
-
-            .user-message {
-                page-break-inside: avoid;
-                break-inside: avoid;
-                page-break-before: avoid;
-                page-break-after: avoid;
-            }
-
-            .assistant-message {
-                page-break-inside: avoid;
-                break-inside: avoid;
-                page-break-before: avoid;
-                page-break-after: auto;
             }
 
             /*
-             * Keep short code blocks whole, and wrap long lines: paper cannot
-             * scroll, so the old overflow: hidden cut them off mid-line.
+             * Wrap long code lines: paper cannot scroll, so the old
+             * overflow: hidden cut them off mid-line. A long block splits at
+             * the page end (at least 4 lines each side) instead of jumping.
              */
             .message-content pre {
-                page-break-inside: avoid;
-                break-inside: avoid;
                 overflow: visible;
+                orphans: 4;
+                widows: 4;
                 white-space: pre-wrap;
                 overflow-wrap: anywhere;
             }
 
-            /* Prevent other block elements from breaking awkwardly */
-            .message-content blockquote,
-            .message-content table,
-            .message-content ul,
-            .message-content ol {
-                page-break-inside: avoid;
+            /* Table rows and list items stay whole; the table or list itself
+               may continue on the next page (the header row repeats). */
+            .message-content tr,
+            .message-content li {
                 break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            .message-content thead {
+                display: table-header-group;
             }
 
             /* A paragraph that does straddle a page leaves/carries whole lines,

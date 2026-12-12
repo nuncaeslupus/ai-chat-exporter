@@ -4,6 +4,7 @@
  * Now uses StructuredConversation for rich content rendering
  */
 
+import { mathToParts } from '../utils/math-text';
 import {
   AlignmentType,
   Footer,
@@ -67,6 +68,13 @@ import {
   ptToHalfPt,
 } from './style-tokens';
 import type { HeadingLevelMap } from './style-tokens';
+
+const NONE = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+const NO_CELL_BORDERS = { top: NONE, bottom: NONE, left: NONE, right: NONE };
+const HEADER_RULE = { style: BorderStyle.SINGLE, size: 8, color: hexToDocxColor(COLOR.textMuted) };
+const ROW_RULE = { style: BorderStyle.SINGLE, size: 4, color: hexToDocxColor(COLOR.border) };
+/** twips: ~1.5 mm sides, ~1 mm top/bottom, so text does not touch the rules */
+const CELL_MARGINS = { top: 60, bottom: 60, left: 85, right: 85 };
 
 /**
  * Codepoints illegal in XML 1.0 (word/document.xml is plain XML). The `docx`
@@ -723,7 +731,9 @@ export class DocxExporter extends BaseExporter {
           break;
 
         case 'table':
-          elements.push(this.renderTable(block));
+          // Word glues two consecutive tables into one; a small spacer keeps
+          // them (and the paragraph after) apart.
+          elements.push(this.renderTable(block), new Paragraph({ spacing: { after: 120 } }));
           break;
       }
     }
@@ -936,6 +946,8 @@ export class DocxExporter extends BaseExporter {
               }),
             ],
             shading: { fill: hexToDocxColor(COLOR.surfaceSubtle) }, // matches pdf/html table header background
+            margins: CELL_MARGINS,
+            borders: { ...NO_CELL_BORDERS, bottom: HEADER_RULE },
           })
       );
       // cantSplit: the row never breaks down the middle across a page boundary.
@@ -955,6 +967,8 @@ export class DocxExporter extends BaseExporter {
                   children: this.renderInline(cell),
                 }),
               ],
+              margins: CELL_MARGINS,
+              borders: { ...NO_CELL_BORDERS, bottom: ROW_RULE },
             })
         );
         rows.push(new TableRow({ children: bodyCells, cantSplit: true }));
@@ -964,6 +978,16 @@ export class DocxExporter extends BaseExporter {
     return new Table({
       rows,
       width: { size: 100, type: WidthType.PERCENTAGE },
+      // Light horizontal rules only, like the PDF and HTML tables: Word's
+      // default black grid made every table look like a spreadsheet.
+      borders: {
+        top: NONE,
+        bottom: NONE,
+        left: NONE,
+        right: NONE,
+        insideHorizontal: NONE,
+        insideVertical: NONE,
+      },
     });
   }
 
@@ -976,7 +1000,21 @@ export class DocxExporter extends BaseExporter {
     content: InlineContent[],
     overrides?: { italics?: boolean; color?: string; bold?: boolean }
   ): TextRun[] {
-    return content.map((item) => {
+    return content.flatMap((item) => {
+      // Readable math: italic Cambria Math with real sub/superscripts. OMML
+      // would need a TeX parser; this covers what chat answers use.
+      if (item.type === 'math') {
+        return mathToParts(item.text).map((part) =>
+          safeTextRun({
+            text: part.text,
+            italics: true,
+            font: 'Cambria Math',
+            ...(part.pos === 'sup' ? { superScript: true } : {}),
+            ...(part.pos === 'sub' ? { subScript: true } : {}),
+            ...overrides,
+          })
+        );
+      }
       const options: Mutable<IRunOptions> = {
         text: item.text,
       };
@@ -1006,16 +1044,6 @@ export class DocxExporter extends BaseExporter {
 
         case 'strikethrough':
           options.strike = true;
-          break;
-
-        // lo-320b: OMML is Word's native math and the `docx` library does export
-        // the builders for it (Math, MathRun, MathSum, MathFraction, …) — but
-        // they take a built OMML tree, not a TeX string, so using them means
-        // shipping a LaTeX parser. Deliberate fallback: the delimited source in
-        // the code font, matching how inline `code` is marked, so it reads as a
-        // formula and stays copy-pasteable into a real math tool.
-        case 'math':
-          options.font = FONT_FAMILY.code.docx;
           break;
       }
 
