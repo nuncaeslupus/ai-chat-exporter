@@ -977,6 +977,61 @@ body {
   flex-shrink: 0;
 }
 
+/* Rating ask: its own highlighted row, in the warning (amber) palette so it
+   reads as a friendly note rather than another control. */
+.rate-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid var(--color-warning-dot);
+  border-radius: var(--radius-lg);
+  background: var(--color-warning-surface);
+  color: var(--color-warning-text);
+  font-size: var(--text-xs);
+}
+
+.rate-card[hidden] {
+  display: none;
+}
+
+.rate-star {
+  color: var(--color-warning-stroke);
+}
+
+.rate-link {
+  color: var(--color-warning-text-strong);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.rate-link:hover,
+.rate-link:focus-visible {
+  text-decoration: underline;
+}
+
+.rate-dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-left: 2px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-warning-text-soft);
+  cursor: pointer;
+}
+
+.rate-dismiss:hover,
+.rate-dismiss:focus-visible {
+  color: var(--color-warning-text-strong);
+  background: var(--color-warning-dot);
+}
+
 section {
   margin-bottom: 0;
   padding-bottom: 0;

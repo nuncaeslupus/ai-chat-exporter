@@ -700,5 +700,21 @@
   "printPreparing": {
     "message": "Préparation du document pour l'impression…",
     "description": "Placeholder text shown in the print window while the document is generated"
+  },
+  "ratePrompt": {
+    "message": "Vous l'appréciez ?",
+    "description": "Rating ask shown after a few exports, in place of the privacy line"
+  },
+  "rateAction": {
+    "message": "Notez-la",
+    "description": "Link to the store review page in the rating ask"
+  },
+  "rateDismiss": {
+    "message": "Masquer",
+    "description": "Accessible label of the button that dismisses the rating ask for good"
+  },
+  "footerRate": {
+    "message": "Noter",
+    "description": "Footer link to the store review page"
   }
 }
