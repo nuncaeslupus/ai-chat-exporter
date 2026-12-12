@@ -162,6 +162,14 @@ export abstract class BaseParser implements IParser {
   }
 
   /**
+   * Hook: rewrite platform widgets in the cloned message before the generic
+   * UI cleanup strips them. No-op by default.
+   */
+  protected prepareClone(_clone: Element): void {
+    // overridden per platform
+  }
+
+  /**
    * Extract text content from an element, optionally preserving HTML
    */
   protected extractContent(
@@ -170,6 +178,9 @@ export abstract class BaseParser implements IParser {
   ): { content: string; htmlContent?: string } {
     // Clone the element to avoid modifying the DOM
     const clone = element.cloneNode(true) as Element;
+
+    // Platform-specific rewrites that need the UI still in place.
+    this.prepareClone(clone);
 
     // Remove UI elements that shouldn't be in the export
     this.cleanupElement(clone);

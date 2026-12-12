@@ -82,6 +82,60 @@ export class GeminiParser extends BaseParser {
    * behaviour) silently loses the question too, which is how an entire Deep
    * Research turn could disappear from an export with no signal.
    */
+  /**
+   * Gemini Canvas (2026-12): the answer holds an `immersive-entry-chip` whose
+   * Preview is a cross-origin iframe, so only its title survived the export.
+   * When the chip is in Code view its source is in a Monaco editor
+   * (`.view-line`s, positioned by `top`): export that as a code block.
+   * Otherwise say how to include it.
+   */
+  protected override prepareClone(clone: Element): void {
+    clone.querySelectorAll('immersive-entry-chip').forEach((chip) => {
+      const doc = chip.ownerDocument;
+      const title =
+        chip
+          .querySelector('inline-preview > div, inline-preview div')
+          ?.firstChild?.textContent?.trim() || 'Canvas';
+      const lines = Array.from(chip.querySelectorAll('xap-code-editor .view-line'))
+        .map((line) => ({
+          top: parseFloat(/top:\s*([\d.]+)px/.exec(line.getAttribute('style') ?? '')?.[1] ?? '0'),
+          text: (line.textContent ?? '').replace(/\u00a0/g, ' '),
+        }))
+        .sort((a, b) => a.top - b.top)
+        .map((l) => l.text);
+      const box = doc.createElement('div');
+      const heading = doc.createElement('p');
+      const strong = doc.createElement('strong');
+      strong.textContent = `Canvas: ${title}`;
+      heading.append(strong);
+      box.append(heading);
+      if (lines.length > 0) {
+        const pre = doc.createElement('pre');
+        const code = doc.createElement('code');
+        code.className = 'language-html';
+        code.textContent = lines.join('\n');
+        pre.append(code);
+        box.append(pre);
+      } else {
+        heading.append(
+          doc.createTextNode(
+            ' (shown as a live preview on Gemini; switch the canvas to Code before exporting to include its content)'
+          )
+        );
+      }
+      // Gemini can drop the chip straight into an <ol>/<ul> (not in an <li>),
+      // where a list reader never looks: put it after the list instead.
+      const host = chip.closest('.attachment-container') ?? chip;
+      const list = host.parentElement?.closest('ol, ul');
+      if (list && !host.closest('li')) {
+        list.after(box);
+        host.remove();
+      } else {
+        chip.replaceWith(box);
+      }
+    });
+  }
+
   protected extractQAPairs(config: ParserConfig): QAPair[] {
     const pairs: QAPair[] = [];
     const containers: Element[] = [];
