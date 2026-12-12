@@ -1,4 +1,4 @@
-Firefox Add-ons Listing - v1.4.0
+Firefox Add-ons Listing - v1.4.1
 
 ========================================
 ADD-ON NAME
@@ -18,8 +18,11 @@ DESCRIPTION
 
 Export your AI conversations with professional formatting. AI Chat Exporter makes it easy to save and share your conversations with ChatGPT, Claude and Gemini in multiple formats.
 
-✨ What's New in v1.4.0
+✨ What's New in v1.4.1
 
+• Bold, italic, inline code and clickable links keep their styling in exported documents, and long code blocks split cleanly across pages
+• Maths reads as text with proper sub- and superscripts instead of raw source
+• Tracking tags are removed from links, and tables look cleaner
 • Exports keep the spacing around bold, italic and linked text, show each link's address, and label code blocks with their language
 • Printing uses your file name setting and shows real dates
 • Print documents are sanitised before they open, and the extension no longer writes to the chat page's console
@@ -143,7 +146,9 @@ No subscriptions, no hidden costs, no feature limitations, no ads. All features 
 
 📝 Version History
 
-v1.4.0 (Current)
+v1.4.1 (Current)
+• Bold, italic, inline code and links keep their styling; long code blocks split cleanly across pages
+• Maths reads as text with sub- and superscripts; tracking tags removed from links
 • Exports keep the spacing around formatted text, show link addresses and label code blocks with their language
 • Printing uses your file name setting and shows real dates
 • Print documents are sanitised; no more console output on the chat page
