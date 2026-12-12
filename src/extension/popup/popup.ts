@@ -1527,7 +1527,7 @@ class PopupController {
 
   /**
    * Point every Rate link at this browser's store and, once enough exports
-   * have gone through, swap the privacy line for the one-line rating ask.
+   * have gone through, show the highlighted rating row under the action bar.
    * Rating or dismissing ends the ask for good.
    */
   private async setupRatePrompt(): Promise<void> {
@@ -1538,16 +1538,13 @@ class PopupController {
     });
 
     const rateLine = document.getElementById('rate-line');
-    const privacyLine = rateLine?.previousElementSibling as HTMLElement | null;
-    if (!rateLine || !privacyLine) return;
+    if (!rateLine) return;
     if (!shouldShowRatePrompt(await getRatePromptState())) return;
 
     const hide = (): void => {
       rateLine.hidden = true;
-      privacyLine.hidden = false;
     };
     rateLine.hidden = false;
-    privacyLine.hidden = true;
     document.getElementById('rate-link')?.addEventListener('click', hide);
     document.getElementById('rate-dismiss')?.addEventListener('click', () => {
       hide();

@@ -77,10 +77,10 @@ describe('popup markup', () => {
   const html = readFileSync(resolve(__dirname, '../../../src/extension/popup/popup.html'), 'utf-8');
   document.body.innerHTML = html.replace(/[\s\S]*<body>/, '').replace(/<\/body>[\s\S]*/, '');
 
-  it('keeps the rating ask hidden by default, right after the privacy line it replaces', () => {
+  it('keeps the rating ask hidden by default, on its own row above the privacy line', () => {
     const rateLine = document.getElementById('rate-line');
     expect(rateLine?.hidden).toBe(true);
-    expect(rateLine?.previousElementSibling?.classList.contains('privacy-line')).toBe(true);
+    expect(rateLine?.nextElementSibling?.classList.contains('privacy-line')).toBe(true);
   });
 
   it('has a Rate link in the main view and a permanent one in the gear view', () => {

@@ -235,19 +235,12 @@
                 </svg>
               </button>
             </div>
-            <p class="privacy-line">
-              <svg class="privacy-icon" width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                <path d="M4 6.5V4.6a3 3 0 0 1 6 0v1.9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-                <rect x="2.6" y="6.4" width="8.8" height="6.2" rx="2" stroke="currentColor" stroke-width="1.4"/>
-              </svg>
-              <span data-i18n="privacyNotice">Generated in your browser. Nothing is sent to any server.</span>
-            </p>
             <!--
-              Rating ask. Takes the privacy line's place (same height, no
-              jump) after a few successful exports; gone for good once the
-              user rates or dismisses it. popup.ts sets the store link.
+              Rating ask. A highlighted row under the action bar, shown after a
+              few successful exports; gone for good once the user rates or
+              dismisses it. popup.ts sets the store link.
             -->
-            <p class="privacy-line rate-line" id="rate-line" hidden>
+            <p class="rate-card" id="rate-line" hidden>
               <span class="rate-star" aria-hidden="true">★</span>
               <span data-i18n="ratePrompt">Enjoying it?</span>
               <a class="rate-link" id="rate-link" data-rate-link target="_blank" rel="noopener" data-i18n="rateAction">Rate it</a>
@@ -256,6 +249,13 @@
                   <path d="M2 2l6 6M8 2L2 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
                 </svg>
               </button>
+            </p>
+            <p class="privacy-line">
+              <svg class="privacy-icon" width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <path d="M4 6.5V4.6a3 3 0 0 1 6 0v1.9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                <rect x="2.6" y="6.4" width="8.8" height="6.2" rx="2" stroke="currentColor" stroke-width="1.4"/>
+              </svg>
+              <span data-i18n="privacyNotice">Generated in your browser. Nothing is sent to any server.</span>
             </p>
           </div>
 

@@ -6,7 +6,7 @@ All notable changes to AI Chats Exporter and Printer are recorded here.
 
 ### Added
 
-- **"Rate it" ask.** After three successful exports the popup's privacy line becomes a one-line "Enjoying it? Rate it" with a link to the review page of the store you installed from (Chrome Web Store or Firefox Add-ons). Rating or dismissing it hides it for good; the gear view keeps a permanent Rate link.
+- **"Rate it" ask.** After three successful exports the popup shows a highlighted "Enjoying it? Rate it" row under the Export button with a link to the review page of the store you installed from (Chrome Web Store or Firefox Add-ons). Rating or dismissing it hides it for good; the gear view keeps a permanent Rate link.
 
 ### Changed
 
