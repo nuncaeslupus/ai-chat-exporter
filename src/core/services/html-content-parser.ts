@@ -641,8 +641,11 @@ export class HtmlContentParser {
           // Same for a wrapped link (`<span><a href>…</a></span>`, ChatGPT's
           // inline links): flattening it dropped the URL.
           if (el.querySelector('[data-math-display], a[href]')) {
-            if (boundaryLevelForTag(tagName) > 0 && result.length > 0) this.pushText(result, ' ');
+            const isBlock = boundaryLevelForTag(tagName) > 0;
+            if (isBlock && result.length > 0) this.pushText(result, ' ');
             result.push(...this.parseInlineContent(el, [], true));
+            // Text after a recursed block must not fuse onto its last word.
+            if (isBlock) this.pushText(result, ' ');
             break;
           }
           // Any other element is flattened as prose — this is the citation-pill

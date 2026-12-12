@@ -740,4 +740,12 @@ describe('CodeRabbit #339: boundaries around recursed inline subtrees', () => {
       )
     ).toMatch(/alpha\s+bravo/);
   });
+
+  it('keeps a block boundary after a recursed block holding a link', () => {
+    expect(
+      text(
+        '<p><span><section><div><a href="https://example.com/">alpha</a></div>bravo</section></span></p>'
+      )
+    ).toMatch(/alpha\s+bravo/);
+  });
 });
