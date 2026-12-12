@@ -525,7 +525,7 @@ export class ChatGPTParser extends BaseParser {
     const researchInfo = this.extractDeepResearchInfo(turn);
 
     // Extract code artifacts
-    const artifacts = this.extractArtifacts(turn);
+    const artifacts = this.withoutInlineCode(this.extractArtifacts(turn), combinedHtml);
 
     // Extract web search citations
     const webSearches = this.extractWebSearches(turn);
@@ -621,7 +621,7 @@ export class ChatGPTParser extends BaseParser {
     const researchInfo = this.extractDeepResearchInfo(element);
 
     // Extract code artifacts
-    const artifacts = this.extractArtifacts(element);
+    const artifacts = this.withoutInlineCode(this.extractArtifacts(element), htmlContent);
 
     // Extract web search citations
     const webSearches = this.extractWebSearches(element);
@@ -1184,6 +1184,24 @@ export class ChatGPTParser extends BaseParser {
     }
 
     return null;
+  }
+
+  /**
+   * Drop artifacts whose code already sits in the message's own HTML as a
+   * `<pre>`. ChatGPT's fenced code blocks match the artifact container too,
+   * so without this every code block was exported twice: inline, then again
+   * under "Artifacts".
+   */
+  private withoutInlineCode(artifacts: Artifact[], html: string | undefined): Artifact[] {
+    if (!html || artifacts.length === 0 || !html.includes('<pre')) return artifacts;
+    const holder = this.document.createElement('div');
+    holder.innerHTML = html;
+    const norm = (t: string) => t.replace(/\s+/g, '');
+    const inline = Array.from(holder.querySelectorAll('pre'), (pre) => norm(pre.textContent ?? ''));
+    return artifacts.filter((a) => {
+      const code = norm(a.content ?? '');
+      return !code || !inline.some((block) => block.includes(code));
+    });
   }
 
   /**
