@@ -10,6 +10,7 @@ All notable changes to AI Chats Exporter and Printer are recorded here.
 
 ### Changed
 
+- **Security lint and fuzz test.** `eslint-plugin-security` now fails the lint, and a `fast-check` fuzz test covers the HTML content parser.
 - **Renamed to "AI Chats Exporter and Printer"** in the browser, the popup, and the footer and metadata of exported files, to match the store listings.
 - **Quieter service-worker console.** It no longer logs every incoming message or the Claude API URLs (which carry organization and conversation ids).
 

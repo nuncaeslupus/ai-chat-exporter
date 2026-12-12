@@ -9,6 +9,7 @@
 [![CI](https://github.com/nuncaeslupus/ai-chat-exporter/actions/workflows/ci.yml/badge.svg)](https://github.com/nuncaeslupus/ai-chat-exporter/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/nuncaeslupus/ai-chat-exporter/badge)](https://securityscorecards.dev/viewer/?uri=github.com/nuncaeslupus/ai-chat-exporter)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/nuncaeslupus/ai-chat-exporter)
+[![Context7](https://img.shields.io/badge/Context7-docs-0a7cff)](https://context7.com/nuncaeslupus/ai-chat-exporter)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
 
 <p align="center">

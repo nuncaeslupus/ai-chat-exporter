@@ -1032,6 +1032,7 @@ export class ChatGPTParser extends BaseParser {
    * "counts missing" shape the bug report describes.
    */
   private static readonly RESEARCH_STATS_LEAF_RE =
+    // eslint-disable-next-line security/detect-unsafe-regex -- the `+` group's alternatives start with disjoint characters, so there is no ambiguous backtracking
     /^research completed in\b.*$|^(?:[\d\s·.,]|citations?|searches?|sources?|fuentes?|búsquedas?)+$/i;
 
   /**

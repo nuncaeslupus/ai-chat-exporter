@@ -1,6 +1,7 @@
 import eslint from "@eslint/js";
 import tseslint from "typescript-eslint";
 import eslintConfigPrettier from "eslint-config-prettier";
+import security from "eslint-plugin-security";
 
 export default tseslint.config(
   eslint.configs.recommended,
@@ -10,6 +11,32 @@ export default tseslint.config(
   ...tseslint.configs.recommendedTypeChecked,
   ...tseslint.configs.stylisticTypeChecked,
   eslintConfigPrettier,
+  security.configs.recommended,
+  {
+    rules: {
+      // Off: flags every `obj[key]` and `arr[i]`, which is nearly all the
+      // indexing in a DOM-to-export converter (47 hits in src, all typed keys,
+      // array indices or fixed lookup tables). tsconfig's
+      // `noUncheckedIndexedAccess` already forces handling of the missing case;
+      // the rest of eslint-plugin-security stays on.
+      "security/detect-object-injection": "off",
+      // The recommended preset ships these as warnings; a warning nobody reads
+      // is not a gate, so they fail the lint.
+      "security/detect-unsafe-regex": "error",
+      "security/detect-non-literal-regexp": "error",
+      "security/detect-non-literal-fs-filename": "error",
+      "security/detect-eval-with-expression": "error",
+      "security/detect-child-process": "error",
+      "security/detect-buffer-noassert": "error",
+      "security/detect-new-buffer": "error",
+      "security/detect-pseudoRandomBytes": "error",
+      "security/detect-possible-timing-attacks": "error",
+      "security/detect-disable-mustache-escape": "error",
+      "security/detect-no-csrf-before-method-override": "error",
+      "security/detect-non-literal-require": "error",
+      "security/detect-bidi-characters": "error",
+    },
+  },
   {
     languageOptions: {
       parserOptions: {
@@ -45,6 +72,11 @@ export default tseslint.config(
   {
     files: ["tests/**/*.ts"],
     rules: {
+      // Tests read fixtures by computed path and build regexes from fixed
+      // strings; the security rules target shipped code, not the test harness.
+      "security/detect-non-literal-fs-filename": "off",
+      "security/detect-non-literal-regexp": "off",
+      "security/detect-unsafe-regex": "off",
       // Off in tests, not warn. The rule exists because in production `!`
       // defers a crash to a confusing place. A test is the opposite: `!` IS
       // the assertion -- if the value is null the test fails immediately, at
