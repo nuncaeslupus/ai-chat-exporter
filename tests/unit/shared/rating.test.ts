@@ -1,0 +1,91 @@
+/**
+ * Rating ask: the right store per browser, never before a few exports, and
+ * never again once rated or dismissed.
+ */
+import { describe, it, expect, beforeEach } from 'vitest';
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
+import {
+  CHROME_REVIEW_URL,
+  FIREFOX_REVIEW_URL,
+  RATE_PROMPT_KEY,
+  RATE_PROMPT_THRESHOLD,
+  finishRatePrompt,
+  getRatePromptState,
+  recordSuccessfulExport,
+  reviewUrl,
+  shouldShowRatePrompt,
+} from '../../../src/shared/rating';
+
+let store: Record<string, unknown>;
+
+beforeEach(() => {
+  store = {};
+  Object.assign(chrome.storage.local, {
+    get: (key: string) => Promise.resolve(key in store ? { [key]: store[key] } : {}),
+    set: (items: Record<string, unknown>) => {
+      Object.assign(store, items);
+      return Promise.resolve();
+    },
+  });
+});
+
+describe('reviewUrl', () => {
+  it('sends Firefox users to addons.mozilla.org', () => {
+    expect(reviewUrl('moz-extension://abc/')).toBe(FIREFOX_REVIEW_URL);
+  });
+
+  it('sends Chrome, Edge and other Chromium users to the Chrome Web Store', () => {
+    expect(reviewUrl('chrome-extension://abc/')).toBe(CHROME_REVIEW_URL);
+  });
+
+  it('points at the review pages of the published listings', () => {
+    expect(CHROME_REVIEW_URL).toMatch(
+      /^https:\/\/chromewebstore\.google\.com\/detail\/.+\/reviews$/
+    );
+    expect(FIREFOX_REVIEW_URL).toMatch(/^https:\/\/addons\.mozilla\.org\/.+\/reviews\/$/);
+  });
+});
+
+describe('rate prompt state', () => {
+  it('stays hidden on a fresh install', async () => {
+    expect(shouldShowRatePrompt(await getRatePromptState())).toBe(false);
+  });
+
+  it(`shows after ${String(RATE_PROMPT_THRESHOLD)} successful exports`, async () => {
+    for (let i = 1; i < RATE_PROMPT_THRESHOLD; i++) await recordSuccessfulExport();
+    expect(shouldShowRatePrompt(await getRatePromptState())).toBe(false);
+    await recordSuccessfulExport();
+    expect(shouldShowRatePrompt(await getRatePromptState())).toBe(true);
+  });
+
+  it('never shows again once rated or dismissed', async () => {
+    for (let i = 0; i < RATE_PROMPT_THRESHOLD; i++) await recordSuccessfulExport();
+    await finishRatePrompt();
+    await recordSuccessfulExport();
+    expect(shouldShowRatePrompt(await getRatePromptState())).toBe(false);
+    expect(store[RATE_PROMPT_KEY]).toMatchObject({ done: true });
+  });
+
+  it('treats unreadable storage as "do not ask"', async () => {
+    Object.assign(chrome.storage.local, { get: () => Promise.reject(new Error('boom')) });
+    expect(shouldShowRatePrompt(await getRatePromptState())).toBe(false);
+  });
+});
+
+describe('popup markup', () => {
+  const html = readFileSync(resolve(__dirname, '../../../src/extension/popup/popup.html'), 'utf-8');
+  document.body.innerHTML = html.replace(/[\s\S]*<body>/, '').replace(/<\/body>[\s\S]*/, '');
+
+  it('keeps the rating ask hidden by default, right after the privacy line it replaces', () => {
+    const rateLine = document.getElementById('rate-line');
+    expect(rateLine?.hidden).toBe(true);
+    expect(rateLine?.previousElementSibling?.classList.contains('privacy-line')).toBe(true);
+  });
+
+  it('has a Rate link in the main view and a permanent one in the gear view', () => {
+    const links = document.querySelectorAll('a[data-rate-link]');
+    expect(links).toHaveLength(2);
+    expect(document.querySelector('#view-settings a[data-rate-link]')).not.toBeNull();
+  });
+});

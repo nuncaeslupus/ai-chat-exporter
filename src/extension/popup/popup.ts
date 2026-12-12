@@ -44,6 +44,13 @@ import { formatDriftReport } from '../../core/drift/format-report';
 import { isDriftSuppressed, suppressDrift } from '../../core/drift/suppression';
 import { buildDriftIssueUrl } from '../../core/drift/issue-url';
 import type { DriftReport } from '../../core/drift/types';
+import {
+  finishRatePrompt,
+  getRatePromptState,
+  recordSuccessfulExport,
+  reviewUrl,
+  shouldShowRatePrompt,
+} from '../../shared/rating';
 
 /**
  * The popup's views. Only one is visible at a time and they all render
@@ -387,6 +394,12 @@ class PopupController {
 
     // Set up event listeners
     this.setupEventListeners();
+
+    // Quiet "rate it" ask (after a few exports) and the gear view's Rate link.
+    // Not awaited: it must never hold up or break the popup.
+    this.setupRatePrompt().catch((error: unknown) => {
+      console.error('Rate prompt setup failed:', error);
+    });
 
     // Check if we're on a supported page
     await this.checkCurrentPage();
@@ -1505,10 +1518,41 @@ class PopupController {
         this.showWarning(response.warning);
         return;
       }
+      await recordSuccessfulExport();
       window.close(); // Close popup after triggering export
     } catch (error) {
       this.reportActionFailure('Export failed:', 'statusExportFailed', error);
     }
+  }
+
+  /**
+   * Point every Rate link at this browser's store and, once enough exports
+   * have gone through, swap the privacy line for the one-line rating ask.
+   * Rating or dismissing ends the ask for good.
+   */
+  private async setupRatePrompt(): Promise<void> {
+    const url = reviewUrl();
+    document.querySelectorAll<HTMLAnchorElement>('[data-rate-link]').forEach((link) => {
+      link.href = url;
+      link.addEventListener('click', () => void finishRatePrompt());
+    });
+
+    const rateLine = document.getElementById('rate-line');
+    const privacyLine = rateLine?.previousElementSibling as HTMLElement | null;
+    if (!rateLine || !privacyLine) return;
+    if (!shouldShowRatePrompt(await getRatePromptState())) return;
+
+    const hide = (): void => {
+      rateLine.hidden = true;
+      privacyLine.hidden = false;
+    };
+    rateLine.hidden = false;
+    privacyLine.hidden = true;
+    document.getElementById('rate-link')?.addEventListener('click', hide);
+    document.getElementById('rate-dismiss')?.addEventListener('click', () => {
+      hide();
+      void finishRatePrompt();
+    });
   }
 
   private async handlePrint(): Promise<void> {
@@ -1535,6 +1579,7 @@ class PopupController {
         this.showWarning(response.warning);
         return;
       }
+      await recordSuccessfulExport();
       window.close(); // Close popup after triggering print
     } catch (error) {
       this.reportActionFailure('Print failed:', 'statusPrintFailed', error);

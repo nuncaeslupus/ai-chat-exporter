@@ -700,5 +700,21 @@
   "printPreparing": {
     "message": "Preparazione del documento per la stampa…",
     "description": "Placeholder text shown in the print window while the document is generated"
+  },
+  "ratePrompt": {
+    "message": "Ti piace?",
+    "description": "Rating ask shown after a few exports, in place of the privacy line"
+  },
+  "rateAction": {
+    "message": "Valutala",
+    "description": "Link to the store review page in the rating ask"
+  },
+  "rateDismiss": {
+    "message": "Chiudi",
+    "description": "Accessible label of the button that dismisses the rating ask for good"
+  },
+  "footerRate": {
+    "message": "Valuta",
+    "description": "Footer link to the store review page"
   }
 }
