@@ -168,6 +168,7 @@ export class FilenameService {
     sanitized = sanitized.replace(/^-+|[-.]+$/g, '');
 
     // Windows device names are unusable as a file stem, with any extension
+    // eslint-disable-next-line security/detect-unsafe-regex -- no quantified group repeats; the single optional `(\..*)?` is anchored, so matching is linear
     if (/^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i.test(sanitized)) {
       sanitized = `_${sanitized}`;
     }

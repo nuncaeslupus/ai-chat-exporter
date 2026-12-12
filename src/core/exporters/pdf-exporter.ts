@@ -1328,6 +1328,7 @@ export class PdfExporter extends BaseExporter {
         const text = this.renderInline(cell).trim();
         if (!text) continue;
         sawData[i] = true;
+        // eslint-disable-next-line security/detect-unsafe-regex -- `[\d,]+` and `(\.\d+)?` are separated by a literal dot, so no ambiguous backtracking
         if (!/^-?[\d,]+(\.\d+)?%?$/.test(text)) isNumeric[i] = false;
       }
     }

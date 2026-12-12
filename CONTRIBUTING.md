@@ -24,3 +24,10 @@ If you have a fix, describe it in an issue. A snippet or a diff pasted into the
 issue is fine, and if it is used you will be credited in the commit.
 
 This may change as the project grows; this file will say so when it does.
+
+## Secure development
+
+- `pnpm lint` runs `eslint-plugin-security` (recommended preset, every rule at error level except `detect-object-injection`, which is off because it flags all typed indexing); a suppression needs a comment saying why that line is safe.
+- `tests/unit/core/services/html-content-parser.fuzz.test.ts` throws arbitrary and garbled HTML at `HtmlContentParser.parse` with `fast-check`; it must never throw.
+- Dependabot, the OpenSSF Scorecard workflow and `pnpm validate` run in CI.
+- Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md), never in a public issue.
