@@ -1,0 +1,56 @@
+<!doctype html>
+<!--
+  ChatGPT image-only reply, as shipped around 2026-12.
+
+  SYNTHETIC, not a capture: hand-written from the structure observed on a live
+  chatgpt.com image conversation, with invented content and a 1x1 PNG.
+  An image-only reply has NO assistant unit: the
+  [data-testid="generated-image-gallery"] sits in the same [data-turn-key] as
+  the user unit, and each image is the face of a
+  button[data-testid="generated-image-preview"]. Live src values are blob: URLs.
+  Turn 1 is a normal text exchange so the image turn sits between real pairs.
+-->
+<html lang="en">
+  <head>
+    <title>Pixel lighthouse - ChatGPT</title>
+  </head>
+  <body>
+    <main>
+      <div data-turn-key="img-turn-0">
+        <div data-content-search-unit-key="img-turn-0:0:user">
+          <div data-user-message-bubble="">
+            <div class="whitespace-pre-wrap">Draw a pixel-art lighthouse at dusk.</div>
+          </div>
+        </div>
+        <div>
+          <span>Image created</span>
+          <div data-testid="generated-image-gallery">
+            <button data-testid="generated-image-preview" aria-label="Open image">
+              <img
+                src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+                alt="Pixel-art lighthouse at dusk"
+                width="1024"
+                height="1024"
+              />
+            </button>
+            <button>Edit</button>
+          </div>
+        </div>
+      </div>
+      <div data-turn-key="img-turn-1">
+        <div data-content-search-unit-key="img-turn-1:0:user">
+          <div data-user-message-bubble="">
+            <div class="whitespace-pre-wrap">Name the lighthouse.</div>
+          </div>
+        </div>
+        <div data-content-search-unit-key="img-turn-1:1:assistant">
+          <div data-chatgpt-selection-message-id="a1">
+            <div data-markdown-text-style="">
+              <p>Call it <strong>Dusk Beacon</strong>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

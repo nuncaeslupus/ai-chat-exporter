@@ -122,6 +122,8 @@ export const CHATGPT_SELECTORS = {
     deepResearchButton: 'button[class*="text-token-text-tertiary"]',
     // Widget rendered in a cross-origin sandboxed frame instead of in the page
     // (Deep Research is `internal://deep-research`). The title names the widget.
+    /** 2026-12: image-only replies, outside any assistant unit */
+    generatedImageGallery: '[data-testid="generated-image-gallery"]',
     embeddedWidgetFrame: 'iframe[title^="internal://"]',
   },
 } satisfies SelectorSet;

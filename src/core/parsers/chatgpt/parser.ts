@@ -184,6 +184,22 @@ export class ChatGPTParser extends BaseParser {
         }
         pendingQuestion = this.extractUserMessageFromTurn(turn, config);
         hasPendingQuestion = true;
+        // An image-only reply (2026-12) has no assistant unit at all: the
+        // gallery sits in the user unit's own turn, so it would read as an
+        // unanswered question and the images would be lost.
+        const imageAnswer = this.imageOnlyAnswer(turn);
+        if (imageAnswer) {
+          pairs.push(
+            this.createQAPair(
+              pairs.length,
+              pendingQuestion ?? this.createMessage('user', ''),
+              imageAnswer
+            )
+          );
+          this.turnLengths.push(-1);
+          pendingQuestion = null;
+          hasPendingQuestion = false;
+        }
         return;
       }
 
@@ -1184,6 +1200,34 @@ export class ChatGPTParser extends BaseParser {
     }
 
     return null;
+  }
+
+  /**
+   * The generated images of a turn that has no assistant unit, as an answer.
+   */
+  private imageOnlyAnswer(userUnit: Element): Message | null {
+    const turn = userUnit.closest('[data-turn-key]');
+    if (!turn || turn.querySelector(this.selectors.custom.assistantTurn)) return null;
+    const images = Array.from(
+      turn.querySelectorAll(`${this.selectors.custom.generatedImageGallery} img`)
+    ).flatMap((img) => {
+      const src = img.getAttribute('src');
+      if (!src) return [];
+      const image: { src: string; alt: string; width?: number; height?: number } = {
+        src,
+        alt: img.getAttribute('alt') || 'Generated image',
+      };
+      const el = img as HTMLImageElement;
+      const width = Number(img.getAttribute('width')) || el.naturalWidth;
+      const height = Number(img.getAttribute('height')) || el.naturalHeight;
+      if (width) image.width = width;
+      if (height) image.height = height;
+      return [image];
+    });
+    if (images.length === 0) return null;
+    const message = this.createMessage('assistant', '[Generated image]');
+    message.metadata = { ...message.metadata, images };
+    return message;
   }
 
   /**
