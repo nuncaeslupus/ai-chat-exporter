@@ -225,8 +225,8 @@ None open.
 
 Decided:
 
-- **Firefox add-on id:** `ai-chats-exporter-and-printer@nuncaeslupus.github.io`
-  (fixed forever after the first AMO upload; see `manifests/README.md`). The
+- **Firefox add-on id:** `ai-chat-exporter@example.com`, the guid of the live
+  AMO listing; it can never change (see `manifests/README.md`). The
   slug `ai-chat-exporter` is taken: use `ai-chats-exporter-and-printer`.
 - **Name:** "AI Chats Exporter and Printer" everywhere (manifest `extensionName`,
   both store listings, exported-file footers).

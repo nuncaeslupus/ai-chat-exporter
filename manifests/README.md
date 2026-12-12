@@ -9,13 +9,16 @@ shadows the base value.
 
 ## Extension ID
 
-**Decided (owner, 2026-11-26):** the gecko id is
-`ai-chats-exporter-and-printer@nuncaeslupus.github.io`. It replaces the
-`ai-chat-exporter@example.com` placeholder, which was never submitted to AMO, so
-no installed base is orphaned. It is an email-shaped id, not a mailbox; it is on
-`nuncaeslupus.github.io`, a domain the project controls. **Never change it after
-the first AMO upload** — a new gecko id creates a new add-on and cuts existing
-users off from updates.
+**The gecko id is `ai-chat-exporter@example.com`, and it can never change.**
+It is the guid of this project's live AMO listing (slug
+`ai-chat-exporter-and-printer`, add-on id 2968065, v1.3.1 and earlier, ~130
+users), read back from the AMO API on 2026-12-12. A different id creates a new
+add-on and cuts every existing user off from updates; AMO refuses to add the
+version to the existing listing (404 on `addons/addon/<guid>/versions/`).
+
+#320 replaced it with `ai-chats-exporter-and-printer@nuncaeslupus.github.io` on
+the belief that the placeholder "was never submitted to AMO". It had been, so
+that change was reverted before v1.4.0 shipped.
 
 Background, kept for the record:
 
