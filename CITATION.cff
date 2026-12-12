@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "AI Chats Exporter and Printer"
+abstract: "Browser extension (Chrome, Edge, Firefox) to export or print ChatGPT, Claude and Gemini conversations as Markdown, PDF, HTML, Word, plain text or JSON."
+authors:
+  - alias: nuncaeslupus
+repository-code: "https://github.com/nuncaeslupus/ai-chat-exporter"
+url: "https://nuncaeslupus.github.io/ai-chat-exporter/"
+license: MIT
+version: 1.3.1

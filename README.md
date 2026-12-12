@@ -7,6 +7,8 @@
 [![Chrome Web Store](https://img.shields.io/chrome-web-store/v/jnllafelflonllnhccgofcakopbpjahf?label=chrome%20web%20store)](https://chromewebstore.google.com/detail/ai-chat-exporter/jnllafelflonllnhccgofcakopbpjahf)
 [![Firefox Add-ons](https://img.shields.io/amo/v/ai-chat-exporter-and-printer?label=firefox%20add-ons)](https://addons.mozilla.org/en-US/firefox/addon/ai-chat-exporter-and-printer/)
 [![CI](https://github.com/nuncaeslupus/ai-chat-exporter/actions/workflows/ci.yml/badge.svg)](https://github.com/nuncaeslupus/ai-chat-exporter/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/nuncaeslupus/ai-chat-exporter/badge)](https://securityscorecards.dev/viewer/?uri=github.com/nuncaeslupus/ai-chat-exporter)
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/nuncaeslupus/ai-chat-exporter)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
 
 <p align="center">
@@ -120,6 +122,15 @@ the conversation as text. The JSON layout is documented in
 - **Print**: every format except DOCX can be sent to the browser print dialog.
 - **Options**: metadata/timestamp toggle, text size, drag-and-drop filename builder, dark mode in the popup and in exported HTML.
 - **Languages**: English, Spanish, French, German, Italian, Portuguese, Catalan; a setting pins the language of both the popup and the exported file.
+
+## Why this, not X
+
+| Alternative | Where this extension differs | Where the alternative is the better pick |
+|---|---|---|
+| Copy-paste | Keeps code blocks, tables, math (as LaTeX), citations and artifacts, and lets you pick question/answer pairs | A single short reply you will paste into a chat or note |
+| The browser's own Print / Save as PDF | Paginated PDF with syntax highlighting and page numbers, plus five other formats from the same parse | You only want a one-off PDF and the page layout is fine as it is |
+| The platforms' own account data exports (for example ChatGPT's or Claude's) | Exports the one open conversation on the spot, in a readable file, with no waiting for an archive | You want every conversation in your account at once: this tool does one at a time, no batch export |
+| Other export extensions | Runs fully locally with no backend, covers ChatGPT, Claude and Gemini, and the source is MIT-licensed | An extension that supports a platform this one does not, or batch export |
 
 ## Usage
 
