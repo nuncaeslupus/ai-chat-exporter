@@ -361,7 +361,12 @@ export class HtmlExporter extends BaseExporter {
 
           case 'code': {
             const language = escapeHtml(block.language);
-            return `<pre tabindex="0"><code class="language-${language}">${this.renderCodeTokens(block.code, block.language)}</code></pre>`;
+            // Same language tag the PDF and DOCX show; 'code' means unknown.
+            const label =
+              block.language && block.language !== 'code'
+                ? `<div class="code-label">${language.toUpperCase()}</div>`
+                : '';
+            return `${label}<pre tabindex="0"><code class="language-${language}">${this.renderCodeTokens(block.code, block.language)}</code></pre>`;
           }
 
           case 'list':
@@ -740,6 +745,14 @@ export class HtmlExporter extends BaseExporter {
             line-height: 1.5;
         }
 
+        .message-content .code-label {
+            margin: 1rem 0 -0.75rem;
+            font-size: ${ptToPx(this.sizes.codeLabel)}px;
+            font-weight: 600;
+            color: ${COLOR.textMuted};
+            break-after: avoid;
+        }
+
         .message-content code {
             font-family: ${FONT_FAMILY.code.css};
         }
@@ -1025,6 +1038,10 @@ export class HtmlExporter extends BaseExporter {
          * tests/unit/accessibility/contrast.test.ts, same as the light palette.
          */
         @media screen and (prefers-color-scheme: dark) {
+            .message-content .code-label {
+                color: #9198a1;
+            }
+
             body {
                 color: #c9d1d9;
                 background-color: #0d1117;
@@ -1250,11 +1267,16 @@ export class HtmlExporter extends BaseExporter {
                 page-break-after: auto;
             }
 
-            /* Prevent code blocks from breaking across pages */
+            /*
+             * Keep short code blocks whole, and wrap long lines: paper cannot
+             * scroll, so the old overflow: hidden cut them off mid-line.
+             */
             .message-content pre {
                 page-break-inside: avoid;
                 break-inside: avoid;
-                overflow: hidden;
+                overflow: visible;
+                white-space: pre-wrap;
+                overflow-wrap: anywhere;
             }
 
             /* Prevent other block elements from breaking awkwardly */

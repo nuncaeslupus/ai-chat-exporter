@@ -237,6 +237,13 @@ export abstract class BaseParser implements IParser {
     // (one of which -- button[class*="copy"] -- was already a strict subset
     // of the plain `button` selector below and did nothing on its own);
     // combined into one pass since neither depends on the other's ordering.
+    // A generated image is often the face of its own "open" button (Gemini's
+    // `generated-image`, ChatGPT's gallery): keep the image, drop the button.
+    // Only known generated-image hosts: a favicon or avatar in a button stays chrome.
+    const generated = 'generated-image img, single-image img, [data-testid^="generated-image"] img';
+    element.querySelectorAll(generated).forEach((img) => {
+      img.closest('button, [role="button"]')?.replaceWith(img);
+    });
     const chrome = element.querySelectorAll(
       'button, [role="button"], .sr-only, [class*="sr-only"], [class*="visually-hidden"], [style*="position: absolute"][style*="width: 1px"]'
     );

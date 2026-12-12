@@ -1518,7 +1518,8 @@ export class PdfExporter extends BaseExporter {
 
     // R-2b: the language renders in a tab ABOVE the block, not inline —
     // a small chip that reads as UI chrome rather than a line of body text.
-    const tabLabel = language ? this.sanitize(language.toUpperCase()) : '';
+    // 'code' is the parser's "unknown", not a language: no tag for it.
+    const tabLabel = language && language !== 'code' ? this.sanitize(language.toUpperCase()) : '';
     const tabHeight = tabLabel ? lineHeight * 0.9 : 0;
 
     // Check if we need a new page (tab + code block together)

@@ -780,8 +780,8 @@ export class DocxExporter extends BaseExporter {
   private renderCodeBlock(code: string, language: string): Paragraph[] {
     const paragraphs: Paragraph[] = [];
 
-    // Language label
-    if (language) {
+    // Language label ('code' is the parser's "unknown", not a language)
+    if (language && language !== 'code') {
       paragraphs.push(
         new Paragraph({
           children: [

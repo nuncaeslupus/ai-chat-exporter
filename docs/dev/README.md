@@ -52,6 +52,7 @@ docs/dev/             # Development documentation
 
 - [Architecture](architecture.md) - System design
 - [Testing](testing-guide.md) - Testing strategies
+- [Export quality checklist](export-quality-checklist.md) - What every export must meet, and the live-check routine
 - [Project Structure](project-structure.md) - Code organization
 - [GitHub Setup](github-setup.md) - Repository config
 - [Development Plan](development-plan.md) - Roadmap

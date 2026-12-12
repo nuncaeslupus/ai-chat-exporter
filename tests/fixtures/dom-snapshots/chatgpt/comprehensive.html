@@ -1,52 +1,66 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>ChatGPT Comprehensive Features Test</title>
-</head>
-<body>
-<main id="main">
-  <!-- User message -->
-  <article data-turn="user" data-testid="conversation-turn-1">
-    <div data-message-author-role="user" data-message-id="msg-1">
-      <div class="user-message-bubble-color">
-        <div class="whitespace-pre-wrap">Create a comprehensive guide to web development with examples, research, and visualizations</div>
-      </div>
-    </div>
-  </article>
+  <head>
+    <meta charset="UTF-8" />
+    <title>ChatGPT Comprehensive Features Test</title>
+  </head>
+  <body>
+    <main id="main">
+      <!-- User message -->
+      <article data-turn="user" data-testid="conversation-turn-1">
+        <div data-message-author-role="user" data-message-id="msg-1">
+          <div class="user-message-bubble-color">
+            <div class="whitespace-pre-wrap">
+              Create a comprehensive guide to web development with examples, research, and
+              visualizations
+            </div>
+          </div>
+        </div>
+      </article>
 
-  <!-- Assistant message with multiple features -->
-  <article data-turn="assistant" data-testid="conversation-turn-2">
-    <div data-message-author-role="assistant" data-message-id="msg-2" data-message-model-slug="gpt-4o">
-      <div class="markdown prose">
-        <h2>Web Development Technologies Comparison</h2>
-        <p>Let me provide a comprehensive overview of modern web development technologies, backed by research
-          <span data-testid="webpage-citation-pill">
-            <a href="https://developer.mozilla.org/en-US/docs/Web" target="_blank" rel="noopener">
-              <span class="max-w-[15ch] overflow-hidden truncate">MDN Web Docs</span>
-            </a>
-          </span>
-          <span data-testid="webpage-citation-pill">
-            <a href="https://web.dev/" target="_blank" rel="noopener">
-              <span class="max-w-[15ch] overflow-hidden truncate">web.dev</span>
-            </a>
-          </span>.
-        </p>
+      <!-- Assistant message with multiple features -->
+      <article data-turn="assistant" data-testid="conversation-turn-2">
+        <div
+          data-message-author-role="assistant"
+          data-message-id="msg-2"
+          data-message-model-slug="gpt-4o"
+        >
+          <div class="markdown prose">
+            <h2>Web Development Technologies Comparison</h2>
+            <p>
+              Let me provide a comprehensive overview of modern web development technologies, backed
+              by research
+              <span data-testid="webpage-citation-pill">
+                <a
+                  href="https://developer.mozilla.org/en-US/docs/Web"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  <span class="max-w-[15ch] overflow-hidden truncate">MDN Web Docs</span>
+                </a>
+              </span>
+              <span data-testid="webpage-citation-pill">
+                <a href="https://web.dev/" target="_blank" rel="noopener">
+                  <span class="max-w-[15ch] overflow-hidden truncate">web.dev</span>
+                </a> </span
+              >.
+            </p>
 
-        <p>Each framework has its strengths
-          <span data-testid="webpage-citation-pill">
-            <a href="https://stateofjs.com/en-US/" target="_blank" rel="noopener">
-              <span class="max-w-[15ch] overflow-hidden truncate">State of JS</span>
-            </a>
-          </span>.
-        </p>
+            <p>
+              Each framework has its strengths
+              <span data-testid="webpage-citation-pill">
+                <a href="https://stateofjs.com/en-US/" target="_blank" rel="noopener">
+                  <span class="max-w-[15ch] overflow-hidden truncate">State of JS</span>
+                </a> </span
+              >.
+            </p>
 
-        <h3>Example: Simple Counter Component</h3>
-        <p>Here's a basic counter in React:</p>
-      </div>
+            <h3>Example: Simple Counter Component</h3>
+            <p>Here's a basic counter in React:</p>
+          </div>
 
-      <!-- React Code Artifact -->
-      <pre class="overflow-visible!" data-start="8000" data-end="8600">
+          <!-- React Code Artifact -->
+          <pre class="overflow-visible!" data-start="8000" data-end="8600">
         <div class="contain-inline-size rounded-md">
           <div class="flex items-center h-9">javascript</div>
           <div class="overflow-y-auto p-4">
@@ -70,13 +84,13 @@ export default Counter;</code>
         </div>
       </pre>
 
-      <div class="markdown prose">
-        <h3>Visual Example: SVG Icon</h3>
-        <p>Here's an interactive button icon in SVG:</p>
-      </div>
+          <div class="markdown prose">
+            <h3>Visual Example: SVG Icon</h3>
+            <p>Here's an interactive button icon in SVG:</p>
+          </div>
 
-      <!-- SVG Artifact -->
-      <pre class="overflow-visible!" data-start="9000" data-end="9800">
+          <!-- SVG Artifact -->
+          <pre class="overflow-visible!" data-start="9000" data-end="9800">
         <div class="contain-inline-size rounded-md">
           <div class="flex items-center h-9">svg</div>
           <div class="overflow-y-auto p-4">
@@ -94,26 +108,31 @@ export default Counter;</code>
         </div>
       </pre>
 
-      <div class="markdown prose">
-        <p>For more advanced patterns, check out these resources
-          <span data-testid="webpage-citation-pill">
-            <a href="https://reactpatterns.com/" target="_blank" rel="noopener">
-              <span class="max-w-[15ch] overflow-hidden truncate">React Patterns</span>
-            </a>
-          </span>
-          <span data-testid="webpage-citation-pill">
-            <a href="https://github.com/typescript-cheatsheets/react" target="_blank" rel="noopener">
-              <span class="max-w-[15ch] overflow-hidden truncate">GitHub</span>
-            </a>
-          </span>.
-        </p>
+          <div class="markdown prose">
+            <p>
+              For more advanced patterns, check out these resources
+              <span data-testid="webpage-citation-pill">
+                <a href="https://reactpatterns.com/" target="_blank" rel="noopener">
+                  <span class="max-w-[15ch] overflow-hidden truncate">React Patterns</span>
+                </a>
+              </span>
+              <span data-testid="webpage-citation-pill">
+                <a
+                  href="https://github.com/typescript-cheatsheets/react"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  <span class="max-w-[15ch] overflow-hidden truncate">GitHub</span>
+                </a> </span
+              >.
+            </p>
 
-        <h3>CSS Styling</h3>
-        <p>And here's the corresponding CSS:</p>
-      </div>
+            <h3>CSS Styling</h3>
+            <p>And here's the corresponding CSS:</p>
+          </div>
 
-      <!-- CSS Artifact -->
-      <pre class="overflow-visible!" data-start="10000" data-end="10400">
+          <!-- CSS Artifact -->
+          <pre class="overflow-visible!" data-start="10000" data-end="10400">
         <div class="contain-inline-size rounded-md">
           <div class="flex items-center h-9">css</div>
           <div class="overflow-y-auto p-4">
@@ -150,17 +169,18 @@ export default Counter;</code>
         </div>
       </pre>
 
-      <div class="markdown prose">
-        <p>This comprehensive example demonstrates modern web development practices
-          <span data-testid="webpage-citation-pill">
-            <a href="https://css-tricks.com/" target="_blank" rel="noopener">
-              <span class="max-w-[15ch] overflow-hidden truncate">CSS-Tricks</span>
-            </a>
-          </span>.
-        </p>
-      </div>
-    </div>
-  </article>
-</main>
-</body>
+          <div class="markdown prose">
+            <p>
+              This comprehensive example demonstrates modern web development practices
+              <span data-testid="webpage-citation-pill">
+                <a href="https://css-tricks.com/" target="_blank" rel="noopener">
+                  <span class="max-w-[15ch] overflow-hidden truncate">CSS-Tricks</span>
+                </a> </span
+              >.
+            </p>
+          </div>
+        </div>
+      </article>
+    </main>
+  </body>
 </html>
