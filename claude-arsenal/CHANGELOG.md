@@ -18,6 +18,27 @@ being a changelog nobody reads.
 
 Format: `## [X.Y.Z] - YYYY-MM-DD`, newest first, plain bullets below.
 
+## [5.52.0] - 2026-12-14
+
+### Added
+- **`bin/quiet_run.sh <label> -- <cmd>` keeps long command output out of the
+  session's context.** The full output goes to `tmp/arsenal-logs/<label>.log`
+  (gitignored); the session sees the exit code, the log path, up to 20
+  error/fail lines and the last 30 lines. Output of 60 lines and 8 KB or less
+  prints verbatim, so short runs look as before. The command's exit status is kept,
+  which piping to `tail` loses. Tune with `ARSENAL_QUIET_MAX_LINES`,
+  `ARSENAL_QUIET_MAX_BYTES`, `ARSENAL_QUIET_TAIL_LINES` and `ARSENAL_LOG_DIR`.
+- `AGENTS.md` gains one rule: run tests, builds and installs through
+  `quiet_run.sh`, and read large files by outline, `grep -n`, line range or
+  `jq` path rather than whole (65 tokens per turn, measured with `make context-budget`).
+
+### Changed
+- `gate_run.sh` and `fast_gate.sh` run the gate through `quiet_run.sh`, so a
+  long failing test log no longer lands whole in a worker's context. Exit codes
+  and the `gate:` lines are unchanged.
+- The worker's `## Attempt N failure` note quotes the summary and log path
+  instead of the first 20 lines of raw output.
+
 ## [5.51.3] - 2026-12-14
 
 - `arsenal-queue.yml` no longer uses `pull_request_target`. Since 2026-12-02

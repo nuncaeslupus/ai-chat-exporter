@@ -162,7 +162,8 @@ n=0
 [[ -n "${changed}" ]] && n="$(grep -c . <<<"${changed}")"
 echo "fast_gate: running ${level} over ${n} changed file(s) since ${BASE_REF}: ${gate}" >&2
 rc=0
-bash -c "${gate}" || rc=$?
+# Through quiet_run.sh: a long log stays on disk and the session gets a summary.
+bash "$(dirname "${BASH_SOURCE[0]}")/quiet_run.sh" "gate-${level}" -- bash -c "${gate}" || rc=$?
 if (( rc == 0 )) && [[ -n "${tree}" && "$(gate_tree)" == "${tree}" ]]; then
     dir="$(receipt_dir)"
     if mkdir -p "${dir}" 2>/dev/null; then
