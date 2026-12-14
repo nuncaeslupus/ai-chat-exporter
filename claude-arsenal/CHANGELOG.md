@@ -18,6 +18,52 @@ being a changelog nobody reads.
 
 Format: `## [X.Y.Z] - YYYY-MM-DD`, newest first, plain bullets below.
 
+## [5.51.3] - 2026-12-14
+
+- `arsenal-queue.yml` no longer uses `pull_request_target`. Since 2026-12-02
+  GitHub's default Actions policy blocks that event on public repositories, so
+  every merged or closed PR produced a "Run failed at startup" notification and
+  the `pr-closed` job never ran. It now runs on `pull_request: closed` (same jobs,
+  same-repository PRs only). An unedited installed copy is refreshed on the next
+  bundle update; commit it with the update.
+
+## [5.51.2] - 2026-12-14
+
+- `session-end` handoff template: new `## Ruled out` section for approaches
+  tried and dropped, so the next session does not redo them.
+- Queue worker (`agents/worker.md`): before opening its PR, a worker that
+  dropped an approach appends `## Ruled out` to the task file, which is
+  archived with the PR. Previously only failed attempts recorded what was tried.
+
+## [5.51.1] - 2026-12-12
+
+- `showcase` SKILL.md: pin actions to the commit SHA (`^{}`), not the annotated
+  tag object; Scorecard rejects tag-object pins as an "imposter commit" and the
+  badge then reads "invalid repo path".
+
+## [5.51.0] - 2026-12-12
+
+- `showcase` audit adds five checks: `badge targets` (a repo-keyed badge naming
+  a sibling repo), `scorecard domain` (the retired securityscorecards.dev),
+  `token permissions` (no or write top-level `permissions:`), `fuzz harness`
+  (a fuzzer Scorecard detects; hypothesis is not one) and `signed releases`.
+- `showcase scaffold` writes `sign-release.yml` for a repo with a release
+  workflow: Sigstore bundles attached to the last five releases' assets, which
+  is what Scorecard's Signed-Releases reads.
+- `showcase` SKILL.md: realistic Scorecard ceiling for a solo maintainer, image
+  digests and hash-pinned pip, and the `workflow_run` head_sha checkout that
+  Dangerous-Workflow flags.
+
+## [5.50.2] - 2026-12-12
+
+- `arsenal-queue.yml`: the `pr-closed` job no longer passes `ref:` to checkout.
+  The default checkout under `pull_request_target` is already the base branch,
+  and the explicit `pull_request.base.ref` made OpenSSF Scorecard score
+  Dangerous-Workflow 0. The workflow also declares `permissions: {}` at the top
+  (each job keeps its own), for Scorecard Token-Permissions. Re-run `/init`.
+- `showcase`: the audit flags `deepwiki.com/badge.svg` (it does not render on
+  GitHub; use a shields.io badge) and a missing CodeQL workflow (Scorecard SAST).
+
 ## [5.50.1] - 2026-12-12
 
 - `showcase`: the badges row now lists OpenSSF Best Practices and Context7; Step 3

@@ -39,6 +39,10 @@ Template (rendered by `create_handoff.py`):
 1. <next action, with concrete file:line where applicable>
 2. <next action>
 
+## Ruled out
+
+- <approach tried and dropped, and why (one line each; omit the section if none)>
+
 ## DO NOT TOUCH
 
 - <files/dirs that were approved-as-is this session>

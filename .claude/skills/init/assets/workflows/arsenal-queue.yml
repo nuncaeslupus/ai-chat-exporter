@@ -22,9 +22,8 @@
 # Delete this file if you would rather run those steps by hand — the queue still
 # works, it just goes back to needing a tidy end to every session.
 #
-# What it bills (#463). Every trigger below is one a job needs: `pull_request_target`
-# is the only event that sees a PR closed WITHOUT merging, with a token that may
-# write; `push` is the only one that sees a task file land by any route, a direct
+# What it bills (#463). Every trigger below is one a job needs: `pull_request`'s
+# `closed` is the only event that sees a PR closed WITHOUT merging; `push` is the only one that sees a task file land by any route, a direct
 # push included. What keeps them cheap is that a job whose `if:` is false never
 # gets a runner, and a skipped job bills nothing — an ordinary PR closing, or a
 # push to a feature branch, shows up as a skipped run and costs zero minutes.
@@ -38,15 +37,26 @@
 # Permissions: `issues: write` to close/label/comment on task issues,
 # `contents: write` so pr-closed can archive a merged task file that its PR did
 # not archive itself, and so sweep-claims can delete a finished task's claim ref.
-# It never checks out or runs code from a pull request.
+# It never checks out or runs a pull request's code: every job checks out a base
+# branch. (Under `pull_request` the workflow file itself is read from the PR, but
+# a fork PR's run gets a read-only token, and a same-repository branch's author
+# already has write access.)
+#
+# Why not `pull_request_target`. Since 2026-12-02 GitHub's default Actions policy
+# blocks that event on public repositories: every run of a workflow that listed it
+# ended in `startup_failure` with zero jobs, so each merged PR mailed its author a
+# "Run failed at startup" notice and pr-closed never ran. `pull_request` gives a
+# same-repository PR the token the `permissions:` below ask for, and pr-closed only
+# acts on same-repository PRs; a fork PR gets a read-only token and is skipped.
+# `pull_request` does not run for a PR with merge conflicts, so a conflicted task
+# PR closed without merging is not released here; sweep-claims releases it on
+# its daily run once the claim is a day old.
 
 name: arsenal queue
 
 on:
-  pull_request_target:
-    types: [closed]
   pull_request:
-    types: [opened, edited, synchronize, reopened, ready_for_review]
+    types: [opened, edited, synchronize, reopened, ready_for_review, closed]
   push:
     branches-ignore: ['arsenal/**']
     paths: ['arsenal/tasks/**']
@@ -55,23 +65,27 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: arsenal-queue-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  # `closed` gets a group of its own, so a reopen right after a close cannot
+  # cancel the run that releases or completes the task.
+  group: arsenal-queue-${{ github.event_name }}-${{ github.event.action == 'closed' && 'closed' || 'open' }}-${{ github.event.pull_request.number || github.ref }}
   # Only the read-only guard is superseded by a newer event on the same PR; the
   # jobs that write to the board always run to completion.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'closed' }}
+
+permissions: {}
 
 jobs:
   pr-closed:
     name: close or release the task
     # Only PRs that could belong to a task: every other closed PR in the repo
     # would otherwise pay for a checkout to be told it is not one.
-    # The head-repo check is load-bearing, not hygiene: this job runs on
-    # `pull_request_target` with `issues: write`, and both signals below —
+    # The head-repo check stays as defence in depth (a fork run's token is
+    # read-only anyway): this job runs with `issues: write`, and both signals below —
     # the head ref and the PR body — are things a fork author writes. Without
     # it, a fork PR closed without merging reaches `release-claim` and strips
     # a claim another session legitimately holds.
     if: >-
-      github.event_name == 'pull_request_target' &&
+      github.event_name == 'pull_request' && github.event.action == 'closed' &&
       github.event.pull_request.head.repo.full_name == github.repository && (
         startsWith(github.event.pull_request.head.ref, 'arsenal/') ||
         contains(github.event.pull_request.body, 'arsenal-task:')
@@ -83,7 +97,9 @@ jobs:
       issues: write
     steps:
       # The BASE ref, never the PR head: this job runs with a write token, so it
-      # must not execute code the pull request could have changed.
+      # must not execute code the pull request could have changed. Under
+      # `pull_request` the default checkout is the PR's merge commit, so the
+      # base branch is named explicitly.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.event.pull_request.base.ref }}
@@ -145,7 +161,8 @@ jobs:
     # a PR merge without anyone checking that its `Closes #...` names the task's own
     # issue — so it could close an unrelated one.
     if: >-
-      github.event_name == 'pull_request' && !github.event.pull_request.draft &&
+      github.event_name == 'pull_request' && github.event.action != 'closed' &&
+      !github.event.pull_request.draft &&
       (startsWith(github.head_ref, 'arsenal/') ||
        contains(github.event.pull_request.body, 'arsenal-task:'))
     runs-on: ubuntu-latest

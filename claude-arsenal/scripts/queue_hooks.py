@@ -21,7 +21,7 @@ the sessions that most need cleaning up are exactly the ones that ended badly.
 So they run here instead, triggered by GitHub events, whether or not anybody is
 watching.
 
-    queue_hooks.py pr-closed      # on: pull_request_target [closed]
+    queue_hooks.py pr-closed      # on: pull_request [closed]
     queue_hooks.py sync-handles   # on: push to the default branch, arsenal/tasks/**
     queue_hooks.py sweep-claims   # on: schedule
     queue_hooks.py prune-claims   # on: schedule
@@ -136,7 +136,7 @@ def plan_pr_closed(
 
     # A PR from a fork decides nothing about this queue. Task identity is read
     # from `head.ref` and, failing that, from the PR body — and a fork author
-    # controls both. The workflow that calls this runs on `pull_request_target`
+    # controls both. The workflow that calls this runs on a closed PR
     # with `issues: write`, so a fork PR closed without merging could reach
     # `release-claim` and strip a claim another session legitimately holds. An
     # `arsenal/*` head ref is not proof of anything: fork authors name their own

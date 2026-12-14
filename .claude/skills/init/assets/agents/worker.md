@@ -90,7 +90,7 @@ match the repository root. Check `pwd` if unsure.
    Run every gate and helper in the **foreground** and wait for its output: the
    orchestrator records you as finished when your turn ends, so a backgrounded
    gate reports to nobody. Run `gate_run.sh` (step 5) and `open_task_pr.sh`
-   (step 7) as separate steps, because the review at step 6 sits between them.
+   (step 8) as separate steps, because the review at step 6 sits between them.
    Give `open_task_pr.sh` a timeout long enough for the host's real suite. If
    the host gate cannot fit in one turn, say so in failure notes and return
    `open`.
@@ -119,7 +119,12 @@ match the repository root. Check `pwd` if unsure.
    If this surface cannot spawn a subagent, skip it and say so;
    `open_task_pr.sh` records that none ran, and refuses where the host sets
    `pre-pr-review = "required"` — then report rather than work around it.
-7. **Open the PR** with the harness-supplied identity (never a hardcoded model
+7. **Record what you ruled out.** If you tried an approach and dropped it,
+   append a `## Ruled out` section to the task file, one line per approach and
+   why. The task file is archived into the PR, and your worktree is not kept,
+   so this is the only place a later session finds it without redoing the
+   work. Skip it when nothing was dropped.
+8. **Open the PR** with the harness-supplied identity (never a hardcoded model
    name):
    ```bash
    export ARSENAL_COAUTHOR="<active-model-identity> <noreply@anthropic.com>"
@@ -131,7 +136,7 @@ match the repository root. Check `pwd` if unsure.
    here can open one. If it refuses for an unresolved issue handle, return the
    refusal rather than retrying with `ARSENAL_ALLOW_UNLINKED_PR=1`, which opens a
    PR whose merge closes nothing.
-8. **Return the outcome** — status `done`, the PR URL or `branch:<name>` line,
+9. **Return the outcome** — status `done`, the PR URL or `branch:<name>` line,
    and `toplevel: <git rev-parse --show-toplevel>`. The orchestrator compares
    that root with its own to learn whether isolation was real. Then exit; do not
    pick up another task.
