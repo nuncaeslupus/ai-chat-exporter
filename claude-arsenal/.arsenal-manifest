@@ -24,6 +24,7 @@ bin/merge_ready.sh
 bin/open_task_pr.sh
 bin/outline.sh
 bin/park_task.sh
+bin/quiet_run.sh
 bin/reader_hook.sh
 bin/rebase_stack.sh
 bin/record_isolation.sh

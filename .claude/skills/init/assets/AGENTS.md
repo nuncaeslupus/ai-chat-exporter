@@ -1,6 +1,6 @@
 # Claude Arsenal
 
-<!-- claude-arsenal v5.51.3 — imported via @claude-arsenal/AGENTS.md -->
+<!-- claude-arsenal v5.52.0 — imported via @claude-arsenal/AGENTS.md -->
 
 This file is in context on every turn, so it holds only what a session needs before it
 knows what kind of session it is. The rest lives in `claude-arsenal/references/`: plain
@@ -26,6 +26,9 @@ them. `claude-arsenal/` is the vendored bundle and never moves.
   when they have content, and keep the whole report short.
 - **Batch independent tool calls** into one response; sequence only calls that depend on
   each other.
+- **Keep big output out of context.** Run tests, builds and installs through
+  `bash claude-arsenal/bin/quiet_run.sh <label> -- <cmd>` (summary + log path, exit kept);
+  read large files via `outline.sh`, `grep -n`, `sed -n` ranges or `jq` paths, not whole.
 - **Edit surgically.** Change the lines that need changing rather than rewriting a file.
 - **Name tasks by label.** When you mention a task to the user, write its label followed by
   the id, e.g. `tag only green CI (t-1a2b3c4d)`; a bare id tells them nothing.

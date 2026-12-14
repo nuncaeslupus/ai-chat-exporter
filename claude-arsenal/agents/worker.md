@@ -109,8 +109,8 @@ match the repository root. Check `pwd` if unsure.
    ```
    ## Attempt N failure
    Gate: exited with code X (or: lint failed)
-   Output (first 20 lines):
-     <gate_run.sh stdout/stderr>
+   Output: <gate_run.sh output as printed: verbatim when short, else quiet_run's
+     summary and its log path; quote only the lines that explain the failure>
    Tried: <one sentence on implementation approach taken>
    Hypothesis: <optional: what to try differently next time>
    ```

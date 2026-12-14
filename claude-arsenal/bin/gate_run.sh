@@ -186,7 +186,8 @@ if [[ -f "${GATE_EVIDENCE_PY}" ]]; then
     fi
 fi
 
-python3 - "${PAYLOAD}" "${TASK_ID}" "${WORKING_PAYLOAD}" <<'PY'
+ARSENAL_QUIET_RUN="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/quiet_run.sh" \
+    python3 - "${PAYLOAD}" "${TASK_ID}" "${WORKING_PAYLOAD}" <<'PY'
 import os
 import pathlib
 import re
@@ -341,7 +342,13 @@ script = "#!/usr/bin/env bash\nset -euo pipefail\n" + cmd + "\n"
 def _run(env):
     # Pipe the script to `bash -s` over stdin: nothing is ever written to a
     # persisted temp file, so a hard kill leaves no orphaned 0700 script behind.
-    return subprocess.run(["bash", "-s"], input=script, text=True, env=env).returncode
+    # Through quiet_run.sh: a long gate log stays on disk (its path is printed)
+    # and only the exit, error lines and tail reach the session's context.
+    quiet = os.environ.get("ARSENAL_QUIET_RUN", "")
+    argv = ["bash", "-s"]
+    if os.path.isfile(quiet):
+        argv = ["bash", quiet, f"gate-{task_id}", "--"] + argv
+    return subprocess.run(argv, input=script, text=True, env=env).returncode
 
 
 def _finish(rc):
