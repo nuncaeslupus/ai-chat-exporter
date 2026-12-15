@@ -1,0 +1,85 @@
+name: release
+
+# One click publishes the version in package.json: builds the zips, creates
+# the v<version> tag and GitHub release (with the CHANGELOG section as notes),
+# then submits to the Chrome Web Store and Firefox Add-ons. Run it from main
+# after the release PR (version bump, CHANGELOG, store listings) has merged.
+# Store listing text ("What's New") still has to be pasted in each dashboard.
+on:
+  workflow_dispatch:
+    inputs:
+      stores:
+        description: Submit to Chrome Web Store and Firefox Add-ons
+        type: boolean
+        default: true
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # tag + release
+      actions: write # start the signing workflow
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node build/check-release.cjs version
+      - run: node build/check-release.cjs keywords
+
+      - name: Version must not be released yet
+        id: version
+        run: |
+          v="$(node -p "require('./package.json').version")"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$v" >/dev/null; then
+            echo "::error::v$v is already tagged; bump the version in a release PR first."
+            exit 1
+          fi
+          awk -v h="## [$v]" 'index($0,h)==1{f=1;next} f&&/^## \[/{exit} f' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "::error::CHANGELOG.md has no '## [$v]' section."
+            exit 1
+          fi
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+
+      - run: pnpm test:run
+      - run: pnpm package:all
+
+      - name: Tag and GitHub release
+        env:
+          V: ${{ steps.version.outputs.v }}
+        run: |
+          gh release create "v$V" dist/ai-chat-exporter-v"$V"-*.zip \
+            --target "$GITHUB_SHA" --title "v$V" --notes-file notes.md
+          # Releases made with GITHUB_TOKEN do not fire `release`; start signing directly.
+          gh workflow run sign-release.yml --ref main
+
+      - name: Chrome Web Store
+        if: inputs.stores
+        env:
+          V: ${{ steps.version.outputs.v }}
+          CWS_SERVICE_ACCOUNT_JSON: ${{ secrets.CWS_SERVICE_ACCOUNT_JSON }}
+        run: node build/cws-publish.cjs "dist/ai-chat-exporter-v$V-chrome.zip"
+
+      - name: Firefox Add-ons
+        if: inputs.stores
+        env:
+          V: ${{ steps.version.outputs.v }}
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          npx --yes web-ext@10.10.0 sign --channel listed --source-dir dist/firefox \
+            --upload-source-code "dist/ai-chat-exporter-v$V-source.zip" --approval-timeout 0
