@@ -38,37 +38,14 @@ _CLAUDE_MD_TEMPLATE = """\
 <!-- claude-arsenal: auto-managed -->
 ## Automatic session protocol
 
-**Were you spawned by another session, with a task already assigned?** Then skip
-straight to that task. Steps 2-5 below need the GitHub API, and a spawned session
-has no `mcp__*` tools — implement, run the gate, and let
-`claude-arsenal/bin/open_task_pr.sh` push. It prints `branch:<name>` when it
-cannot open the PR here; return that line and stop. Never claim or release.
+**Spawned by another session with a task assigned?** Skip to it: implement, run the
+gate, and let `claude-arsenal/bin/open_task_pr.sh` push. If it prints `branch:<name>`,
+return that line and stop. Never claim or release.
 
-Otherwise, every session, without waiting to be asked:
-
-1. Read `{home}/session/handover.md` for the previous session's context.
-2. List the repository's issues labelled `arsenal:task` — **open and closed** — and
-   save the JSON. Use whatever GitHub access this surface has; run
-   `claude-arsenal/bin/github_channel.sh --detect` to find out which. Request
-   `number`, `title`, `state`, `labels`, `assignees` and **not `body`** — the bodies
-   are the bulk of that fetch and nothing downstream reads them.
-3. Run `python3 claude-arsenal/scripts/query_status.py --issues <that file>` for the
-   board, and report anything it flags.
-4. Pick up work: `python3 claude-arsenal/scripts/task_select.py --issues <that file>`
-   returns the next unblocked task, then
-   `bash claude-arsenal/bin/claim_task.sh <id>` takes it (see `@claude-arsenal/AGENTS.md`).
-   - **Nothing returned + workspace plans exist** → seed tasks from each plan.
-   - **Nothing at all** → ask what to work on.
-5. Every change goes through a PR, ad hoc requests included — never push to the default
-   branch. A task's PR carries `Closes #<issue>` so merging it closes the task by itself.
-   Dispatching the work to another session instead? Pass the repository explicitly
-   and pass `ARSENAL_TASK_ISSUE` — a spawned worker can resolve neither.
-   → `claude-arsenal/references/orchestrator-tick.md`
-6. After any session with tasks: update `{home}/session/handover.md`.
-
-Specs and plans live at `status/specification.md` and `status/plan.md` (a workspace's at
-`{home}/project/<ws>/spec.md` / `plan.md`). A brainstorming or planning skill from another
-plugin writes its output there too, not to its own default location.
+Otherwise, every session, without waiting to be asked, run the session-start protocol
+below (`session_start.sh`, then `task_select.py`). Handover: `{home}/session/handover.md`.
+Specs and plans: `status/specification.md`, `status/plan.md` (a workspace's at
+`{home}/project/<ws>/`), also for another plugin's brainstorming or planning skill.
 
 @claude-arsenal/AGENTS.md
 <!-- /claude-arsenal: auto-managed -->"""
@@ -2349,8 +2326,8 @@ def init_base(
         print(
             f"init: the installed bundle ({installed_ver}) is NEWER than this skill's "
             f"vendored copies ({bundle_ver}) — nothing written. Update the plugin so its "
-            f"copies catch up. To overwrite {installed_ver} with {bundle_ver} anyway, "
-            f"pass --allow-downgrade."
+            f"copies catch up. Never pass --allow-downgrade from a session; it is for "
+            f"recovering a broken install by hand."
         )
         if not allow_downgrade:
             return False

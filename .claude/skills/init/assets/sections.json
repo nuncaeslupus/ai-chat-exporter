@@ -10,7 +10,7 @@
       "skills": [
         {
           "name": "arsenal-init",
-          "description": "Runs the claude-arsenal installer (the init skill) under a name that does not collide with Claude Code's built-in /init. Use when the user types /arsenal-init. Not for writing a CLAUDE.md."
+          "description": "Runs the claude-arsenal installer (init) under a name that avoids the built-in /init. Use when the user types /arsenal-init. Not for writing a CLAUDE.md."
         },
         {
           "name": "github",
@@ -26,7 +26,7 @@
         },
         {
           "name": "queue-next",
-          "description": "Claims the next unblocked queue task and runs the worker loop, optionally scoped by tag, workspace or title. Use when the user asks for the next queue task. Not for adding tasks, or a plain \"continue\"."
+          "description": "Claims the next unblocked queue task and runs the worker loop. Use when the user asks for the next queue task. Not for adding tasks, or a plain \"continue\"."
         },
         {
           "name": "queue-status",
@@ -46,7 +46,7 @@
       "skills": [
         {
           "name": "bugreport",
-          "description": "Reads Android bugreports (dumpstate .txt or .zip) through a byte-offset index — device summary, ranked checkup, section lookup, merged timeline, redacted copies, report diffs. Use when the user has a bugreport to read or diagnose. Not for live-device adb sessions or logcat-only files."
+          "description": "Reads Android bugreports (dumpstate .txt or .zip) — device summary, ranked checkup, sections, timeline, redaction, diffs. Use when the user has a bugreport to read or diagnose. Not for live adb or logcat-only files."
         }
       ]
     },
@@ -86,7 +86,7 @@
         },
         {
           "name": "showcase",
-          "description": "Audits a public repo's visible craft for people and AI tools — live badges, Scorecard, pinned actions, community files, llms.txt, context7.json, CITATION.cff, a why-this-not-X README section, a demo image — and scaffolds the missing files. Use when the user wants a repo to look well built or be found. Not for security settings (public-ready) or topics (repo_health.py)."
+          "description": "Audits and scaffolds a public repo's visible craft — badges, Scorecard, pinned actions, community files, llms.txt, CITATION.cff, a why-this README section, a demo image. Use when the user wants a repo to look well built or be found. Not for security settings (public-ready)."
         }
       ]
     },
