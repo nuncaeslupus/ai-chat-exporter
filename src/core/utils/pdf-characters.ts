@@ -267,7 +267,14 @@ function transliterateIsolatedGreekLetters(text: string): string {
  * First replaces known characters (including emojis) with safe equivalents,
  * then strips any remaining emojis that don't have a good replacement
  */
-export function sanitizeTextForPDF(text: string, onUnsupportedScript?: () => void): string {
+export function sanitizeTextForPDF(
+  text: string,
+  onUnsupportedScript?: () => void,
+  /** A fallback face draws this codepoint (R-2c): keep it as written. */
+  fallbackRenders: (cp: number) => boolean = () => false
+): string {
+  const renders = (char: string): boolean =>
+    embeddedFontRenders(char) || fallbackRenders(char.codePointAt(0) ?? 0);
   // First apply character replacements (including emojis with text equivalents)
   // Sort by length (longest first) to handle multi-character sequences properly
   // Greek letters are excluded here -- they go through
@@ -276,14 +283,15 @@ export function sanitizeTextForPDF(text: string, onUnsupportedScript?: () => voi
     .filter(([char]) => !GREEK_LETTER.test(char))
     .sort(([a], [b]) => b.length - a.length);
 
-  let sanitized = transliterateIsolatedGreekLetters(text);
+  // With a Greek fallback face loaded, Greek is drawn as written.
+  let sanitized = renders('α') ? text : transliterateIsolatedGreekLetters(text);
   for (const [char, replacement] of sortedReplacements) {
     // R-2b: skip anything the embedded fonts actually render. This map exists
     // because jsPDF's built-in fonts are WinAnsi-only; with Source Sans 3 and
     // IBM Plex Mono embedded, most of it is now a downgrade rather than a fix.
     // Coverage is read from the fonts' own cmap, so it tracks the subset instead
     // of a hardcoded guess.
-    if (embeddedFontRenders(char)) continue;
+    if (renders(char)) continue;
 
     // Escape special regex characters
     const escapedChar = char.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -307,7 +315,7 @@ export function sanitizeTextForPDF(text: string, onUnsupportedScript?: () => voi
   sanitized = [...sanitized]
     .map((char) => {
       const cp = char.codePointAt(0) ?? 0;
-      if (cp < 0x20 || embeddedFontRenders(char)) return char;
+      if (cp < 0x20 || renders(char)) return char;
       sawUnsupported = true;
       return UNSUPPORTED_SCRIPT_PLACEHOLDER;
     })
