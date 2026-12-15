@@ -870,7 +870,7 @@ body {
 }
 
 /* Saved screen. */
-.state-circle--done {
+.state-circle.state-circle--done {
   background: var(--color-accent-tint);
   color: var(--color-accent);
 }
@@ -890,13 +890,13 @@ body {
   display: none;
 }
 
-.state-button--secondary {
+.state-button.state-button--secondary {
   border: 1px solid var(--color-border-strong);
   background: var(--color-surface);
   color: var(--color-accent);
 }
 
-.state-button--secondary:hover {
+.state-button.state-button--secondary:hover {
   background: var(--color-accent-wash);
 }
 
@@ -1686,14 +1686,16 @@ section {
 .popup-body[data-ui-state='detecting'] #state-detecting,
 .popup-body[data-ui-state='unsupported'] #state-unsupported,
 .popup-body[data-ui-state='noConversation'] #state-no-conversation,
-.popup-body[data-ui-state='reload'] #state-reload {
+.popup-body[data-ui-state='reload'] #state-reload,
+.popup-body[data-ui-state='saved'] #state-saved {
   display: flex;
 }
 
 .popup-body[data-ui-state='detecting'] #main-content,
 .popup-body[data-ui-state='unsupported'] #main-content,
 .popup-body[data-ui-state='noConversation'] #main-content,
-.popup-body[data-ui-state='reload'] #main-content {
+.popup-body[data-ui-state='reload'] #main-content,
+.popup-body[data-ui-state='saved'] #main-content {
   display: none;
 }
 

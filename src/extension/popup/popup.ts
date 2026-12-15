@@ -1436,7 +1436,7 @@ class PopupController {
         return;
       }
       await recordSuccessfulExport();
-      await this.showSaved();
+      await this.showSaved(format);
     } catch (error) {
       this.reportActionFailure('Export failed:', 'statusExportFailed', error);
     }
@@ -1448,16 +1448,18 @@ class PopupController {
    * second format. Replaces closing the popup, which left no trace of where
    * the file landed.
    */
-  private async showSaved(): Promise<void> {
+  private async showSaved(format: ExportFormat): Promise<void> {
     const path = document.getElementById('saved-path');
     if (path && this.conversation) {
       const prefs = await StorageService.getUserPreferences();
       const name = FilenameService.buildFilename(
         { ...prefs, filenamePieces: this.filenamePieces },
         FilenameService.getVariablesFromConversation(this.conversation),
-        this.selectedFormat
+        format
       );
       path.textContent = getMessageWithValues('savedPath', name);
+      // A clean export after a degraded one: drop the earlier warning header.
+      this.updateStatus('active', getPlatformName(this.conversation.platform));
     }
     // `chrome://downloads` is a page Chrome lets an extension open; Firefox
     // refuses `about:downloads`, so there the button is not offered.
