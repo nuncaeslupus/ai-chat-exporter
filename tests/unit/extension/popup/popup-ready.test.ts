@@ -18,7 +18,6 @@ const mockTabsSendMessage = vi.fn();
 
 /** Real English strings for the keys this view renders. */
 const EN_MESSAGES: Record<string, string> = {
-  statusReady: 'Ready',
   conversationUntitled: 'Untitled',
   platformGemini: 'Gemini',
   platformClaude: 'Claude',
@@ -127,8 +126,9 @@ describe('popup ready view — conversation meta line', () => {
     );
 
     const meta = document.getElementById('conversation-meta')?.textContent ?? '';
-    const [platform, pairs, range] = meta.split(' · ');
-    expect(platform).toBe('Gemini');
+    // The site is named once, in the header pill, so the meta line starts at the count.
+    const [pairs, range] = meta.split(' · ');
+    expect(document.getElementById('status-text')?.textContent).toBe('Gemini');
     expect(pairs).toBe('3 pairs');
     // Rendered by Intl, so assert the endpoints rather than the exact glyphs.
     expect(range).toBeDefined();
@@ -139,13 +139,13 @@ describe('popup ready view — conversation meta line', () => {
   it('omits the date range entirely when the messages carry no timestamps', async () => {
     await loadPopup(conversationWith([pairAt(0), pairAt(1)]));
 
-    expect(document.getElementById('conversation-meta')?.textContent).toBe('Gemini · 2 pairs');
+    expect(document.getElementById('conversation-meta')?.textContent).toBe('2 pairs');
   });
 
   it('uses the singular pair label for a one-pair conversation', async () => {
     await loadPopup(conversationWith([pairAt(0)]));
 
-    expect(document.getElementById('conversation-meta')?.textContent).toBe('Gemini · 1 pair');
+    expect(document.getElementById('conversation-meta')?.textContent).toBe('1 pair');
   });
 
   it('points Gemini at the spark mark, not the illegible wordmark', async () => {
@@ -227,7 +227,7 @@ describe('popup ready view — split action bar', () => {
       'utf-8'
     );
     expect(html).toMatch(/data-nav="content"/);
-    expect(html).toMatch(/data-nav="options"/);
-    expect(html).toMatch(/data-format-menu-toggle/);
+    expect(html).toMatch(/data-nav="settings"/);
+    expect(html).not.toMatch(/data-nav="options"/);
   });
 });

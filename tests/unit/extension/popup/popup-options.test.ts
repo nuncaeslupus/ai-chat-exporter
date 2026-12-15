@@ -1,5 +1,5 @@
 /**
- * Popup — "Options" submenu (lo-1789 / R5)
+ * Popup — export preferences, now in the Settings view
  *
  * Three rows and a footer. What has to hold: both checkboxes round-trip
  * through StorageService (a re-opened popup shows what was set), the green
@@ -23,8 +23,6 @@ const EN_MESSAGES: Record<string, string> = {
   statusReady: 'Ready',
   conversationUntitled: 'Untitled',
   platformClaude: 'Claude',
-  rowOptions: 'Options',
-  rowOptionsChanged: 'Some settings have been changed',
   optionShowMetaInfo: 'Show meta-info',
   optionFontScale: 'Text size',
   optionsFilenameRow: 'File name',
@@ -94,13 +92,6 @@ function toggle(id: string): HTMLInputElement {
   return document.querySelector<HTMLInputElement>(`#${id}`)!;
 }
 
-function dotHidden(): boolean {
-  // `hidden` is `string | boolean` in the current DOM lib -- it also accepts
-  // `"until-found"`, which is still hidden. Coerce rather than assert, so the
-  // helper keeps meaning "is it hidden" for every value the property can take.
-  return Boolean(document.getElementById('options-changed-dot')!.hidden);
-}
-
 /** Whatever StorageService actually wrote to chrome.storage.local. */
 async function storedPreferences(): Promise<Record<string, unknown>> {
   const stored = await chrome.storage.local.get('user_preferences');
@@ -160,53 +151,26 @@ describe('options submenu — the setting rows', () => {
   it('offers one meta-info row, not two — a message time IS meta-info', async () => {
     await loadPopup();
 
-    const labels = Array.from(document.querySelectorAll('#view-options .option-row-label')).map(
-      (node) => node.textContent
+    const labels = Array.from(document.querySelectorAll('#view-settings .option-row-label')).map(
+      (node) => node.textContent?.trim()
     );
     // The separate "Time on each message" row is gone: it governed nothing for
     // years (no parser wrote Message.timestamp), and the day-change date was
     // never a preference either — timestamps imply it.
-    expect(labels).toEqual(['Show meta-info', 'Text size', 'File name']);
+    expect(labels.filter((l) => l === 'Show meta-info')).toHaveLength(1);
   });
 
   it('opens the filename view from its row without a display juggle', async () => {
     await loadPopup();
 
-    const navRow = document.querySelector<HTMLButtonElement>('#view-options [data-nav="filename"]');
+    const navRow = document.querySelector<HTMLButtonElement>(
+      '#view-settings [data-nav="filename"]'
+    );
     expect(navRow).not.toBeNull();
     navRow!.click();
 
     expect(document.getElementById('view-filename')!.hidden).toBe(false);
-    expect(document.getElementById('view-options')!.hidden).toBe(true);
-  });
-});
-
-describe('options submenu — the changed-from-default dot', () => {
-  it('is absent at defaults, present after one change, and absent again once reverted', async () => {
-    await loadPopup();
-    expect(dotHidden()).toBe(true);
-
-    await setToggle('option-show-meta-info', false);
-    await vi.waitFor(() => {
-      expect(dotHidden()).toBe(false);
-    });
-
-    await setToggle('option-show-meta-info', true);
-    await vi.waitFor(() => {
-      expect(dotHidden()).toBe(true);
-    });
-  });
-
-  it('is still shown on a re-open, derived from storage rather than a stored flag', async () => {
-    await loadPopup();
-    await setToggle('option-show-meta-info', false);
-
-    await loadPopup();
-
-    await vi.waitFor(() => {
-      expect(dotHidden()).toBe(false);
-    });
-    expect(Object.keys(await storedPreferences())).not.toContain('optionsChanged');
+    expect(document.getElementById('view-settings')!.hidden).toBe(true);
   });
 });
 
@@ -230,7 +194,7 @@ describe('options submenu — the filename row', () => {
       expect(preview().textContent).toContain('.md');
     });
 
-    document.querySelector<HTMLElement>('[data-format-menu] [data-format="docx"]')?.click();
+    document.querySelector<HTMLElement>('#format-grid [data-format="docx"]')?.click();
 
     await vi.waitFor(() => {
       expect(preview().textContent).toBe('Test-conversation_2026-07-29.docx');
@@ -246,6 +210,6 @@ describe('options submenu — the footer', () => {
   it('has no footer band left to paint', async () => {
     await loadPopup();
 
-    expect(document.querySelector('#view-options .submenu-footer')).toBeNull();
+    expect(document.querySelector('#view-settings .submenu-footer')).toBeNull();
   });
 });

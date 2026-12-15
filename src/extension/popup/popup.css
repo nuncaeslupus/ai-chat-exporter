@@ -2,7 +2,7 @@
  * Popup styles for AI Chat Exporter extension
  *
  * Layout contract (docs/design/popup-redesign.md, direction 5a + R11 scale-up
- * + P-5 spacing pass): fixed 56px header + fixed 340px body, 436px wide.
+ * + P-5 spacing pass): fixed 56px header + fixed 412px body (D2 redesign), 436px wide.
  * Every state paints inside that box, so the popup never changes size
  * between views. Growing content scrolls in a
  * `flex:1; overflow-y:auto; min-height:0` child.
@@ -25,16 +25,16 @@
   --color-on-accent-divider: rgba(255, 255, 255, 0.22);
 
   /* Header */
-  --color-header: #06342a;
-  --color-header-muted: #0e2c25;
-  --color-header-accent: #7fd9be;
-  --color-header-text: #ffffff;
+  --color-header: #ffffff;
+  --color-header-muted: #f4f8f6;
+  --color-header-accent: #0a6b54;
+  --color-header-text: #16211e;
   /* Spec says rgba(255,255,255,.5) over the header; flattened to an opaque
      value so the WCAG contrast check can resolve it. */
-  --color-header-text-dim: #9fb3ad;
-  --color-header-pill: rgba(255, 255, 255, 0.14);
-  --color-header-pill-text: #c9ede1;
-  --color-header-dot-idle: #8fa8a0;
+  --color-header-text-dim: #4d5b56;
+  --color-header-pill: #eaf6f1;
+  --color-header-pill-text: #075343;
+  --color-header-dot-idle: #6a7470;
 
   /* Text */
   --color-text-primary: #16211e;
@@ -102,7 +102,7 @@
    */
   --popup-width: 436px;
   --header-height: 56px;
-  --body-height: 340px;
+  --body-height: 412px;
 
   /* Horizontal inset shared by every full-width band (header, setting rows,
      submenu bands). Raised from 18 to 22px in #183 ("more internal left and
@@ -110,7 +110,7 @@
      time --popup-width grew by 2x the increase so the content column keeps
      its width instead of shrinking. One token, so the next inset change is
      this line and nothing else. */
-  --pad-x: 26px;
+  --pad-x: 18px;
 
   /* How far a navigable row's chevron sits from that row's own edge (which
      already sits `--pad-x` in from the popup edge), on BOTH sides of the
@@ -129,7 +129,7 @@
      was two separate `calc(17px + 11px)` call sites with the main-view rows
      reading from neither — hence the drift. One token now, read by both, so
      they can't drift apart again. */
-  --content-column: 28px;
+  --content-column: 0px;
 
   /*
    * Vertical spacing scale (P-5: "put some order in the popup spacing...
@@ -387,6 +387,7 @@ body {
   gap: 12px;
   padding: 14px var(--pad-x);
   background: var(--color-header);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .header-logo {
@@ -442,7 +443,7 @@ body {
   background: var(--color-header-pill);
 }
 
-/* Body — fixed 340px. Every view lives inside; the box never resizes. */
+/* Body — fixed 412px. Every view lives inside; the box never resizes. */
 .popup-body {
   position: relative;
   flex: none;
@@ -535,6 +536,15 @@ body {
   flex-direction: column;
 }
 
+/* With a conversation on screen the block hugs its content, so the
+   Questions row and the format grid sit right under the title and the
+   action bar alone takes the leftover space. */
+.popup-body[data-ui-state='ready'] #view-main .view-scroll,
+.popup-body[data-ui-state='noSelection'] #view-main .view-scroll,
+.popup-body[data-ui-state='warning'] #view-main .view-scroll {
+  flex: 0 1 auto;
+}
+
 #main-content {
   display: flex;
   flex-direction: column;
@@ -618,7 +628,8 @@ body {
      26px further in than the bare 2px it had before. The right side is
      untouched — `.setting-row-chevron`'s margin math already assumes 2px of
      padding here and still gets it. */
-  padding: 0 2px 0 var(--content-column);
+  padding: 0 2px 0 12px;
+  background: var(--color-surface-sunken);
   border: none;
   border-radius: var(--radius-row);
   background: none;
@@ -632,7 +643,7 @@ body {
 }
 
 .setting-row:hover {
-  background: var(--color-surface-sunken);
+  background: var(--color-accent-wash);
 }
 
 .setting-row-label {
@@ -653,7 +664,7 @@ body {
 
 .setting-row-value {
   font-size: var(--text-sm);
-  color: var(--color-text-tertiary);
+  color: var(--color-text-body);
   font-variant-numeric: tabular-nums;
   /* Sits directly left of the chevron with no spacer between them, so it
      gets the same truncation guard as the label. */
@@ -661,19 +672,6 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* Shown only when some preference is off its default. */
-.setting-row-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-accent);
-  flex-shrink: 0;
-}
-
-.setting-row-dot[hidden] {
-  display: none;
 }
 
 .setting-row-chevron {
@@ -706,19 +704,68 @@ body {
  * 14px side padding used to be its own number, out of step with every other
  * full-width band in the popup; it now reads from `--pad-x` like the rest.
  */
+/* Format picker: all six formats visible, last one used preselected. */
+.format-grid {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 10px var(--pad-x) 0;
+}
+
+.format-tile {
+  height: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-field);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.format-tile:hover {
+  border-color: var(--color-accent);
+  background: var(--color-accent-wash);
+}
+
+.format-tile[aria-checked='true'] {
+  border: 2px solid var(--color-accent);
+  background: var(--color-accent-tint);
+  font-weight: 600;
+}
+
+.format-tile-icon {
+  width: 24px;
+  height: 24px;
+}
+
 .action-bar {
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: var(--space-loose);
-  padding: 12px var(--pad-x) var(--space-loose);
-  background: var(--color-surface-bar);
+  gap: 10px;
+  margin-top: auto;
+  padding: 12px var(--pad-x) 10px;
 }
 
-/* The unsupported / no-conversation / reload screens have nothing to export. */
+/* The unsupported / no-conversation / reload / saved screens have nothing to export. */
 .popup-body[data-ui-state='unsupported'] .action-bar,
 .popup-body[data-ui-state='noConversation'] .action-bar,
-.popup-body[data-ui-state='reload'] .action-bar {
+.popup-body[data-ui-state='reload'] .action-bar,
+.popup-body[data-ui-state='saved'] .action-bar,
+.popup-body[data-ui-state='unsupported'] .format-grid,
+.popup-body[data-ui-state='noConversation'] .format-grid,
+.popup-body[data-ui-state='reload'] .format-grid,
+.popup-body[data-ui-state='saved'] .format-grid,
+.popup-body[data-ui-state='error'] .format-grid,
+.popup-body[data-ui-state='saved'] .setting-rows {
   display: none;
 }
 
@@ -728,229 +775,43 @@ body {
   gap: 8px;
 }
 
-.split-button {
-  flex: 1;
-  height: 50px;
-  display: flex;
-  align-items: stretch;
-  border-radius: var(--radius-lg);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  overflow: hidden;
-}
-
-.split-export {
-  flex: 1;
+.action-row > button {
+  height: 48px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  padding: 0 4px 0 12px;
-  border: none;
-  background: none;
-  color: inherit;
+  gap: 8px;
+  border-radius: var(--radius-field);
   font-family: inherit;
   font-size: var(--text-action);
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.split-export:hover:not(:disabled) {
+.export-button {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.export-button:hover:not(:disabled) {
   background: var(--color-accent-pressed);
 }
 
-.split-export-icon {
-  flex-shrink: 0;
-}
-
-.split-toggle {
-  width: 42px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  border-left: 1px solid var(--color-on-accent-divider);
-  background: none;
-  color: inherit;
-  cursor: pointer;
-}
-
-.split-toggle:hover {
-  background: var(--color-on-accent-hover);
-}
-
-/* `.split-button`'s `overflow: hidden` (it clips the two halves to the
-   button's own radius) also clips the global `:focus-visible` outline below,
-   which paints outside the child's border box. An inset box-shadow survives
-   the clip instead. */
-.split-export:focus-visible,
-.split-toggle:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 2px var(--color-on-accent);
-}
-
-/* Menu open: the half stays marked and the chevron points back at the button. */
-.popup-body[data-format-menu-open='true'] .split-toggle {
-  background: var(--color-on-accent-active);
-}
-
-.popup-body[data-format-menu-open='true'] .split-toggle-chevron {
-  transform: rotate(180deg);
-}
-
-/*
- * ── Format menu ───────────────────────────────────────────────────────────
- * Floats over the main view, anchored to the split button's chevron. It is
- * positioned against `.popup-body`, so it lives entirely inside the 340px box
- * and the popup never resizes. Visibility is this one attribute.
- *
- * `left`/`right` track the action bar's own horizontal padding — `--pad-x` as
- * of P-6, up from R11's own 14px — so the menu's edges stay flush with the
- * split/print buttons below it. `bottom` is a literal, not a calc() off the
- * action bar's own parts (12 + 50 + 16 + ~18 + 16 = ~112px) — it does not
- * itself grow with `--space-loose`, it was just re-measured by hand the last
- * time that token changed.
- */
-.format-menu {
-  display: none;
-  position: absolute;
-  left: var(--pad-x);
-  right: var(--pad-x);
-  bottom: 120px;
-  /*
-   * Was a flat `max-height: 207px`, which is 51px less than the list needs:
-   * JSON never rendered at all and "Plain text" was sliced in half, with no
-   * scrollbar to say so -- a format you cannot see is a format you do not
-   * know exists. The cap now follows the space the menu actually has (the
-   * body, less this 120px offset and the 12px it keeps off the header), so a
-   * seventh format scrolls instead of vanishing.
-   */
-  max-height: calc(100% - 132px);
-  flex-direction: column;
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-menu);
+.export-button-label {
   overflow: hidden;
-}
-
-.popup-body[data-format-menu-open='true'] .format-menu {
-  display: flex;
-}
-
-/*
- * The popup sizes itself to its content, and on a short conversation that
- * left only 220px above the action bar for a menu whose six formats need
- * 258px. The menu cannot move down -- below it is the Export button it
- * belongs to. So the popup grows for as long as the menu is open: 258px of
- * menu + the 132px of offsets above, rounded up for slack.
- */
-.popup-body[data-format-menu-open='true'] {
-  min-height: 396px;
-}
-
-/* Everything behind the menu steps back and stops taking clicks — without
-   `pointer-events: none` a click through the dimmed area still hit whatever
-   was under it (e.g. the Content row), navigating away with the menu left
-   open. The action bar keeps its colour and stays clickable — the button it
-   belongs to is what opened the menu. */
-.popup-body[data-format-menu-open='true'] .view-scroll,
-.popup-body[data-format-menu-open='true'] .setting-rows {
-  opacity: 0.35;
-  pointer-events: none;
-}
-
-.format-menu-label {
-  flex: none;
-  padding: 8px 12px 5px;
-  font-size: var(--text-3xs);
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  /* Spec paints this label #9AA5A1 — 2.35:1 on white, well under AA even as a
-     10px cap. Uses the secondary text token instead, which already clears
-     4.5:1 on every surface in this palette. */
-  color: var(--color-text-secondary);
-}
-
-.format-menu-list {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 0 7px 7px;
-}
-
-.format-row {
-  /* Without `flex:none` the six rows collapse inside the scrolling column —
-     the spec calls this out by name, and it is the whole reason the menu has
-     a fixed row height at all. R11 re-measured the list: 228px of rows in a
-     177px band. The six formats still cannot all be visible at once (the menu
-     would have to start above the top of the box), so it still scrolls. */
-  flex: none;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 9px;
-  border: none;
-  border-radius: var(--radius-row);
-  background: none;
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.format-row:hover {
-  background: var(--color-surface-hover);
-}
-
-.format-row-icon {
-  width: 17px;
-  height: 17px;
-  flex-shrink: 0;
-}
-
-.format-row-name {
-  flex: 1;
-  font-size: var(--text-md);
-  color: var(--color-text-body);
-}
-
-.format-row-check {
-  display: none;
-  flex-shrink: 0;
-  color: var(--color-accent);
-}
-
-/* The chosen row. Tinted, bolder and checked — three cues, since the tint
-   alone is a colour-only signal. */
-.format-row[aria-checked='true'] {
-  background: var(--color-accent-tint);
-}
-
-.format-row[aria-checked='true'] .format-row-name {
-  font-weight: 700;
-  color: var(--color-accent-pressed);
-}
-
-.format-row[aria-checked='true'] .format-row-check {
-  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .print-button {
   flex: none;
-  width: 50px;
-  height: 50px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1.5px solid var(--color-border-strong);
-  border-radius: var(--radius-lg);
+  padding: 0 16px;
+  border: 1px solid var(--color-border-strong);
   background: var(--color-surface);
   color: var(--color-accent);
-  cursor: pointer;
 }
 
 .print-button:hover:not(:disabled) {
@@ -958,18 +819,28 @@ body {
   background: var(--color-accent-wash);
 }
 
+.export-button:disabled,
 .print-button:disabled {
   border-color: var(--color-disabled-border);
-  color: var(--color-disabled-icon);
+  background: var(--color-disabled-surface);
+  color: var(--color-disabled-text);
   cursor: not-allowed;
+}
+
+/* Privacy promise on the left, a quiet rating link on the right. */
+.footer-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--text-2xs);
+  color: var(--color-text-secondary);
 }
 
 .privacy-line {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: var(--text-2xs);
+  gap: 5px;
   color: var(--color-text-secondary);
 }
 
@@ -977,59 +848,116 @@ body {
   flex-shrink: 0;
 }
 
-/* Rating ask: its own highlighted row, in the warning (amber) palette so it
-   reads as a friendly note rather than another control. */
+.footer-rate {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.footer-rate:hover,
+.footer-rate:focus-visible {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+/* Decorative: the link text says what it does. */
+.rate-stars {
+  color: var(--color-warning-stroke);
+  letter-spacing: 1px;
+}
+
+/* Saved screen. */
+.state-circle.state-circle--done {
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+}
+
+.saved-path {
+  word-break: break-all;
+}
+
+.saved-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.saved-actions [hidden] {
+  display: none;
+}
+
+.state-button.state-button--secondary {
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-accent);
+}
+
+.state-button.state-button--secondary:hover {
+  background: var(--color-accent-wash);
+}
+
+/* Rating ask on the Saved screen, after a few exports. */
 .rate-card {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 7px 10px;
-  border: 1px solid var(--color-warning-dot);
+  gap: 8px;
+  margin-top: 6px;
+  padding: 10px 12px;
   border-radius: var(--radius-lg);
   background: var(--color-warning-surface);
   color: var(--color-warning-text);
   font-size: var(--text-xs);
+  text-align: left;
 }
 
 .rate-card[hidden] {
   display: none;
 }
 
-.rate-star {
-  color: var(--color-warning-stroke);
-}
-
 .rate-link {
-  color: var(--color-warning-text-strong);
-  font-weight: 600;
+  font-size: var(--text-3xl);
   text-decoration: none;
-}
-
-.rate-link:hover,
-.rate-link:focus-visible {
-  text-decoration: underline;
 }
 
 .rate-dismiss {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
-  margin-left: 2px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: none;
-  border-radius: 50%;
+  border-radius: var(--radius-chip);
   background: none;
-  color: var(--color-warning-text-soft);
+  color: var(--color-warning-text);
   cursor: pointer;
 }
 
-.rate-dismiss:hover,
-.rate-dismiss:focus-visible {
-  color: var(--color-warning-text-strong);
-  background: var(--color-warning-dot);
+/* Settings sections. */
+.settings-section {
+  margin: 14px 0 2px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-3xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.settings-section:first-child {
+  margin-top: 6px;
+  padding-top: 0;
+  border-top: none;
+}
+
+.settings-note {
+  font-size: var(--text-2xs);
+  color: var(--color-text-secondary);
 }
 
 section {
@@ -1040,7 +968,7 @@ section {
 
 /*
  * ── Submenus (Content, Options) ───────────────────────────────────────────
- * Three bands in the same 340px box: header and footer are `flex:none`, only
+ * Three bands in the same body box: header and footer are `flex:none`, only
  * the middle band scrolls. Nothing here can grow the popup. The header, the
  * footer bar and the Done button are shared by every submenu; what differs
  * is only the band between them.
@@ -1049,50 +977,35 @@ section {
   flex: none;
   display: flex;
   align-items: center;
-  /*
-   * No gap, deliberately: the back button's box is shifted left so its glyph
-   * lands on the band edge (26px) and its footprint still ends on the label
-   * column (54px) -- see `.submenu-back`. A gap here pushed every submenu
-   * title to 63px, which matched neither column, so "Options", "Settings"
-   * and "Choose pairs" each sat 9px right of the labels underneath them.
-   */
-  gap: 0;
-  padding: 13px var(--pad-x) 9px;
+  gap: 4px;
+  min-height: 48px;
+  padding: 4px var(--pad-x) 4px 8px;
+  background: var(--color-surface-sunken);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .submenu-back {
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   display: flex;
   align-items: center;
-  /*
-   * P-6 centred the glyph, then found it sat right of the row content below
-   * it and set `justify-content: flex-start` instead — which fixed that but
-   * left the 7px glyph jammed against the box's left edge with 21px of dead
-   * space on the other side ("not centred in their box", P-7).
-   *
-   * Both complaints are real and don't have to conflict: `center` puts the
-   * glyph in the middle of the 28px box, then the margins below shift the
-   * whole box left by exactly that same offset — (28px box - 7px glyph) / 2
-   * — so the *centred* glyph lands back on the content column instead of
-   * center landing 10.5px right of it. `margin-right` gives back what
-   * `margin-left` takes so the box's total footprint is unchanged and the
-   * title next to it does not move. The hit target stays the full 28x28px;
-   * only its position shifts.
-   */
   justify-content: center;
-  margin-left: calc((7px - 28px) / 2);
-  margin-right: calc((28px - 7px) / 2);
   border: none;
-  border-radius: var(--radius-chip);
-  background: var(--color-surface-key);
-  color: var(--color-text-secondary);
+  border-radius: var(--radius-row);
+  background: none;
+  color: var(--color-text-primary);
   cursor: pointer;
 }
 
 .submenu-back:hover {
   background: var(--color-surface-hover);
+}
+
+.submenu-title:focus,
+.conversation-title:focus,
+.state-title:focus {
+  outline: none;
 }
 
 .submenu-title {
@@ -1292,10 +1205,6 @@ section {
  * ── Options submenu ───────────────────────────────────────────────────────
  * Three rows and nothing else — no examples, no explanatory paragraphs.
  */
-.options-header {
-  padding-bottom: 7px;
-}
-
 .options-list {
   flex: 1;
   min-height: 0;
@@ -1467,8 +1376,8 @@ section {
 
 /* Navigation row: label over the filename, chevron aligned to the label. */
 .option-row--nav {
-  align-items: flex-start;
-  padding: var(--space-loose) 0;
+  align-items: center;
+  padding: 12px 0;
 }
 
 .option-row--nav:hover {
@@ -1476,20 +1385,10 @@ section {
 }
 
 /* Keeps the label on the same left edge as the two checkbox rows above. */
-.option-row-gutter {
-  flex: none;
-  width: 17px;
-}
-
-.option-row-stack {
+.option-row-filename {
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.option-row-filename {
+  text-align: right;
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   color: var(--color-text-tertiary);
@@ -1522,21 +1421,18 @@ section {
  * the redundant Done, so the band went with it rather than paint empty.
  */
 .options-footer {
-  gap: 9px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 0 14px;
   font-size: var(--text-2xs);
   color: var(--color-text-secondary);
 }
 
 .options-footer-version {
+  margin-left: auto;
   font-variant-numeric: tabular-nums;
-}
-
-.options-footer-dot {
-  flex: none;
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--color-text-muted);
 }
 
 .options-footer-link {
@@ -1555,10 +1451,6 @@ section {
  * or a literal font-size — the chips ride the same type scale as everything
  * else, so a future scale bump carries them along.
  */
-.filename-header {
-  padding-bottom: 7px;
-}
-
 /* `Default`, the header's restore link. */
 .filename-default {
   flex: none;
@@ -1730,7 +1622,6 @@ section {
  * Colours are the existing border tokens, so dark mode is free.
  */
 .view-scroll,
-.format-menu-list,
 .qa-selection-list,
 .options-list,
 .filename-body,
@@ -1741,7 +1632,6 @@ section {
 }
 
 .view-scroll::-webkit-scrollbar,
-.format-menu-list::-webkit-scrollbar,
 .qa-selection-list::-webkit-scrollbar,
 .options-list::-webkit-scrollbar,
 .filename-body::-webkit-scrollbar,
@@ -1756,7 +1646,6 @@ section {
 }
 
 .view-scroll::-webkit-scrollbar-track,
-.format-menu-list::-webkit-scrollbar-track,
 .qa-selection-list::-webkit-scrollbar-track,
 .options-list::-webkit-scrollbar-track,
 .filename-body::-webkit-scrollbar-track,
@@ -1766,7 +1655,6 @@ section {
 }
 
 .view-scroll::-webkit-scrollbar-thumb,
-.format-menu-list::-webkit-scrollbar-thumb,
 .qa-selection-list::-webkit-scrollbar-thumb,
 .options-list::-webkit-scrollbar-thumb,
 .filename-body::-webkit-scrollbar-thumb,
@@ -1777,7 +1665,6 @@ section {
 }
 
 .view-scroll::-webkit-scrollbar-thumb:hover,
-.format-menu-list::-webkit-scrollbar-thumb:hover,
 .qa-selection-list::-webkit-scrollbar-thumb:hover,
 .options-list::-webkit-scrollbar-thumb:hover,
 .filename-body::-webkit-scrollbar-thumb:hover,
@@ -1790,7 +1677,7 @@ section {
  * ── Secondary states ──────────────────────────────────────────────────────
  * Exactly one block paints, picked by `data-ui-state` on the body box. No JS
  * display juggling, so two states can never be visible at once — and each one
- * still lives inside the same 340px, so the popup does not resize.
+ * still lives inside the same body box, so the popup does not resize.
  */
 .state-block {
   display: none;
@@ -1799,14 +1686,16 @@ section {
 .popup-body[data-ui-state='detecting'] #state-detecting,
 .popup-body[data-ui-state='unsupported'] #state-unsupported,
 .popup-body[data-ui-state='noConversation'] #state-no-conversation,
-.popup-body[data-ui-state='reload'] #state-reload {
+.popup-body[data-ui-state='reload'] #state-reload,
+.popup-body[data-ui-state='saved'] #state-saved {
   display: flex;
 }
 
 .popup-body[data-ui-state='detecting'] #main-content,
 .popup-body[data-ui-state='unsupported'] #main-content,
 .popup-body[data-ui-state='noConversation'] #main-content,
-.popup-body[data-ui-state='reload'] #main-content {
+.popup-body[data-ui-state='reload'] #main-content,
+.popup-body[data-ui-state='saved'] #main-content {
   display: none;
 }
 
@@ -2111,22 +2000,6 @@ section {
 
 .popup-body[data-ui-state='noSelection'] .setting-row[data-nav='content'] .setting-row-chevron {
   color: var(--color-warning-action);
-}
-
-/* Inert export button: detecting has nothing yet, noSelection has nothing left. */
-.popup-body[data-ui-state='detecting'] .split-button,
-.popup-body[data-ui-state='noSelection'] .split-button {
-  background: var(--color-disabled-surface);
-  color: var(--color-disabled-text);
-}
-
-.popup-body[data-ui-state='detecting'] .split-toggle,
-.popup-body[data-ui-state='noSelection'] .split-toggle {
-  border-left-color: var(--color-disabled-border);
-}
-
-.split-export:disabled {
-  cursor: not-allowed;
 }
 
 /*

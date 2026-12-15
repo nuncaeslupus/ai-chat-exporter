@@ -27,8 +27,7 @@ const EN_MESSAGES: Record<string, string> = {
   statusReady: 'Ready',
   conversationUntitled: 'Untitled',
   platformClaude: 'Claude',
-  rowOptions: 'Options',
-  rowOptionsChanged: 'Some settings have been changed',
+  rowContent: 'Questions',
   settingsButtonLabel: 'Settings',
   settingsTitle: 'Settings',
   settingsThemeLabel: 'Theme',
@@ -187,7 +186,7 @@ beforeEach(() => {
 });
 
 describe('gear view — entry point', () => {
-  it('opens from the header gear button, beside Options', async () => {
+  it('opens from the header gear button', async () => {
     await loadPopup();
 
     expect(document.getElementById('header-gear')).not.toBeNull();
@@ -195,8 +194,8 @@ describe('gear view — entry point', () => {
 
     expect(document.getElementById('view-settings')!.hidden).toBe(false);
     expect(document.getElementById('view-main')!.hidden).toBe(true);
-    // Options is untouched -- still its own row, still reachable on its own.
-    expect(document.querySelector('.setting-row[data-nav="options"]')).not.toBeNull();
+    // Questions stays on the main screen: it is per export, not a setting.
+    expect(document.querySelector('.setting-row[data-nav="content"]')).not.toBeNull();
   });
 });
 
@@ -227,16 +226,6 @@ describe('gear view — theme', () => {
 
     const userPrefs: Record<string, unknown> = await chrome.storage.local.get('user_preferences');
     expect((userPrefs.user_preferences as { theme?: unknown } | undefined)?.theme).toBeUndefined();
-  });
-
-  it('does not trip the Options row changed-dot -- theme is app-level, not per-export', async () => {
-    await loadPopup();
-    const dot = () => document.getElementById('options-changed-dot')!;
-    expect(dot().hidden).toBe(true);
-
-    await chooseTheme('dark');
-
-    expect(dot().hidden).toBe(true);
   });
 
   /**
@@ -301,16 +290,18 @@ describe('gear view — language', () => {
 
   it('repaints the popup in the chosen language, static text and runtime text alike', async () => {
     await loadPopup();
-    expect(document.querySelector('[data-i18n="rowOptions"]')?.textContent).toBe('Options');
+    expect(document.querySelector('[data-i18n="rowContent"]')?.textContent).toBe('Questions');
 
     await chooseLanguage('es');
 
     // Static, via localizeHtmlPage().
-    expect(document.querySelector('[data-i18n="rowOptions"]')?.textContent).toBe('Opciones');
+    expect(document.querySelector('[data-i18n="rowContent"]')?.textContent).toBe('Preguntas');
     // Built at runtime — `localizeHtmlPage()` never touches this node, so it
     // only changes if the re-render after the switch reached it too.
     await vi.waitFor(() => {
-      expect(document.getElementById('export-button-label')?.textContent).toBe('Exportar Markdown');
+      expect(document.getElementById('export-button-label')?.textContent).toBe(
+        'Guardar como Markdown'
+      );
     });
     expect(document.documentElement.lang).toBe('es');
   });
@@ -340,16 +331,6 @@ describe('gear view — language', () => {
     ).toBeUndefined();
   });
 
-  it('does not trip the Options row changed-dot -- language is app-level, not per-export', async () => {
-    await loadPopup();
-    const dot = () => document.getElementById('options-changed-dot')!;
-    expect(dot().hidden).toBe(true);
-
-    await chooseLanguage('it');
-
-    expect(dot().hidden).toBe(true);
-  });
-
   /**
    * Preferences sync across devices and outlive an update, so a value naming a
    * bundle this build no longer ships must not leave the popup fetching a file
@@ -361,18 +342,20 @@ describe('gear view — language', () => {
     await loadPopup();
 
     expect(languageSelect().value).toBe('auto');
-    expect(document.querySelector('[data-i18n="rowOptions"]')?.textContent).toBe('Options');
+    expect(document.querySelector('[data-i18n="rowContent"]')?.textContent).toBe('Questions');
   });
 });
 
 describe('gear view — About', () => {
-  it('carries the version and the two links -- moved from the Options footer', async () => {
+  it('carries the version and the links in its own About section', async () => {
     await loadPopup();
 
-    const footer = document.querySelector('#view-settings .submenu-footer');
+    const footer = document.querySelector('#view-settings .options-footer');
     expect(footer?.querySelector('#settings-footer-version')?.textContent).toBe('v1.1.1');
-    const links = Array.from(footer?.querySelectorAll('a') ?? []).map((a) => a.textContent?.trim());
-    expect(links).toEqual(['Privacy', 'GitHub', 'Rate']);
+    const links = Array.from(footer?.querySelectorAll('a') ?? []).map((a) =>
+      a.textContent?.replace(/\s+/g, ' ').trim()
+    );
+    expect(links).toEqual(['Privacy', 'GitHub', '★★★★★ Rate']);
     // The footer's Done went with the redundant back-navigation pass; the
     // header chevron is the single way out of every submenu now.
     expect(footer?.querySelector('[data-nav="main"]')).toBeNull();

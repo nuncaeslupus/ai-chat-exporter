@@ -28,7 +28,7 @@ const POPUP_HTML = readFileSync(
  */
 const POPUP_BODY = /<body>([\s\S]*)<\/body>/.exec(POPUP_HTML)?.[1] ?? '';
 
-const VIEWS = ['main', 'content', 'options', 'filename'] as const;
+const VIEWS = ['main', 'content', 'settings', 'filename'] as const;
 
 const mockTabsQuery = vi.fn();
 const mockTabsSendMessage = vi.fn();
@@ -120,7 +120,7 @@ describe('popup view router', () => {
     expect(bodyBox().dataset.view).toBe(view);
   });
 
-  it.each(['content', 'options', 'filename'])('Esc returns to main from %s', async (view) => {
+  it.each(['content', 'settings', 'filename'])('Esc returns to main from %s', async (view) => {
     await loadPopup();
     navigateTo(view);
     expect(bodyBox().dataset.view).toBe(view);
@@ -135,39 +135,6 @@ describe('popup view router', () => {
     await loadPopup();
     pressEscape();
     expect(visibleViews()).toEqual(['main']);
-  });
-
-  it('tracks the format menu separately, and Esc closes it before leaving the view', async () => {
-    await loadPopup();
-    document.body.insertAdjacentHTML('beforeend', '<button data-format-menu-toggle></button>');
-    navigateTo('content');
-
-    document.querySelector<HTMLElement>('[data-format-menu-toggle]')?.click();
-    expect(bodyBox().dataset.formatMenuOpen).toBe('true');
-
-    // First Esc closes the menu and keeps the view...
-    pressEscape();
-    expect(bodyBox().dataset.formatMenuOpen).toBe('false');
-    expect(bodyBox().dataset.view).toBe('content');
-
-    // ...the second backs out to main.
-    pressEscape();
-    expect(bodyBox().dataset.view).toBe('main');
-  });
-
-  it('closes the format menu on a click outside it', async () => {
-    await loadPopup();
-    document.body.insertAdjacentHTML(
-      'beforeend',
-      '<button data-format-menu-toggle></button><div data-format-menu><button id="in-menu"></button></div>'
-    );
-
-    document.querySelector<HTMLElement>('[data-format-menu-toggle]')?.click();
-    document.getElementById('in-menu')?.click();
-    expect(bodyBox().dataset.formatMenuOpen).toBe('true');
-
-    document.getElementById('conversation-title')?.click();
-    expect(bodyBox().dataset.formatMenuOpen).toBe('false');
   });
 });
 
@@ -349,7 +316,7 @@ describe('popup geometry and type tokens', () => {
   it.each([
     ['--popup-width', '436px'],
     ['--header-height', '56px'],
-    ['--body-height', '340px'],
+    ['--body-height', '412px'],
   ])('declares %s as %s', (token, value) => {
     expect(ROOT_BLOCK).toContain(`${token}: ${value};`);
   });
@@ -379,16 +346,13 @@ describe('popup geometry and type tokens', () => {
    */
   it.each([
     ['--text-action: 14px', ROOT_BLOCK],
-    ['height: 50px', /\.split-button\s*\{([^}]*)\}/.exec(POPUP_CSS)?.[1] ?? ''],
-    ['width: 42px', /\.split-toggle\s*\{([^}]*)\}/.exec(POPUP_CSS)?.[1] ?? ''],
-    ['width: 50px', /\.print-button\s*\{([^}]*)\}/.exec(POPUP_CSS)?.[1] ?? ''],
-    ['height: 50px', /\.print-button\s*\{([^}]*)\}/.exec(POPUP_CSS)?.[1] ?? ''],
+    ['height: 48px', /\.action-row > button\s*\{([^}]*)\}/.exec(POPUP_CSS)?.[1] ?? ''],
   ])('keeps the action bar at its 5a size: %s', (declaration, block) => {
     expect(block).toContain(declaration);
   });
 
   it('sizes the export label off the action token, not the scale', () => {
-    const block = /\.split-export\s*\{([^}]*)\}/.exec(POPUP_CSS)?.[1] ?? '';
+    const block = /\.action-row > button\s*\{([^}]*)\}/.exec(POPUP_CSS)?.[1] ?? '';
     expect(block).toContain('font-size: var(--text-action);');
   });
 });
@@ -413,35 +377,14 @@ describe('popup CSS accessibility rules', () => {
   it('declares an error-card, shown only in the error ui-state', () => {
     expect(POPUP_CSS).toMatch(/\.popup-body\[data-ui-state='error'\]\s*\.error-card\s*\{/);
   });
-
-  it('gives the split button halves their own focus ring, since .split-button clips the global outline', () => {
-    // `.split-button` sets `overflow: hidden` to clip its two halves to its
-    // own radius, which also clips 3 of the 4 sides of the global
-    // `:focus-visible` outline (it paints outside the child's border box).
-    // An inset box-shadow survives the clip.
-    expect(POPUP_CSS).toMatch(
-      /\.split-export:focus-visible,\s*\n\.split-toggle:focus-visible\s*\{[^}]*box-shadow:\s*inset/
-    );
-  });
-
-  it('makes the dimmed backdrop behind the open format menu inert to clicks', () => {
-    // Without `pointer-events: none`, a click through the dimmed
-    // `.view-scroll` / `.setting-rows` still hit whatever was under it (e.g.
-    // the Content row), navigating away while leaving the menu open.
-    const block =
-      /\.popup-body\[data-format-menu-open='true'\] \.view-scroll,\s*\n\.popup-body\[data-format-menu-open='true'\] \.setting-rows\s*\{([^}]*)\}/.exec(
-        POPUP_CSS
-      )?.[1] ?? '';
-    expect(block).toContain('pointer-events: none');
-  });
 });
 
 describe('popup layout comment stays honest about the box size', () => {
-  it('documents the body box at its real 340px/396px size, not the pre-P5 320px/378px', () => {
-    expect(POPUP_HTML).not.toMatch(/320px body/);
-    expect(POPUP_HTML).not.toMatch(/378px tall/);
-    expect(POPUP_HTML).toMatch(/340px body/);
-    expect(POPUP_HTML).toMatch(/396px tall/);
+  it('documents the body box at its real 412px/468px size', () => {
+    expect(POPUP_HTML).not.toMatch(/340px body/);
+    expect(POPUP_HTML).not.toMatch(/396px tall/);
+    expect(POPUP_HTML).toMatch(/412px body/);
+    expect(POPUP_HTML).toMatch(/468px tall/);
   });
 });
 
@@ -504,7 +447,7 @@ describe('popup CSS style consistency (POPUP-1)', () => {
  * test lets the next new view reintroduce it unnoticed.
  */
 describe('submenu exits', () => {
-  const SUBMENUS = ['content', 'options', 'settings', 'report', 'filename'] as const;
+  const SUBMENUS = ['content', 'settings', 'report', 'filename'] as const;
 
   function view(name: string): Element {
     const section = document.getElementById(`view-${name}`);
@@ -539,5 +482,12 @@ describe('submenu exits', () => {
 
     expect(action?.className).toContain('submenu-done');
     expect(action?.hasAttribute('data-nav')).toBe(false);
+  });
+});
+
+describe('popup Saved state', () => {
+  it('paints the Saved block and hides the main content once a file is saved', () => {
+    expect(POPUP_CSS).toMatch(/\.popup-body\[data-ui-state='saved'\] #state-saved\s*[,{]/);
+    expect(POPUP_CSS).toMatch(/\.popup-body\[data-ui-state='saved'\] #main-content\s*[,{]/);
   });
 });

@@ -67,7 +67,7 @@ describe('applyLanguagePreference', () => {
 
     await applyLanguagePreference('auto');
 
-    expect(getMessage('rowOptions')).toBe('rowOptions[browser-de]');
+    expect(getMessage('settingsTitle')).toBe('settingsTitle[browser-de]');
     expect(getUILanguage()).toBe('de');
   });
 
@@ -77,7 +77,7 @@ describe('applyLanguagePreference', () => {
 
     await applyLanguagePreference('es');
 
-    expect(getMessage('rowOptions')).toBe('Opciones');
+    expect(getMessage('settingsTitle')).toBe('Configuración');
     expect(getMessage('submenuBack')).toBe('Volver');
     expect(getUILanguage()).toBe('es');
   });
@@ -88,7 +88,7 @@ describe('applyLanguagePreference', () => {
 
     await applyLanguagePreference('en');
 
-    expect(getMessage('rowOptions')).toBe('Options');
+    expect(getMessage('settingsTitle')).toBe('Settings');
     expect(getUILanguage()).toBe('en');
   });
 
@@ -99,7 +99,7 @@ describe('applyLanguagePreference', () => {
     await applyLanguagePreference('es');
     await applyLanguagePreference('auto');
 
-    expect(getMessage('rowOptions')).toBe('rowOptions[browser-de]');
+    expect(getMessage('settingsTitle')).toBe('settingsTitle[browser-de]');
     expect(getUILanguage()).toBe('de');
   });
 });
@@ -112,7 +112,7 @@ describe('getMessage under an override', () => {
     await applyLanguagePreference('es');
 
     // `exportButtonFormat` is "Exportar $1" in es.
-    expect(getMessage('exportButtonFormat', 'Markdown')).toBe('Exportar Markdown');
+    expect(getMessage('exportButtonFormat', 'Markdown')).toBe('Guardar como Markdown');
     // `pairChooserSummary` takes three.
     expect(getMessage('pairChooserSummary', ['2', '14', '4.120'])).toContain('2');
   });
@@ -139,12 +139,12 @@ describe('getMessage under an override', () => {
   it('falls back to English for a key the pinned bundle has not translated', async () => {
     browserSpeaking('de');
     serveBundles({
-      es: JSON.stringify({ rowOptions: { message: 'Opciones' } }),
+      es: JSON.stringify({ settingsTitle: { message: 'Configuración' } }),
     });
 
     await applyLanguagePreference('es');
 
-    expect(getMessage('rowOptions')).toBe('Opciones');
+    expect(getMessage('settingsTitle')).toBe('Configuración');
     expect(getMessage('submenuBack')).toBe('Back');
   });
 
@@ -170,7 +170,7 @@ describe('getMessage under an override', () => {
 
     await applyLanguagePreference('es');
 
-    expect(getMessage('rowOptions')).toBe('rowOptions[browser-de]');
+    expect(getMessage('settingsTitle')).toBe('settingsTitle[browser-de]');
     expect(getUILanguage()).toBe('de');
   });
 
@@ -180,7 +180,7 @@ describe('getMessage under an override', () => {
 
     await applyLanguagePreference('es');
 
-    expect(getMessage('rowOptions')).toBe('rowOptions[browser-de]');
+    expect(getMessage('settingsTitle')).toBe('settingsTitle[browser-de]');
   });
 
   /**
@@ -191,12 +191,12 @@ describe('getMessage under an override', () => {
     browserSpeaking('de');
     serveBundles();
     await applyLanguagePreference('es');
-    expect(getMessage('rowOptions')).toBe('Opciones');
+    expect(getMessage('settingsTitle')).toBe('Configuración');
 
     vi.stubGlobal('fetch', () => Promise.resolve({ ok: false, status: 404 }));
     await applyLanguagePreference('fr');
 
-    expect(getMessage('rowOptions')).toBe('rowOptions[browser-de]');
+    expect(getMessage('settingsTitle')).toBe('settingsTitle[browser-de]');
   });
 
   it('needs no chrome.runtime.getURL to stay usable (plain page / test context)', async () => {
@@ -208,6 +208,6 @@ describe('getMessage under an override', () => {
 
     await applyLanguagePreference('es');
 
-    expect(getMessage('rowOptions')).toBe('rowOptions[browser-de]');
+    expect(getMessage('settingsTitle')).toBe('settingsTitle[browser-de]');
   });
 });

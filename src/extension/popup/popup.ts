@@ -32,12 +32,7 @@ import {
   type ThemePreference,
 } from '../../core/types/config';
 import { StorageService } from '../../shared/storage';
-import {
-  DEFAULT_PREFERENCES,
-  MESSAGE_TYPES,
-  RETRYABLE_WARNING_KEYS,
-  WARNING_KEYS,
-} from '../../shared/constants';
+import { MESSAGE_TYPES, RETRYABLE_WARNING_KEYS, WARNING_KEYS } from '../../shared/constants';
 import { SelectionService } from '../../core/services/selection-service';
 import { FilenameService } from '../../core/services/filename-service';
 import { formatDriftReport } from '../../core/drift/format-report';
@@ -56,7 +51,7 @@ import {
  * The popup's views. Only one is visible at a time and they all render
  * inside the same fixed-height body box, so switching never resizes the popup.
  */
-const VIEWS = ['main', 'content', 'options', 'filename', 'report', 'settings'] as const;
+const VIEWS = ['main', 'content', 'filename', 'report', 'settings'] as const;
 type PopupView = (typeof VIEWS)[number];
 
 function isPopupView(value: string): value is PopupView {
@@ -72,6 +67,7 @@ type UiState =
   | 'unsupported'
   | 'noConversation'
   | 'reload'
+  | 'saved'
   | 'error';
 
 /**
@@ -345,7 +341,6 @@ class PopupController {
    * overwrite the entry that opened its parent.
    */
   private viewEntryTrigger = new Map<PopupView, HTMLElement>();
-  private formatMenuOpen = false;
   private uiState: UiState = 'detecting';
   private routerBound = false;
   private pageReady = false;
@@ -380,7 +375,6 @@ class PopupController {
 
     // Start on the main view, in the detecting state
     this.setView('main');
-    this.setFormatMenuOpen(false);
     this.setUiState('detecting');
 
     // Platform links for the unsupported screen, straight off the registry
@@ -436,8 +430,6 @@ class PopupController {
 
     this.filenamePieces = prefs.filenamePieces ? clonePieces(prefs.filenamePieces) : undefined;
     this.renderFilenameBuilder();
-
-    await this.updateOptionsDot();
 
     // Popup-only theme (the gear view), stored separately from the export
     // preferences above -- see StorageService.getThemePreference.
@@ -570,91 +562,43 @@ class PopupController {
       ?.focus();
   }
 
-  private setFormatMenuOpen(open: boolean): void {
-    const wasOpen = this.formatMenuOpen;
-    this.formatMenuOpen = open;
-    this.bodyBox()?.setAttribute('data-format-menu-open', String(open));
-    const toggle = document.getElementById('format-menu-toggle');
-    toggle?.setAttribute('aria-expanded', String(open));
-    // Everything behind the floating menu steps out of the tab order and hit
-    // testing while it is open, not just visually (opacity alone left it
-    // reachable and clickable underneath the menu).
-    for (const el of this.formatMenuBackgroundElements()) {
-      if (open) {
-        el.setAttribute('inert', '');
-      } else {
-        el.removeAttribute('inert');
-      }
+  /**
+   * The format grid is one radio group: arrow keys move the choice (and the
+   * focus) between tiles, wrapping, the way native radios behave.
+   */
+  private handleFormatGridKeydown(event: KeyboardEvent): boolean {
+    const tiles = [...document.querySelectorAll<HTMLElement>('#format-grid [data-format]')];
+    const current = tiles.indexOf(document.activeElement as HTMLElement);
+    if (current < 0) return false;
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    let next: number;
+    if (step !== undefined) next = (current + step + tiles.length) % tiles.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = tiles.length - 1;
+    else return false;
+    event.preventDefault();
+    const tile = tiles[next];
+    const format = tile?.dataset.format;
+    if (tile && format !== undefined && isExportFormat(format)) {
+      this.handleFormatChange(format);
+      tile.focus();
     }
-    if (open) {
-      this.revealSelectedFormatRow();
-    } else if (wasOpen) {
-      // Closing hands focus back to the chevron that opened the menu — but
-      // only when a menu was actually open. `initialize()` also calls this to
-      // paint the closed state, and focusing then left the popup opening with
-      // a focus ring on the chevron (Chrome treats the first programmatic
-      // focus in a fresh document as keyboard-initiated, so `:focus-visible`
-      // matched), which read as a half-pressed Export button.
-      toggle?.focus();
-    }
+    return true;
   }
 
-  private formatMenuBackgroundElements(): HTMLElement[] {
-    return [
-      document.querySelector<HTMLElement>('.view-scroll'),
-      document.querySelector<HTMLElement>('.setting-rows'),
-      document.getElementById('print-button'),
-    ].filter((el): el is HTMLElement => el !== null);
+  private formatTile(format: ExportFormat): HTMLElement | null {
+    return document.querySelector<HTMLElement>(`#format-grid [data-format="${format}"]`);
   }
 
   /**
-   * The menu scrolls; the format already in use has to be the one you see when
-   * it opens, not a row you have to hunt for. jsdom ships no `scrollIntoView`,
-   * hence the guard. Also moves focus into the menu, onto that same row — the
-   * menu declares `role="menu"`, so AT users expect focus to land inside it.
+   * Mark the chosen tile. `aria-checked` is both the a11y state and the cue
+   * CSS paints; roving tabindex keeps the group a single Tab stop.
    */
-  private revealSelectedFormatRow(): void {
-    const row = this.formatRow(this.selectedFormat);
-    if (row && typeof row.scrollIntoView === 'function') {
-      row.scrollIntoView({ block: 'nearest' });
-    }
-    row?.focus();
-  }
-
-  /** Arrow/Home/End roving focus between the format rows, while the menu is open. */
-  private handleFormatMenuKeydown(event: KeyboardEvent): void {
-    const rows = [...document.querySelectorAll<HTMLElement>('[data-format-menu] [data-format]')];
-    if (rows.length === 0) return;
-    const current = rows.indexOf(document.activeElement as HTMLElement);
-    let next: number;
-    switch (event.key) {
-      case 'ArrowDown':
-        next = current < 0 ? 0 : (current + 1) % rows.length;
-        break;
-      case 'ArrowUp':
-        next = current < 0 ? rows.length - 1 : (current - 1 + rows.length) % rows.length;
-        break;
-      case 'Home':
-        next = 0;
-        break;
-      case 'End':
-        next = rows.length - 1;
-        break;
-      default:
-        return;
-    }
-    event.preventDefault();
-    rows[next]?.focus();
-  }
-
-  private formatRow(format: ExportFormat): HTMLElement | null {
-    return document.querySelector<HTMLElement>(`[data-format-menu] [data-format="${format}"]`);
-  }
-
-  /** Mark the chosen row. `aria-checked` is both the a11y state and the cue CSS paints. */
   private syncFormatRows(): void {
-    document.querySelectorAll<HTMLElement>('[data-format-menu] [data-format]').forEach((row) => {
-      row.setAttribute('aria-checked', String(row.dataset.format === this.selectedFormat));
+    document.querySelectorAll<HTMLElement>('#format-grid [data-format]').forEach((row) => {
+      const checked = row.dataset.format === this.selectedFormat;
+      row.setAttribute('aria-checked', String(checked));
+      row.tabIndex = checked ? 0 : -1;
     });
   }
 
@@ -689,44 +633,25 @@ class PopupController {
       return;
     }
 
-    if (target.closest('[data-format-menu-toggle]')) {
-      this.setFormatMenuOpen(!this.formatMenuOpen);
-      return;
-    }
-
-    // A format row: choose it and close. The menu is the only place
-    // `data-format` appears, so the closest match is unambiguous.
+    // A format tile: the grid is the only place `data-format` appears, so
+    // the closest match is unambiguous.
     const format = target.closest<HTMLElement>('[data-format]')?.dataset.format;
     if (format !== undefined && isExportFormat(format)) {
       this.handleFormatChange(format);
-      this.setFormatMenuOpen(false);
-      return;
-    }
-
-    // A click anywhere else closes the format menu.
-    if (this.formatMenuOpen && !target.closest('[data-format-menu]')) {
-      this.setFormatMenuOpen(false);
     }
   }
 
   /**
-   * Esc closes the format menu first, then backs out of any submenu. While
-   * the format menu is open, Arrow/Home/End rove focus between its rows
-   * instead — `role="menu"` puts a screen reader into focus mode where those
-   * are the keys it expects to work.
+   * Arrow/Home/End move the choice inside the format grid; Esc backs out of
+   * any submenu, or out of the Saved screen.
    */
   private handleRouterKeydown(event: KeyboardEvent): void {
-    if (this.formatMenuOpen && ['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
-      this.handleFormatMenuKeydown(event);
-      return;
-    }
+    if (this.handleFormatGridKeydown(event)) return;
     if (event.key !== 'Escape') return;
-    if (this.formatMenuOpen) {
-      this.setFormatMenuOpen(false);
-      return;
-    }
     if (this.view !== 'main') {
       this.setView('main');
+    } else if (this.uiState === 'saved') {
+      this.setUiState('ready');
     }
   }
 
@@ -764,6 +689,16 @@ class PopupController {
     document.getElementById('reload-button')?.addEventListener('click', () => {
       void chrome.tabs.reload();
       window.close();
+    });
+
+    // Saved screen: the browser's downloads list, or back for another format.
+    document.getElementById('saved-show-downloads')?.addEventListener('click', () => {
+      void chrome.tabs.create({ url: 'chrome://downloads' });
+      window.close();
+    });
+    document.getElementById('saved-again')?.addEventListener('click', () => {
+      this.setUiState('ready');
+      this.formatTile(this.selectedFormat)?.focus();
     });
 
     // Warning card: run the same export again.
@@ -866,7 +801,6 @@ class PopupController {
       () => this.loadPreferences()
     );
     if (!saved) return;
-    await this.updateOptionsDot();
     await this.updateFilenamePreview();
   }
 
@@ -986,7 +920,8 @@ class PopupController {
       if (response?.success && response.data && response.data.pairs.length > 0) {
         this.setUiState('ready');
         this.updateConversationInfo(response.data);
-        this.updateStatus('active', getMessage('statusReady'));
+        // The pill names the site the conversation was found on.
+        this.updateStatus('active', getPlatformName(response.data.platform));
         this.enableButtons();
         this.drift = response.drift;
         void this.renderDriftRow();
@@ -1402,7 +1337,6 @@ class PopupController {
   private formatConversationMeta(conversation: Conversation): string {
     const count = conversation.pairs.length;
     const segments = [
-      getPlatformName(conversation.platform),
       getMessageWithValues(
         count === 1 ? 'metaPairsSingular' : 'metaPairsPlural',
         formatNumber(count)
@@ -1459,23 +1393,6 @@ class PopupController {
     }
   }
 
-  /** Green dot on the Options row: some preference is off its default. */
-  private async updateOptionsDot(): Promise<void> {
-    const dot = document.getElementById('options-changed-dot');
-    if (!dot) return;
-
-    const prefs = await StorageService.getUserPreferences();
-    const scalarsAtDefault = (
-      Object.keys(DEFAULT_PREFERENCES) as (keyof typeof DEFAULT_PREFERENCES)[]
-    ).every((key) => prefs[key] === DEFAULT_PREFERENCES[key]);
-    // The piece list is not in DEFAULT_PREFERENCES (absent means "untouched",
-    // which is what keeps the legacy name), so it is compared by value here.
-    const nameAtDefault =
-      prefs.filenamePieces === undefined ||
-      JSON.stringify(prefs.filenamePieces) === JSON.stringify(DEFAULT_FILENAME_PIECES);
-    dot.hidden = scalarsAtDefault && nameAtDefault;
-  }
-
   private updateExportLabel(format: ExportFormat): void {
     const label = document.getElementById('export-button-label');
     if (label) {
@@ -1519,10 +1436,38 @@ class PopupController {
         return;
       }
       await recordSuccessfulExport();
-      window.close(); // Close popup after triggering export
+      await this.showSaved(format);
     } catch (error) {
       this.reportActionFailure('Export failed:', 'statusExportFailed', error);
     }
+  }
+
+  /**
+   * The Saved screen: where the file went (the browser's Downloads folder,
+   * under the same name the content script just built) and a way back for a
+   * second format. Replaces closing the popup, which left no trace of where
+   * the file landed.
+   */
+  private async showSaved(format: ExportFormat): Promise<void> {
+    const path = document.getElementById('saved-path');
+    if (path && this.conversation) {
+      const prefs = await StorageService.getUserPreferences();
+      const name = FilenameService.buildFilename(
+        { ...prefs, filenamePieces: this.filenamePieces },
+        FilenameService.getVariablesFromConversation(this.conversation),
+        format
+      );
+      path.textContent = getMessageWithValues('savedPath', name);
+      // A clean export after a degraded one: drop the earlier warning header.
+      this.updateStatus('active', getPlatformName(this.conversation.platform));
+    }
+    // `chrome://downloads` is a page Chrome lets an extension open; Firefox
+    // refuses `about:downloads`, so there the button is not offered.
+    const show = document.getElementById('saved-show-downloads');
+    if (show) show.hidden = location.href.startsWith('moz-extension:');
+    this.setUiState('saved');
+    await this.refreshRateLine();
+    document.getElementById('saved-title')?.focus();
   }
 
   /**
@@ -1539,17 +1484,21 @@ class PopupController {
 
     const rateLine = document.getElementById('rate-line');
     if (!rateLine) return;
-    if (!shouldShowRatePrompt(await getRatePromptState())) return;
-
     const hide = (): void => {
       rateLine.hidden = true;
     };
-    rateLine.hidden = false;
     document.getElementById('rate-link')?.addEventListener('click', hide);
     document.getElementById('rate-dismiss')?.addEventListener('click', () => {
       hide();
       void finishRatePrompt();
     });
+    await this.refreshRateLine();
+  }
+
+  /** The rating ask on the Saved screen, once enough exports have gone through. */
+  private async refreshRateLine(): Promise<void> {
+    const rateLine = document.getElementById('rate-line');
+    if (rateLine) rateLine.hidden = !shouldShowRatePrompt(await getRatePromptState());
   }
 
   private async handlePrint(): Promise<void> {

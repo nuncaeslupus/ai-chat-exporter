@@ -11,10 +11,6 @@
     "message": "Détection...",
     "description": "Message d'état pendant la détection du chatbot"
   },
-  "statusReady": {
-    "message": "Prêt",
-    "description": "Message d'état quand prêt à exporter"
-  },
   "statusNoConversation": {
     "message": "Aucune conversation",
     "description": "Message d'état quand aucune conversation trouvée"
@@ -112,11 +108,11 @@
     "description": "Tooltip of a platform link on the unsupported page state"
   },
   "rowContentNoSelection": {
-    "message": "Aucune paire sélectionnée",
+    "message": "Aucune question sélectionnée",
     "description": "Content row label when no Q&A pair is selected"
   },
   "rowContentChoosePairs": {
-    "message": "Choisir des paires",
+    "message": "Choisir les questions",
     "description": "Content row action when no Q&A pair is selected"
   },
   "exportWarningTitle": {
@@ -144,11 +140,11 @@
     "description": "Warning shown when a parser reports it could not fully read some turns of the conversation — the export still completes but some content may be missing"
   },
   "exportButtonAgain": {
-    "message": "Exporter à nouveau",
+    "message": "Enregistrer à nouveau",
     "description": "Main button label after a degraded export"
   },
   "exportButton": {
-    "message": "Exporter",
+    "message": "Enregistrer",
     "description": "Libellé du bouton exporter"
   },
   "printButton": {
@@ -180,7 +176,7 @@
     "description": "Option de format JSON"
   },
   "optionShowMetaInfo": {
-    "message": "Inclure les détails de la conversation",
+    "message": "Titre, date et source en haut",
     "description": "Label for the toggle controlling whether exports include the metadata header block and per-message times"
   },
   "optionFontScale": {
@@ -188,7 +184,7 @@
     "description": "Libellé du contrôle de taille de texte à trois crans dans la vue Options"
   },
   "optionFontScaleCompact": {
-    "message": "Compact",
+    "message": "Petit",
     "description": "La plus petite des trois tailles de texte : l'export tient en moins de pages"
   },
   "optionFontScaleNormal": {
@@ -204,7 +200,7 @@
     "description": "Label of the file-name navigation row in the Options submenu"
   },
   "qaSelectionTitle": {
-    "message": "Choisir les paires",
+    "message": "Choisir les questions",
     "description": "Title of the Content submenu, the pair chooser"
   },
   "qaSelectionSelectAll": {
@@ -320,7 +316,7 @@
     "description": "Lien de pied de page vers GitHub"
   },
   "metaPairsSingular": {
-    "message": "$1 paire",
+    "message": "$1 question",
     "description": "Conversation meta line, one pair. $1 = pair count",
     "placeholders": {
       "count": {
@@ -330,7 +326,7 @@
     }
   },
   "metaPairsPlural": {
-    "message": "$1 paires",
+    "message": "$1 questions",
     "description": "Conversation meta line, pair count. $1 = pair count",
     "placeholders": {
       "count": {
@@ -340,15 +336,15 @@
     }
   },
   "rowContent": {
-    "message": "Contenu",
+    "message": "Questions",
     "description": "Label of the Content navigation row in the popup"
   },
   "rowContentAll": {
-    "message": "Toute la conversation",
+    "message": "Toutes",
     "description": "Content row value when every pair is selected"
   },
   "rowContentPartial": {
-    "message": "$1 sur $2 paires",
+    "message": "$1 sur $2",
     "description": "Content row value with a partial selection. $1 = selected, $2 = total",
     "placeholders": {
       "count": {
@@ -361,14 +357,6 @@
       }
     }
   },
-  "rowOptions": {
-    "message": "Options",
-    "description": "Label of the Options navigation row in the popup"
-  },
-  "rowOptionsChanged": {
-    "message": "Certains réglages ont été modifiés",
-    "description": "Tooltip of the dot marking non-default settings"
-  },
   "settingsButtonLabel": {
     "message": "Paramètres",
     "description": "Accessible name of the header's gear icon button"
@@ -378,7 +366,7 @@
     "description": "Title of the gear submenu (theme + About)"
   },
   "settingsThemeLabel": {
-    "message": "Thème",
+    "message": "Apparence",
     "description": "Label of the three-step theme control in the gear submenu"
   },
   "settingsThemeLight": {
@@ -402,7 +390,7 @@
     "description": "Language picker option that follows the browser UI language"
   },
   "exportButtonFormat": {
-    "message": "Exporter $1",
+    "message": "Enregistrer en $1",
     "description": "Main export button label. $1 = format name",
     "placeholders": {
       "format": {
@@ -410,10 +398,6 @@
         "example": "Markdown"
       }
     }
-  },
-  "changeFormatButton": {
-    "message": "Changer de format",
-    "description": "Accessible name of the format-menu chevron"
   },
   "printButtonFormat": {
     "message": "Imprimer $1",
@@ -436,7 +420,7 @@
     }
   },
   "privacyNotice": {
-    "message": "Généré dans ton navigateur. Rien n'est envoyé à un serveur.",
+    "message": "Rien ne quitte votre ordinateur",
     "description": "Privacy line under the action bar"
   },
   "formatMenuLabel": {
@@ -452,7 +436,7 @@
     "description": "Short name of the PDF format"
   },
   "formatNameHTML": {
-    "message": "HTML",
+    "message": "Page web",
     "description": "Short name of the HTML format"
   },
   "formatNameDOCX": {
@@ -460,7 +444,7 @@
     "description": "Short name of the Word format"
   },
   "formatNameTXT": {
-    "message": "Texte brut",
+    "message": "Texte",
     "description": "Short name of the plain-text format"
   },
   "formatNameJSON": {
@@ -702,7 +686,7 @@
     "description": "Placeholder text shown in the print window while the document is generated"
   },
   "ratePrompt": {
-    "message": "Vous l'appréciez ?",
+    "message": "Utile ? Une note aide d’autres personnes à la trouver.",
     "description": "Rating ask shown after a few exports, in place of the privacy line"
   },
   "rateAction": {
@@ -714,7 +698,53 @@
     "description": "Accessible label of the button that dismisses the rating ask for good"
   },
   "footerRate": {
-    "message": "Noter",
+    "message": "Nous noter",
     "description": "Footer link to the store review page"
+  },
+  "popupHeaderTitle": {
+    "message": "AI Chat Exporter",
+    "description": "Short product name in the popup header"
+  },
+  "savedTitle": {
+    "message": "Enregistré",
+    "description": "Heading of the screen shown after a file is saved"
+  },
+  "savedPath": {
+    "message": "Enregistré dans Téléchargements sous $1",
+    "description": "Where the file went. $1 = file name",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Planning-a-trip.md"
+      }
+    }
+  },
+  "savedShowDownloads": {
+    "message": "Afficher les téléchargements",
+    "description": "Button that opens the browser downloads list"
+  },
+  "savedSaveAnother": {
+    "message": "Enregistrer dans un autre format",
+    "description": "Button back to the main screen after saving"
+  },
+  "settingsSectionGeneral": {
+    "message": "Général",
+    "description": "Settings section heading"
+  },
+  "settingsSectionFiles": {
+    "message": "Fichiers enregistrés",
+    "description": "Settings section heading"
+  },
+  "settingsSectionPage": {
+    "message": "Mise en page (PDF, Word, page web, impression)",
+    "description": "Settings section heading: look of PDF, Word, web page and print"
+  },
+  "settingsSectionAbout": {
+    "message": "À propos",
+    "description": "Settings section heading"
+  },
+  "settingsDownloadsNote": {
+    "message": "Les fichiers sont enregistrés dans votre dossier Téléchargements.",
+    "description": "Note under the file name setting"
   }
 }

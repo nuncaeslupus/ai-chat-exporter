@@ -2,7 +2,7 @@
  * Popup — "File name" submenu (lo-aa0c / R6)
  *
  * The name is composed from draggable chips. What has to hold: the footer
- * shows the name the download would really get (same string as the Options
+ * shows the name the download would really get (same string as the Settings
  * row above it), the piece list round-trips through StorageService, add /
  * remove / reorder / Default all move that name, and a popup that has never
  * been here keeps today's name.
@@ -161,7 +161,7 @@ describe('file name submenu — the starting point', () => {
     expect(await storedPieces()).toBeUndefined();
   });
 
-  it('shows the same name in the footer as in the Options row', async () => {
+  it('shows the same name in the footer as in the Settings row', async () => {
     await loadPopup();
     await expectName('Test-conversation_2026-07-29.md');
 
@@ -231,7 +231,7 @@ describe('file name submenu — editing the pieces', () => {
     await loadPopup();
     await expectName('Test-conversation_2026-07-29.md');
     // Open the submenu: an element inside a `hidden` view is not focusable.
-    document.querySelector<HTMLButtonElement>('#view-options [data-nav="filename"]')!.click();
+    document.querySelector<HTMLButtonElement>('#view-settings [data-nav="filename"]')!.click();
 
     const chips = () => document.querySelectorAll<HTMLElement>('#filename-pieces .filename-chip');
     chips()[0]!.focus();
@@ -316,16 +316,5 @@ describe('file name submenu — editing the pieces', () => {
 
     expect(chipLabels()).toEqual(['title', 'date', 'pairCount']);
     await expectName('Test-conversation_2026-07-29_3.md');
-  });
-
-  it('lights the Options dot once the name leaves its default', async () => {
-    await loadPopup();
-    expect(document.getElementById('options-changed-dot')!.hidden).toBe(true);
-
-    addPiece('platform');
-
-    await vi.waitFor(() => {
-      expect(document.getElementById('options-changed-dot')!.hidden).toBe(false);
-    });
   });
 });
