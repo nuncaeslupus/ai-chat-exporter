@@ -47,7 +47,7 @@ function browserSpeaking(locale = 'de'): void {
 /** Serve the real bundles; anything else 404s. */
 function serveBundles(override?: Record<string, string>): void {
   vi.stubGlobal('fetch', (url: string) => {
-    const locale = /_locales\/([a-z]+)\/messages\.json$/.exec(url)?.[1];
+    const locale = /_locales\/([a-zA-Z_]+)\/messages\.json$/.exec(url)?.[1];
     const body = locale === undefined ? undefined : (override?.[locale] ?? realBundle(locale));
     if (body === undefined) return Promise.resolve({ ok: false, status: 404 });
     return Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(body)) });
@@ -90,6 +90,17 @@ describe('applyLanguagePreference', () => {
 
     expect(getMessage('settingsTitle')).toBe('Settings');
     expect(getUILanguage()).toBe('en');
+  });
+
+  it('reports a regional bundle as a BCP 47 tag, so Intl and `lang` accept it', async () => {
+    browserSpeaking('en');
+    serveBundles();
+
+    await applyLanguagePreference('zh_CN');
+
+    expect(getMessage('settingsTitle')).not.toBe('Settings');
+    expect(getUILanguage()).toBe('zh-CN');
+    expect(() => new Intl.DateTimeFormat(getUILanguage())).not.toThrow();
   });
 
   it('goes back to the browser on a return to auto', async () => {

@@ -1,0 +1,750 @@
+{
+  "extensionName": {
+    "message": "AI Chats Exporter and Printer",
+    "description": "Extension name"
+  },
+  "extensionDescription": {
+    "message": "Exporteer gesprekken met AI-chatbots naar PDF, Markdown, DOCX en meer",
+    "description": "Extension description"
+  },
+  "statusDetecting": {
+    "message": "Zoeken…",
+    "description": "Status message while detecting chatbot"
+  },
+  "statusNoConversation": {
+    "message": "Geen gesprek",
+    "description": "Status message when no conversation found"
+  },
+  "statusReloadNeeded": {
+    "message": "Herladen nodig",
+    "description": "Status message when page reload is required"
+  },
+  "statusNotSupported": {
+    "message": "Niet ondersteund",
+    "description": "Status message for unsupported pages"
+  },
+  "statusNoActiveTab": {
+    "message": "Geen actief tabblad",
+    "description": "Status message when no active browser tab is found"
+  },
+  "statusPageCheckFailed": {
+    "message": "Controle mislukt",
+    "description": "Status message when reading the current page failed for a reason a reload would not fix"
+  },
+  "statusArtifactsMissing": {
+    "message": "Artefacten ontbreken",
+    "description": "Status message when export or print completes but some content was left out"
+  },
+  "statusExportIncomplete": {
+    "message": "Export onvolledig",
+    "description": "Status message when export or print completes but the parser could not read some of the conversation's content"
+  },
+  "statusExportFailed": {
+    "message": "Export mislukt",
+    "description": "Status message when export fails"
+  },
+  "statusPrintFailed": {
+    "message": "Afdrukken mislukt",
+    "description": "Status message when print fails"
+  },
+  "statusErrorTitle": {
+    "message": "Er ging iets mis",
+    "description": "Title of the visible error panel shown when export or print fails outright"
+  },
+  "errorNoActiveTabFound": {
+    "message": "Geen actief tabblad gevonden",
+    "description": "Error message when no active browser tab is found during export or print"
+  },
+  "statusPreferenceSaveFailed": {
+    "message": "Opslaan mislukt",
+    "description": "Status message when writing a preference to storage fails, so the toggle that changed does not look saved"
+  },
+  "errorNoConversationParsed": {
+    "message": "Er kon geen gesprek van deze pagina worden gelezen. Herlaad de pagina en probeer het opnieuw.",
+    "description": "Error shown when the parser found nothing on an otherwise-supported page (DOM drift, or the page changed mid-parse)"
+  },
+  "errorNothingToExport": {
+    "message": "Er is niets om te exporteren of af te drukken: er zijn geen berichten gevonden of er is niets meer geselecteerd.",
+    "description": "Error shown when the parsed conversation has zero pairs, or the popup's selection matches none of them after a fresh re-parse"
+  },
+  "errorPrintPopupBlocked": {
+    "message": "Het afdrukvenster kon niet worden geopend. Je browser heeft de pop-up geblokkeerd. Sta pop-ups toe voor deze site en probeer het opnieuw.",
+    "description": "Error shown when window.open() for the print preview is blocked by the browser's popup blocker"
+  },
+  "conversationUntitled": {
+    "message": "Zonder titel",
+    "description": "Fallback conversation title when none is available"
+  },
+  "noChatbotDetectedTitle": {
+    "message": "Hier is geen gesprek om te exporteren",
+    "description": "Title for no chatbot detected message"
+  },
+  "noChatbotDetectedMessage": {
+    "message": "Open een chat op een van deze pagina's; die opent in een nieuw tabblad.",
+    "description": "Message when no chatbot is detected"
+  },
+  "noConversationFoundTitle": {
+    "message": "Hier is geen gesprek gevonden",
+    "description": "Title shown when the page is a supported chatbot but its parser found no conversation"
+  },
+  "noConversationFoundMessage": {
+    "message": "Deze pagina wordt ondersteund, maar er konden geen berichten worden gelezen.",
+    "description": "Message shown when the page is a supported chatbot but its parser found no conversation"
+  },
+  "reloadRequiredTitle": {
+    "message": "Herlaad de pagina om dit gesprek te exporteren",
+    "description": "Title for reload required message"
+  },
+  "reloadRequiredMessage": {
+    "message": "De extensie is bijgewerkt nadat dit tabblad werd geopend.",
+    "description": "Message when page reload is required"
+  },
+  "reloadPageButton": {
+    "message": "Pagina herladen",
+    "description": "Label of the button that reloads the tab from the reload state"
+  },
+  "platformLinkOpen": {
+    "message": "$1 openen in een nieuw tabblad",
+    "description": "Tooltip of a platform link on the unsupported page state"
+  },
+  "rowContentNoSelection": {
+    "message": "Geen vragen geselecteerd",
+    "description": "Content row label when no Q&A pair is selected"
+  },
+  "rowContentChoosePairs": {
+    "message": "Vragen kiezen",
+    "description": "Content row action when no Q&A pair is selected"
+  },
+  "exportWarningTitle": {
+    "message": "Opgeslagen, maar onvolledig",
+    "description": "Title of the card shown after an export that came back degraded"
+  },
+  "exportWarningRetry": {
+    "message": "Opnieuw",
+    "description": "Link that runs the degraded export again"
+  },
+  "warningArtifactsIdsMissing": {
+    "message": "De inhoud van artefacten en de tijd van elk Claude-bericht zijn weggelaten, omdat de gespreksgegevens van deze pagina niet gevonden zijn. Herlaad de pagina, controleer of je bent ingelogd op claude.ai en exporteer opnieuw.",
+    "description": "Warning shown when the Claude conversation or organization id can't be read from the page — reloading is the fix, not retrying"
+  },
+  "warningArtifactsFetchFailed": {
+    "message": "De inhoud van artefacten en de tijd van elk Claude-bericht zijn weggelaten, omdat de gespreksgegevens van Claude niet konden worden opgehaald. Dit kan tijdelijk zijn; probeer opnieuw te exporteren.",
+    "description": "Warning shown when the Claude API request for enrichment data fails or returns nothing — retrying may succeed"
+  },
+  "warningPdfUnsupportedScript": {
+    "message": "Sommige tekens in dit gesprek (Chinees, Japans, Koreaans, Arabisch, Hebreeuws, Cyrillisch of een ander niet-Latijns schrift) kunnen niet in een PDF worden getoond en verschijnen als \"?\". Exporteer als DOCX of HTML om die tekst te behouden.",
+    "description": "Warning shown when a PDF export contains a script the embedded fonts can't render — DOCX and HTML render it correctly instead"
+  },
+  "warningParserContentUnreadable": {
+    "message": "Sommige delen van dit gesprek konden niet van de pagina worden gelezen en kunnen in de export ontbreken of leeg zijn.",
+    "description": "Warning shown when a parser reports it could not fully read some turns of the conversation — the export still completes but some content may be missing"
+  },
+  "exportButtonAgain": {
+    "message": "Opnieuw opslaan",
+    "description": "Main button label after a degraded export"
+  },
+  "exportButton": {
+    "message": "Opslaan",
+    "description": "Export button label"
+  },
+  "printButton": {
+    "message": "Afdrukken",
+    "description": "Print button label"
+  },
+  "formatPDF": {
+    "message": "PDF-document",
+    "description": "PDF format option"
+  },
+  "formatMarkdown": {
+    "message": "Markdown",
+    "description": "Markdown format option"
+  },
+  "formatHTML": {
+    "message": "HTML-document",
+    "description": "HTML format option"
+  },
+  "formatDOCX": {
+    "message": "Word-document",
+    "description": "Word/DOCX format option"
+  },
+  "formatTXT": {
+    "message": "Platte tekst",
+    "description": "Plain text format option"
+  },
+  "formatJSON": {
+    "message": "JSON-gegevens",
+    "description": "JSON format option"
+  },
+  "optionShowMetaInfo": {
+    "message": "Titel, datum en bron bovenaan",
+    "description": "Label for the toggle controlling whether exports include the metadata header block and per-message times"
+  },
+  "optionFontScale": {
+    "message": "Tekstgrootte",
+    "description": "Label for the three-step text-size control in the Options view"
+  },
+  "optionFontScaleCompact": {
+    "message": "Klein",
+    "description": "Smallest of the three text sizes - fits the export into fewer pages"
+  },
+  "optionFontScaleNormal": {
+    "message": "Normaal",
+    "description": "Default of the three text sizes"
+  },
+  "optionFontScaleLarge": {
+    "message": "Groot",
+    "description": "Largest of the three text sizes - easier to read, more pages"
+  },
+  "optionsFilenameRow": {
+    "message": "Bestandsnaam",
+    "description": "Label of the file-name navigation row in the Options submenu"
+  },
+  "qaSelectionTitle": {
+    "message": "Vragen kiezen",
+    "description": "Title of the Content submenu, the pair chooser"
+  },
+  "qaSelectionSelectAll": {
+    "message": "Alle",
+    "description": "Label for the toggle button when not every Q&A pair is selected"
+  },
+  "qaSelectionDeselectAll": {
+    "message": "Geen",
+    "description": "Label for the toggle button when every Q&A pair is selected"
+  },
+  "qaSelectionPairFallbackLabel": {
+    "message": "Vraag en antwoord $1",
+    "description": "Checkbox label used when a pair's question has no text. $1 = 1-based pair number",
+    "placeholders": {
+      "index": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "metadataFieldPlatform": {
+    "message": "Platform",
+    "description": "Metadata field: Platform"
+  },
+  "metadataFieldModel": {
+    "message": "Model",
+    "description": "Metadata field: Model"
+  },
+  "metadataFieldExported": {
+    "message": "Geëxporteerd",
+    "description": "Metadata field: Exported date"
+  },
+  "metadataFieldURL": {
+    "message": "URL",
+    "description": "Metadata field: URL"
+  },
+  "metadataFieldDateRange": {
+    "message": "Periode",
+    "description": "Metadata field: Date range"
+  },
+  "metadataTableHeaderField": {
+    "message": "Veld",
+    "description": "Table header for metadata field column"
+  },
+  "metadataTableHeaderValue": {
+    "message": "Waarde",
+    "description": "Table header for metadata value column"
+  },
+  "roleUser": {
+    "message": "Gebruiker",
+    "description": "User role label"
+  },
+  "roleAssistant": {
+    "message": "Assistent",
+    "description": "Assistant role label (generic)"
+  },
+  "roleChatGPT": {
+    "message": "ChatGPT",
+    "description": "ChatGPT assistant name"
+  },
+  "roleClaude": {
+    "message": "Claude",
+    "description": "Claude assistant name"
+  },
+  "roleGemini": {
+    "message": "Gemini",
+    "description": "Gemini assistant name"
+  },
+  "platformChatGPT": {
+    "message": "ChatGPT",
+    "description": "ChatGPT platform name"
+  },
+  "platformClaude": {
+    "message": "Claude",
+    "description": "Claude platform name"
+  },
+  "platformGemini": {
+    "message": "Gemini",
+    "description": "Gemini platform name"
+  },
+  "platformMistral": {
+    "message": "Mistral",
+    "description": "Mistral platform name"
+  },
+  "platformGrok": {
+    "message": "Grok",
+    "description": "Grok platform name"
+  },
+  "pageNumberFormat": {
+    "message": "Pagina $1 van $2",
+    "description": "Page number format for PDF exports. $1 = current page, $2 = total pages",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "1"
+      },
+      "total": {
+        "content": "$2",
+        "example": "10"
+      }
+    }
+  },
+  "exportedWithChatExporter": {
+    "message": "Geëxporteerd met AI Chats Exporter and Printer",
+    "description": "Footer message in HTML exports"
+  },
+  "footerPrivacy": {
+    "message": "Privacy",
+    "description": "Privacy policy link in the Options submenu footer"
+  },
+  "footerGitHub": {
+    "message": "GitHub",
+    "description": "GitHub footer link"
+  },
+  "metaPairsSingular": {
+    "message": "$1 vraag",
+    "description": "Conversation meta line, one pair. $1 = pair count",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "metaPairsPlural": {
+    "message": "$1 vragen",
+    "description": "Conversation meta line, pair count. $1 = pair count",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "14"
+      }
+    }
+  },
+  "rowContent": {
+    "message": "Vragen",
+    "description": "Label of the Content navigation row in the popup"
+  },
+  "rowContentAll": {
+    "message": "Alle",
+    "description": "Content row value when every pair is selected"
+  },
+  "rowContentPartial": {
+    "message": "$1 van $2",
+    "description": "Content row value with a partial selection. $1 = selected, $2 = total",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "14"
+      }
+    }
+  },
+  "settingsButtonLabel": {
+    "message": "Instellingen",
+    "description": "Accessible name of the header's gear icon button"
+  },
+  "settingsTitle": {
+    "message": "Instellingen",
+    "description": "Title of the gear submenu (theme + About)"
+  },
+  "settingsThemeLabel": {
+    "message": "Weergave",
+    "description": "Label of the three-step theme control in the gear submenu"
+  },
+  "settingsThemeLight": {
+    "message": "Licht",
+    "description": "Theme option: always use the light palette"
+  },
+  "settingsThemeDark": {
+    "message": "Donker",
+    "description": "Theme option: always use the dark palette"
+  },
+  "settingsThemeAuto": {
+    "message": "Automatisch",
+    "description": "Theme option: follow the OS light/dark setting"
+  },
+  "settingsLanguageLabel": {
+    "message": "Taal",
+    "description": "Label of the language picker in the settings (gear) view"
+  },
+  "settingsLanguageAuto": {
+    "message": "Browsertaal",
+    "description": "Language picker option that follows the browser UI language"
+  },
+  "exportButtonFormat": {
+    "message": "Opslaan als $1",
+    "description": "Main export button label. $1 = format name",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "Markdown"
+      }
+    }
+  },
+  "printButtonFormat": {
+    "message": "$1 afdrukken",
+    "description": "Print button tooltip. $1 = format name",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "Markdown"
+      }
+    }
+  },
+  "printUnavailableFormat": {
+    "message": "Afdrukken is niet beschikbaar voor $1",
+    "description": "Print button tooltip when the format cannot be printed. $1 = format name",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "Word"
+      }
+    }
+  },
+  "privacyNotice": {
+    "message": "Er verlaat niets je computer",
+    "description": "Privacy line under the action bar"
+  },
+  "formatMenuLabel": {
+    "message": "Formaat",
+    "description": "Heading of the export-format menu"
+  },
+  "formatNameMD": {
+    "message": "Markdown",
+    "description": "Short name of the Markdown format"
+  },
+  "formatNamePDF": {
+    "message": "PDF",
+    "description": "Short name of the PDF format"
+  },
+  "formatNameHTML": {
+    "message": "Webpagina",
+    "description": "Short name of the HTML format"
+  },
+  "formatNameDOCX": {
+    "message": "Word",
+    "description": "Short name of the Word format"
+  },
+  "formatNameTXT": {
+    "message": "Tekst",
+    "description": "Short name of the plain-text format"
+  },
+  "formatNameJSON": {
+    "message": "JSON",
+    "description": "Short name of the JSON format"
+  },
+  "submenuBack": {
+    "message": "Terug",
+    "description": "Accessible name of the back button in every popup submenu"
+  },
+  "pairChooserMore": {
+    "message": "meer",
+    "description": "Link that expands a clamped question in the pair chooser"
+  },
+  "pairChooserLess": {
+    "message": "minder",
+    "description": "Link that collapses an expanded question in the pair chooser"
+  },
+  "pairChooserSummary": {
+    "message": "$1 van $2 · $3 woorden",
+    "description": "Pair chooser footer. $1 = selected pairs, $2 = total pairs, $3 = words in the selection",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "14"
+      },
+      "words": {
+        "content": "$3",
+        "example": "4,120"
+      }
+    }
+  },
+  "filenameRestoreDefault": {
+    "message": "Standaard",
+    "description": "Link in the file-name submenu header that restores the default piece list"
+  },
+  "filenameDragHint": {
+    "message": "Sleep de onderdelen om de volgorde te wijzigen.",
+    "description": "Help line under the file-name pieces field"
+  },
+  "filenameAddPiece": {
+    "message": "+ $1",
+    "description": "Chip that appends a piece to the file name. $1 = piece name",
+    "placeholders": {
+      "piece": {
+        "content": "$1",
+        "example": "Title"
+      }
+    }
+  },
+  "filenameRemovePiece": {
+    "message": "Onderdeel verwijderen",
+    "description": "Accessible name of the button that removes a piece from the file name"
+  },
+  "filenameChipPosition": {
+    "message": "$1, positie $2 van $3",
+    "description": "Accessible name of a reorderable file-name chip. $1 = piece name, $2 = its position, $3 = total pieces",
+    "placeholders": {
+      "piece": {
+        "content": "$1",
+        "example": "Title"
+      },
+      "position": {
+        "content": "$2",
+        "example": "1"
+      },
+      "total": {
+        "content": "$3",
+        "example": "3"
+      }
+    }
+  },
+  "filenamePiecePlatform": {
+    "message": "Platform",
+    "description": "File-name piece: the chatbot name"
+  },
+  "filenamePieceModel": {
+    "message": "Model",
+    "description": "File-name piece: the model name"
+  },
+  "filenamePieceTitle": {
+    "message": "Titel",
+    "description": "File-name piece: the conversation title"
+  },
+  "filenamePieceDate": {
+    "message": "Datum",
+    "description": "File-name piece: the conversation date"
+  },
+  "filenamePieceTime": {
+    "message": "Tijd",
+    "description": "File-name piece: the conversation time"
+  },
+  "filenamePiecePairCount": {
+    "message": "Aantal vragen",
+    "description": "File-name piece: how many question/answer pairs the conversation has"
+  },
+  "filenamePieceLiteral": {
+    "message": "Vrije tekst",
+    "description": "File-name piece: text the user types"
+  },
+  "driftRowTitle": {
+    "message": "Deze pagina is mogelijk gewijzigd",
+    "description": "Title of the amber row shown on the main view when selector drift is detected"
+  },
+  "driftRowDetail": {
+    "message": "Je export is mogelijk onvolledig.",
+    "description": "Detail line under the drift row title"
+  },
+  "driftRowAction": {
+    "message": "Bekijk wat er gebeurde",
+    "description": "Call-to-action text in the drift row; opens the drift report view"
+  },
+  "driftReportTitle": {
+    "message": "Rapport over de paginastructuur",
+    "description": "Title of the drift report submenu"
+  },
+  "driftReportIntro": {
+    "message": "Dit is het hele rapport. Er staat niets van je gesprek in: elk stuk tekst is vervangen door het aantal tekens. Er wordt niets verstuurd, tenzij je ervoor kiest het te delen.",
+    "description": "Privacy guarantee text shown above the drift report preview"
+  },
+  "driftReportCopy": {
+    "message": "Rapport kopiëren",
+    "description": "Button that copies the drift report text to the clipboard"
+  },
+  "driftReportCopyAndReport": {
+    "message": "Kopiëren en melden",
+    "description": "Button that copies the drift report and opens a place to report it"
+  },
+  "driftReportCopied": {
+    "message": "Gekopieerd",
+    "description": "Inline confirmation shown after a successful drift report copy"
+  },
+  "driftReportCopyFailed": {
+    "message": "Kopiëren mislukt; selecteer de tekst hierboven",
+    "description": "Shown when writing the drift report to the clipboard fails"
+  },
+  "driftReportLoading": {
+    "message": "Paginastructuur lezen…",
+    "description": "Shown while the content script builds the drift report skeleton"
+  },
+  "exportSectionArtifacts": {
+    "message": "Artefacten",
+    "description": "Section heading for artifacts in exported documents"
+  },
+  "exportArtifactType": {
+    "message": "Type",
+    "description": "Field label for an artifact's type, e.g. 'Type: Document'"
+  },
+  "exportSectionSources": {
+    "message": "Bronnen",
+    "description": "Section heading for cited web-search sources, e.g. 'Sources — query'"
+  },
+  "exportSectionWebSearchResults": {
+    "message": "Zoekresultaten op het web",
+    "description": "Section heading for web search results in exported documents"
+  },
+  "exportSearchResultCount": {
+    "message": "$1 resultaten gevonden",
+    "description": "Count of web search results found. $1 = number of results",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "exportSourcesFallback": {
+    "message": "Verwijzingen",
+    "description": "Fallback heading for a web search with no query text"
+  },
+  "exportViewSvgCode": {
+    "message": "SVG-code bekijken",
+    "description": "Collapsible-section label for viewing raw SVG source in a Markdown export"
+  },
+  "mediaKindVideo": {
+    "message": "Video",
+    "description": "Label for a video media block"
+  },
+  "mediaKindAudio": {
+    "message": "Audio",
+    "description": "Label for an audio media block"
+  },
+  "commandExportConversation": {
+    "message": "Huidig gesprek exporteren",
+    "description": "Keyboard-shortcut description for the export-conversation command"
+  },
+  "artifactTypeImage": {
+    "message": "Afbeelding",
+    "description": "Artifact type label: image"
+  },
+  "artifactTypeReact": {
+    "message": "Interactief artefact",
+    "description": "Artifact type label: interactive (React) artifact"
+  },
+  "artifactTypeDocument": {
+    "message": "Document",
+    "description": "Artifact type label: document"
+  },
+  "artifactTypeDiagram": {
+    "message": "Diagram",
+    "description": "Artifact type label: diagram"
+  },
+  "artifactTypeCode": {
+    "message": "Code",
+    "description": "Artifact type label: code"
+  },
+  "artifactTypeGeneric": {
+    "message": "Artefact",
+    "description": "Artifact type label: generic fallback"
+  },
+  "errorNoExporterForFormat": {
+    "message": "Er is geen export beschikbaar voor dit formaat.",
+    "description": "Error shown when no exporter is registered for the requested format (should not normally be reachable from the UI)"
+  },
+  "imageEmbedFailedOne": {
+    "message": "1 afbeelding kon niet worden ingesloten en is vervangen door een tekstplaatshouder.",
+    "description": "Toast shown on the host page when one image could not be embedded in the export"
+  },
+  "imageEmbedFailedMany": {
+    "message": "$1 afbeeldingen konden niet worden ingesloten en zijn vervangen door tekstplaatshouders.",
+    "description": "Toast shown on the host page when several images could not be embedded. $1 = number of images",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "warningArtifactsPairMismatch": {
+    "message": "De inhoud van artefacten en de berichttijden zijn weggelaten: het aantal berichten op de pagina komt niet overeen met wat Claude meldt, dus ze konden niet aan de juiste beurt worden gekoppeld.",
+    "description": "Warning shown when the Claude API message counts do not match the conversation parsed from the page"
+  },
+  "printPreparing": {
+    "message": "Document voorbereiden om af te drukken…",
+    "description": "Placeholder text shown in the print window while the document is generated"
+  },
+  "ratePrompt": {
+    "message": "Handig? Een beoordeling helpt anderen het te vinden.",
+    "description": "Rating ask shown after a few exports, in place of the privacy line"
+  },
+  "rateAction": {
+    "message": "Beoordelen",
+    "description": "Link to the store review page in the rating ask"
+  },
+  "rateDismiss": {
+    "message": "Sluiten",
+    "description": "Accessible label of the button that dismisses the rating ask for good"
+  },
+  "footerRate": {
+    "message": "Beoordeel ons",
+    "description": "Footer link to the store review page"
+  },
+  "popupHeaderTitle": {
+    "message": "AI Chat Exporter",
+    "description": "Short product name in the popup header"
+  },
+  "savedTitle": {
+    "message": "Opgeslagen",
+    "description": "Heading of the screen shown after a file is saved"
+  },
+  "savedPath": {
+    "message": "Opgeslagen in Downloads als $1",
+    "description": "Where the file went. $1 = file name",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Planning-a-trip.md"
+      }
+    }
+  },
+  "savedShowDownloads": {
+    "message": "Downloads tonen",
+    "description": "Button that opens the browser downloads list"
+  },
+  "savedSaveAnother": {
+    "message": "In een ander formaat opslaan",
+    "description": "Button back to the main screen after saving"
+  },
+  "settingsSectionGeneral": {
+    "message": "Algemeen",
+    "description": "Settings section heading"
+  },
+  "settingsSectionFiles": {
+    "message": "Opgeslagen bestanden",
+    "description": "Settings section heading"
+  },
+  "settingsSectionPage": {
+    "message": "Pagina-opmaak (PDF, Word, webpagina, afdrukken)",
+    "description": "Settings section heading: look of PDF, Word, web page and print"
+  },
+  "settingsSectionAbout": {
+    "message": "Over",
+    "description": "Settings section heading"
+  },
+  "settingsDownloadsNote": {
+    "message": "Bestanden worden opgeslagen in je map Downloads.",
+    "description": "Note under the file name setting"
+  }
+}

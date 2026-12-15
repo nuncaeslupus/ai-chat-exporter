@@ -1,0 +1,750 @@
+{
+  "extensionName": {
+    "message": "AI Chats Exporter and Printer",
+    "description": "Extension name"
+  },
+  "extensionDescription": {
+    "message": "Xuất cuộc trò chuyện với chatbot AI sang PDF, Markdown, DOCX và nhiều định dạng khác",
+    "description": "Extension description"
+  },
+  "statusDetecting": {
+    "message": "Đang phát hiện…",
+    "description": "Status message while detecting chatbot"
+  },
+  "statusNoConversation": {
+    "message": "Không có cuộc trò chuyện",
+    "description": "Status message when no conversation found"
+  },
+  "statusReloadNeeded": {
+    "message": "Cần tải lại",
+    "description": "Status message when page reload is required"
+  },
+  "statusNotSupported": {
+    "message": "Không hỗ trợ",
+    "description": "Status message for unsupported pages"
+  },
+  "statusNoActiveTab": {
+    "message": "Không có thẻ đang mở",
+    "description": "Status message when no active browser tab is found"
+  },
+  "statusPageCheckFailed": {
+    "message": "Kiểm tra thất bại",
+    "description": "Status message when reading the current page failed for a reason a reload would not fix"
+  },
+  "statusArtifactsMissing": {
+    "message": "Thiếu artifact",
+    "description": "Status message when export or print completes but some content was left out"
+  },
+  "statusExportIncomplete": {
+    "message": "Xuất chưa đầy đủ",
+    "description": "Status message when export or print completes but the parser could not read some of the conversation's content"
+  },
+  "statusExportFailed": {
+    "message": "Xuất thất bại",
+    "description": "Status message when export fails"
+  },
+  "statusPrintFailed": {
+    "message": "In thất bại",
+    "description": "Status message when print fails"
+  },
+  "statusErrorTitle": {
+    "message": "Đã xảy ra lỗi",
+    "description": "Title of the visible error panel shown when export or print fails outright"
+  },
+  "errorNoActiveTabFound": {
+    "message": "Không tìm thấy thẻ đang mở",
+    "description": "Error message when no active browser tab is found during export or print"
+  },
+  "statusPreferenceSaveFailed": {
+    "message": "Lưu thất bại",
+    "description": "Status message when writing a preference to storage fails, so the toggle that changed does not look saved"
+  },
+  "errorNoConversationParsed": {
+    "message": "Không thể đọc cuộc trò chuyện trên trang này. Hãy tải lại trang và thử lại.",
+    "description": "Error shown when the parser found nothing on an otherwise-supported page (DOM drift, or the page changed mid-parse)"
+  },
+  "errorNothingToExport": {
+    "message": "Không có gì để xuất hoặc in: không tìm thấy tin nhắn nào, hoặc không còn tin nhắn nào được chọn.",
+    "description": "Error shown when the parsed conversation has zero pairs, or the popup's selection matches none of them after a fresh re-parse"
+  },
+  "errorPrintPopupBlocked": {
+    "message": "Không thể mở cửa sổ in. Trình duyệt đã chặn cửa sổ bật lên; hãy cho phép cửa sổ bật lên cho trang này rồi thử lại.",
+    "description": "Error shown when window.open() for the print preview is blocked by the browser's popup blocker"
+  },
+  "conversationUntitled": {
+    "message": "Không có tiêu đề",
+    "description": "Fallback conversation title when none is available"
+  },
+  "noChatbotDetectedTitle": {
+    "message": "Không có cuộc trò chuyện nào để xuất ở đây",
+    "description": "Title for no chatbot detected message"
+  },
+  "noChatbotDetectedMessage": {
+    "message": "Hãy mở một cuộc trò chuyện trên một trong các trang này; trang sẽ mở trong thẻ mới.",
+    "description": "Message when no chatbot is detected"
+  },
+  "noConversationFoundTitle": {
+    "message": "Không tìm thấy cuộc trò chuyện ở đây",
+    "description": "Title shown when the page is a supported chatbot but its parser found no conversation"
+  },
+  "noConversationFoundMessage": {
+    "message": "Trang này được hỗ trợ nhưng không đọc được tin nhắn nào.",
+    "description": "Message shown when the page is a supported chatbot but its parser found no conversation"
+  },
+  "reloadRequiredTitle": {
+    "message": "Tải lại trang để xuất cuộc trò chuyện này",
+    "description": "Title for reload required message"
+  },
+  "reloadRequiredMessage": {
+    "message": "Tiện ích đã được cập nhật sau khi thẻ này được mở.",
+    "description": "Message when page reload is required"
+  },
+  "reloadPageButton": {
+    "message": "Tải lại trang",
+    "description": "Label of the button that reloads the tab from the reload state"
+  },
+  "platformLinkOpen": {
+    "message": "Mở $1 trong thẻ mới",
+    "description": "Tooltip of a platform link on the unsupported page state"
+  },
+  "rowContentNoSelection": {
+    "message": "Chưa chọn câu hỏi nào",
+    "description": "Content row label when no Q&A pair is selected"
+  },
+  "rowContentChoosePairs": {
+    "message": "Chọn câu hỏi",
+    "description": "Content row action when no Q&A pair is selected"
+  },
+  "exportWarningTitle": {
+    "message": "Đã lưu nhưng chưa đầy đủ",
+    "description": "Title of the card shown after an export that came back degraded"
+  },
+  "exportWarningRetry": {
+    "message": "Thử lại",
+    "description": "Link that runs the degraded export again"
+  },
+  "warningArtifactsIdsMissing": {
+    "message": "Nội dung artifact và thời gian từng tin nhắn của Claude bị bỏ qua vì không tìm thấy thông tin cuộc trò chuyện trên trang này. Hãy tải lại trang, đảm bảo bạn đã đăng nhập claude.ai rồi xuất lại.",
+    "description": "Warning shown when the Claude conversation or organization id can't be read from the page — reloading is the fix, not retrying"
+  },
+  "warningArtifactsFetchFailed": {
+    "message": "Nội dung artifact và thời gian từng tin nhắn của Claude bị bỏ qua vì không lấy được dữ liệu cuộc trò chuyện của Claude. Lỗi này có thể chỉ tạm thời; hãy thử xuất lại.",
+    "description": "Warning shown when the Claude API request for enrichment data fails or returns nothing — retrying may succeed"
+  },
+  "warningPdfUnsupportedScript": {
+    "message": "Một số ký tự trong cuộc trò chuyện này (tiếng Trung, Nhật, Hàn, Ả Rập, Do Thái, Kirin hoặc chữ viết không phải Latinh khác) không thể hiển thị trong PDF và sẽ thành \"?\". Hãy xuất sang DOCX hoặc HTML để giữ nguyên văn bản đó.",
+    "description": "Warning shown when a PDF export contains a script the embedded fonts can't render — DOCX and HTML render it correctly instead"
+  },
+  "warningParserContentUnreadable": {
+    "message": "Không đọc được một số phần của cuộc trò chuyện từ trang, nên chúng có thể bị thiếu hoặc để trống trong bản xuất.",
+    "description": "Warning shown when a parser reports it could not fully read some turns of the conversation — the export still completes but some content may be missing"
+  },
+  "exportButtonAgain": {
+    "message": "Lưu lại",
+    "description": "Main button label after a degraded export"
+  },
+  "exportButton": {
+    "message": "Lưu",
+    "description": "Export button label"
+  },
+  "printButton": {
+    "message": "In",
+    "description": "Print button label"
+  },
+  "formatPDF": {
+    "message": "Tài liệu PDF",
+    "description": "PDF format option"
+  },
+  "formatMarkdown": {
+    "message": "Markdown",
+    "description": "Markdown format option"
+  },
+  "formatHTML": {
+    "message": "Tài liệu HTML",
+    "description": "HTML format option"
+  },
+  "formatDOCX": {
+    "message": "Tài liệu Word",
+    "description": "Word/DOCX format option"
+  },
+  "formatTXT": {
+    "message": "Văn bản thuần",
+    "description": "Plain text format option"
+  },
+  "formatJSON": {
+    "message": "Dữ liệu JSON",
+    "description": "JSON format option"
+  },
+  "optionShowMetaInfo": {
+    "message": "Tiêu đề, ngày và nguồn ở đầu trang",
+    "description": "Label for the toggle controlling whether exports include the metadata header block and per-message times"
+  },
+  "optionFontScale": {
+    "message": "Cỡ chữ",
+    "description": "Label for the three-step text-size control in the Options view"
+  },
+  "optionFontScaleCompact": {
+    "message": "Nhỏ",
+    "description": "Smallest of the three text sizes - fits the export into fewer pages"
+  },
+  "optionFontScaleNormal": {
+    "message": "Bình thường",
+    "description": "Default of the three text sizes"
+  },
+  "optionFontScaleLarge": {
+    "message": "Lớn",
+    "description": "Largest of the three text sizes - easier to read, more pages"
+  },
+  "optionsFilenameRow": {
+    "message": "Tên tệp",
+    "description": "Label of the file-name navigation row in the Options submenu"
+  },
+  "qaSelectionTitle": {
+    "message": "Chọn câu hỏi",
+    "description": "Title of the Content submenu, the pair chooser"
+  },
+  "qaSelectionSelectAll": {
+    "message": "Tất cả",
+    "description": "Label for the toggle button when not every Q&A pair is selected"
+  },
+  "qaSelectionDeselectAll": {
+    "message": "Không chọn",
+    "description": "Label for the toggle button when every Q&A pair is selected"
+  },
+  "qaSelectionPairFallbackLabel": {
+    "message": "Hỏi đáp $1",
+    "description": "Checkbox label used when a pair's question has no text. $1 = 1-based pair number",
+    "placeholders": {
+      "index": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "metadataFieldPlatform": {
+    "message": "Nền tảng",
+    "description": "Metadata field: Platform"
+  },
+  "metadataFieldModel": {
+    "message": "Mô hình",
+    "description": "Metadata field: Model"
+  },
+  "metadataFieldExported": {
+    "message": "Ngày xuất",
+    "description": "Metadata field: Exported date"
+  },
+  "metadataFieldURL": {
+    "message": "URL",
+    "description": "Metadata field: URL"
+  },
+  "metadataFieldDateRange": {
+    "message": "Khoảng thời gian",
+    "description": "Metadata field: Date range"
+  },
+  "metadataTableHeaderField": {
+    "message": "Trường",
+    "description": "Table header for metadata field column"
+  },
+  "metadataTableHeaderValue": {
+    "message": "Giá trị",
+    "description": "Table header for metadata value column"
+  },
+  "roleUser": {
+    "message": "Người dùng",
+    "description": "User role label"
+  },
+  "roleAssistant": {
+    "message": "Trợ lý",
+    "description": "Assistant role label (generic)"
+  },
+  "roleChatGPT": {
+    "message": "ChatGPT",
+    "description": "ChatGPT assistant name"
+  },
+  "roleClaude": {
+    "message": "Claude",
+    "description": "Claude assistant name"
+  },
+  "roleGemini": {
+    "message": "Gemini",
+    "description": "Gemini assistant name"
+  },
+  "platformChatGPT": {
+    "message": "ChatGPT",
+    "description": "ChatGPT platform name"
+  },
+  "platformClaude": {
+    "message": "Claude",
+    "description": "Claude platform name"
+  },
+  "platformGemini": {
+    "message": "Gemini",
+    "description": "Gemini platform name"
+  },
+  "platformMistral": {
+    "message": "Mistral",
+    "description": "Mistral platform name"
+  },
+  "platformGrok": {
+    "message": "Grok",
+    "description": "Grok platform name"
+  },
+  "pageNumberFormat": {
+    "message": "Trang $1 / $2",
+    "description": "Page number format for PDF exports. $1 = current page, $2 = total pages",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "1"
+      },
+      "total": {
+        "content": "$2",
+        "example": "10"
+      }
+    }
+  },
+  "exportedWithChatExporter": {
+    "message": "Được xuất bằng AI Chats Exporter and Printer",
+    "description": "Footer message in HTML exports"
+  },
+  "footerPrivacy": {
+    "message": "Quyền riêng tư",
+    "description": "Privacy policy link in the Options submenu footer"
+  },
+  "footerGitHub": {
+    "message": "GitHub",
+    "description": "GitHub footer link"
+  },
+  "metaPairsSingular": {
+    "message": "$1 câu hỏi",
+    "description": "Conversation meta line, one pair. $1 = pair count",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "metaPairsPlural": {
+    "message": "$1 câu hỏi",
+    "description": "Conversation meta line, pair count. $1 = pair count",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "14"
+      }
+    }
+  },
+  "rowContent": {
+    "message": "Câu hỏi",
+    "description": "Label of the Content navigation row in the popup"
+  },
+  "rowContentAll": {
+    "message": "Tất cả",
+    "description": "Content row value when every pair is selected"
+  },
+  "rowContentPartial": {
+    "message": "$1 / $2",
+    "description": "Content row value with a partial selection. $1 = selected, $2 = total",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "14"
+      }
+    }
+  },
+  "settingsButtonLabel": {
+    "message": "Cài đặt",
+    "description": "Accessible name of the header's gear icon button"
+  },
+  "settingsTitle": {
+    "message": "Cài đặt",
+    "description": "Title of the gear submenu (theme + About)"
+  },
+  "settingsThemeLabel": {
+    "message": "Giao diện",
+    "description": "Label of the three-step theme control in the gear submenu"
+  },
+  "settingsThemeLight": {
+    "message": "Sáng",
+    "description": "Theme option: always use the light palette"
+  },
+  "settingsThemeDark": {
+    "message": "Tối",
+    "description": "Theme option: always use the dark palette"
+  },
+  "settingsThemeAuto": {
+    "message": "Tự động",
+    "description": "Theme option: follow the OS light/dark setting"
+  },
+  "settingsLanguageLabel": {
+    "message": "Ngôn ngữ",
+    "description": "Label of the language picker in the settings (gear) view"
+  },
+  "settingsLanguageAuto": {
+    "message": "Ngôn ngữ trình duyệt",
+    "description": "Language picker option that follows the browser UI language"
+  },
+  "exportButtonFormat": {
+    "message": "Lưu dạng $1",
+    "description": "Main export button label. $1 = format name",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "Markdown"
+      }
+    }
+  },
+  "printButtonFormat": {
+    "message": "In $1",
+    "description": "Print button tooltip. $1 = format name",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "Markdown"
+      }
+    }
+  },
+  "printUnavailableFormat": {
+    "message": "Không thể in $1",
+    "description": "Print button tooltip when the format cannot be printed. $1 = format name",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "Word"
+      }
+    }
+  },
+  "privacyNotice": {
+    "message": "Không có gì rời khỏi máy tính của bạn",
+    "description": "Privacy line under the action bar"
+  },
+  "formatMenuLabel": {
+    "message": "Định dạng",
+    "description": "Heading of the export-format menu"
+  },
+  "formatNameMD": {
+    "message": "Markdown",
+    "description": "Short name of the Markdown format"
+  },
+  "formatNamePDF": {
+    "message": "PDF",
+    "description": "Short name of the PDF format"
+  },
+  "formatNameHTML": {
+    "message": "Trang web",
+    "description": "Short name of the HTML format"
+  },
+  "formatNameDOCX": {
+    "message": "Word",
+    "description": "Short name of the Word format"
+  },
+  "formatNameTXT": {
+    "message": "Văn bản",
+    "description": "Short name of the plain-text format"
+  },
+  "formatNameJSON": {
+    "message": "JSON",
+    "description": "Short name of the JSON format"
+  },
+  "submenuBack": {
+    "message": "Quay lại",
+    "description": "Accessible name of the back button in every popup submenu"
+  },
+  "pairChooserMore": {
+    "message": "thêm",
+    "description": "Link that expands a clamped question in the pair chooser"
+  },
+  "pairChooserLess": {
+    "message": "bớt",
+    "description": "Link that collapses an expanded question in the pair chooser"
+  },
+  "pairChooserSummary": {
+    "message": "$1 / $2 · $3 từ",
+    "description": "Pair chooser footer. $1 = selected pairs, $2 = total pairs, $3 = words in the selection",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "14"
+      },
+      "words": {
+        "content": "$3",
+        "example": "4,120"
+      }
+    }
+  },
+  "filenameRestoreDefault": {
+    "message": "Mặc định",
+    "description": "Link in the file-name submenu header that restores the default piece list"
+  },
+  "filenameDragHint": {
+    "message": "Kéo các phần để sắp xếp lại.",
+    "description": "Help line under the file-name pieces field"
+  },
+  "filenameAddPiece": {
+    "message": "+ $1",
+    "description": "Chip that appends a piece to the file name. $1 = piece name",
+    "placeholders": {
+      "piece": {
+        "content": "$1",
+        "example": "Title"
+      }
+    }
+  },
+  "filenameRemovePiece": {
+    "message": "Xóa phần này",
+    "description": "Accessible name of the button that removes a piece from the file name"
+  },
+  "filenameChipPosition": {
+    "message": "$1, vị trí $2 / $3",
+    "description": "Accessible name of a reorderable file-name chip. $1 = piece name, $2 = its position, $3 = total pieces",
+    "placeholders": {
+      "piece": {
+        "content": "$1",
+        "example": "Title"
+      },
+      "position": {
+        "content": "$2",
+        "example": "1"
+      },
+      "total": {
+        "content": "$3",
+        "example": "3"
+      }
+    }
+  },
+  "filenamePiecePlatform": {
+    "message": "Nền tảng",
+    "description": "File-name piece: the chatbot name"
+  },
+  "filenamePieceModel": {
+    "message": "Mô hình",
+    "description": "File-name piece: the model name"
+  },
+  "filenamePieceTitle": {
+    "message": "Tiêu đề",
+    "description": "File-name piece: the conversation title"
+  },
+  "filenamePieceDate": {
+    "message": "Ngày",
+    "description": "File-name piece: the conversation date"
+  },
+  "filenamePieceTime": {
+    "message": "Giờ",
+    "description": "File-name piece: the conversation time"
+  },
+  "filenamePiecePairCount": {
+    "message": "Số câu hỏi",
+    "description": "File-name piece: how many question/answer pairs the conversation has"
+  },
+  "filenamePieceLiteral": {
+    "message": "Văn bản tự do",
+    "description": "File-name piece: text the user types"
+  },
+  "driftRowTitle": {
+    "message": "Trang này có thể đã thay đổi",
+    "description": "Title of the amber row shown on the main view when selector drift is detected"
+  },
+  "driftRowDetail": {
+    "message": "Bản xuất có thể chưa đầy đủ.",
+    "description": "Detail line under the drift row title"
+  },
+  "driftRowAction": {
+    "message": "Xem chuyện gì đã xảy ra",
+    "description": "Call-to-action text in the drift row; opens the drift report view"
+  },
+  "driftReportTitle": {
+    "message": "Báo cáo cấu trúc trang",
+    "description": "Title of the drift report submenu"
+  },
+  "driftReportIntro": {
+    "message": "Đây là toàn bộ báo cáo. Báo cáo không chứa bất kỳ phần nào của cuộc trò chuyện: mỗi đoạn văn bản được thay bằng số ký tự của nó. Không có gì được gửi đi trừ khi bạn chọn chia sẻ.",
+    "description": "Privacy guarantee text shown above the drift report preview"
+  },
+  "driftReportCopy": {
+    "message": "Sao chép báo cáo",
+    "description": "Button that copies the drift report text to the clipboard"
+  },
+  "driftReportCopyAndReport": {
+    "message": "Sao chép và báo cáo",
+    "description": "Button that copies the drift report and opens a place to report it"
+  },
+  "driftReportCopied": {
+    "message": "Đã sao chép",
+    "description": "Inline confirmation shown after a successful drift report copy"
+  },
+  "driftReportCopyFailed": {
+    "message": "Không sao chép được; hãy chọn văn bản ở trên",
+    "description": "Shown when writing the drift report to the clipboard fails"
+  },
+  "driftReportLoading": {
+    "message": "Đang đọc cấu trúc trang…",
+    "description": "Shown while the content script builds the drift report skeleton"
+  },
+  "exportSectionArtifacts": {
+    "message": "Artifact",
+    "description": "Section heading for artifacts in exported documents"
+  },
+  "exportArtifactType": {
+    "message": "Loại",
+    "description": "Field label for an artifact's type, e.g. 'Type: Document'"
+  },
+  "exportSectionSources": {
+    "message": "Nguồn",
+    "description": "Section heading for cited web-search sources, e.g. 'Sources — query'"
+  },
+  "exportSectionWebSearchResults": {
+    "message": "Kết quả tìm kiếm trên web",
+    "description": "Section heading for web search results in exported documents"
+  },
+  "exportSearchResultCount": {
+    "message": "Tìm thấy $1 kết quả",
+    "description": "Count of web search results found. $1 = number of results",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "exportSourcesFallback": {
+    "message": "Tài liệu tham khảo",
+    "description": "Fallback heading for a web search with no query text"
+  },
+  "exportViewSvgCode": {
+    "message": "Xem mã SVG",
+    "description": "Collapsible-section label for viewing raw SVG source in a Markdown export"
+  },
+  "mediaKindVideo": {
+    "message": "Video",
+    "description": "Label for a video media block"
+  },
+  "mediaKindAudio": {
+    "message": "Âm thanh",
+    "description": "Label for an audio media block"
+  },
+  "commandExportConversation": {
+    "message": "Xuất cuộc trò chuyện hiện tại",
+    "description": "Keyboard-shortcut description for the export-conversation command"
+  },
+  "artifactTypeImage": {
+    "message": "Hình ảnh",
+    "description": "Artifact type label: image"
+  },
+  "artifactTypeReact": {
+    "message": "Artifact tương tác",
+    "description": "Artifact type label: interactive (React) artifact"
+  },
+  "artifactTypeDocument": {
+    "message": "Tài liệu",
+    "description": "Artifact type label: document"
+  },
+  "artifactTypeDiagram": {
+    "message": "Sơ đồ",
+    "description": "Artifact type label: diagram"
+  },
+  "artifactTypeCode": {
+    "message": "Mã",
+    "description": "Artifact type label: code"
+  },
+  "artifactTypeGeneric": {
+    "message": "Artifact",
+    "description": "Artifact type label: generic fallback"
+  },
+  "errorNoExporterForFormat": {
+    "message": "Không có trình xuất cho định dạng này.",
+    "description": "Error shown when no exporter is registered for the requested format (should not normally be reachable from the UI)"
+  },
+  "imageEmbedFailedOne": {
+    "message": "Không thể nhúng 1 hình ảnh vào bản xuất; đã thay bằng văn bản giữ chỗ.",
+    "description": "Toast shown on the host page when one image could not be embedded in the export"
+  },
+  "imageEmbedFailedMany": {
+    "message": "Không thể nhúng $1 hình ảnh vào bản xuất; đã thay bằng văn bản giữ chỗ.",
+    "description": "Toast shown on the host page when several images could not be embedded. $1 = number of images",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "warningArtifactsPairMismatch": {
+    "message": "Nội dung artifact và thời gian tin nhắn bị bỏ qua: số tin nhắn trên trang không khớp với số Claude báo cáo, nên không thể ghép với đúng lượt.",
+    "description": "Warning shown when the Claude API message counts do not match the conversation parsed from the page"
+  },
+  "printPreparing": {
+    "message": "Đang chuẩn bị tài liệu để in…",
+    "description": "Placeholder text shown in the print window while the document is generated"
+  },
+  "ratePrompt": {
+    "message": "Hữu ích chứ? Đánh giá sẽ giúp người khác tìm thấy tiện ích.",
+    "description": "Rating ask shown after a few exports, in place of the privacy line"
+  },
+  "rateAction": {
+    "message": "Đánh giá",
+    "description": "Link to the store review page in the rating ask"
+  },
+  "rateDismiss": {
+    "message": "Đóng",
+    "description": "Accessible label of the button that dismisses the rating ask for good"
+  },
+  "footerRate": {
+    "message": "Đánh giá chúng tôi",
+    "description": "Footer link to the store review page"
+  },
+  "popupHeaderTitle": {
+    "message": "AI Chat Exporter",
+    "description": "Short product name in the popup header"
+  },
+  "savedTitle": {
+    "message": "Đã lưu",
+    "description": "Heading of the screen shown after a file is saved"
+  },
+  "savedPath": {
+    "message": "Đã lưu vào Tải xuống với tên $1",
+    "description": "Where the file went. $1 = file name",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Planning-a-trip.md"
+      }
+    }
+  },
+  "savedShowDownloads": {
+    "message": "Xem tệp tải xuống",
+    "description": "Button that opens the browser downloads list"
+  },
+  "savedSaveAnother": {
+    "message": "Lưu định dạng khác",
+    "description": "Button back to the main screen after saving"
+  },
+  "settingsSectionGeneral": {
+    "message": "Chung",
+    "description": "Settings section heading"
+  },
+  "settingsSectionFiles": {
+    "message": "Tệp đã lưu",
+    "description": "Settings section heading"
+  },
+  "settingsSectionPage": {
+    "message": "Hình thức trang (PDF, Word, trang web, in)",
+    "description": "Settings section heading: look of PDF, Word, web page and print"
+  },
+  "settingsSectionAbout": {
+    "message": "Giới thiệu",
+    "description": "Settings section heading"
+  },
+  "settingsDownloadsNote": {
+    "message": "Tệp được lưu vào thư mục Tải xuống.",
+    "description": "Note under the file name setting"
+  }
+}

@@ -167,7 +167,8 @@ export function getMessage(key: string, substitutions?: string | string[]): stri
  * @returns Language code
  */
 export function getUILanguage(): string {
-  if (overrideLocale) return overrideLocale;
+  // Bundle folders use `_` (zh_CN); BCP 47 tags for Intl and `lang` use `-`.
+  if (overrideLocale) return overrideLocale.replace('_', '-');
   if (!isI18nAvailable()) {
     return 'en';
   }

@@ -278,13 +278,25 @@ describe('gear view — language', () => {
     const options = [...languageSelect().options].map((o) => [o.value, o.textContent]);
     expect(options).toEqual([
       ['auto', 'Browser language'],
+      ['id', 'Bahasa Indonesia'],
       ['ca', 'Català'],
       ['de', 'Deutsch'],
       ['en', 'English'],
       ['es', 'Español'],
       ['fr', 'Français'],
       ['it', 'Italiano'],
-      ['pt', 'Português'],
+      ['nl', 'Nederlands'],
+      ['pl', 'Polski'],
+      ['pt_BR', 'Português (Brasil)'],
+      ['pt', 'Português (Portugal)'],
+      ['vi', 'Tiếng Việt'],
+      ['tr', 'Türkçe'],
+      ['uk', 'Українська'],
+      ['hi', 'हिन्दी'],
+      ['ko', '한국어'],
+      ['zh_CN', '简体中文'],
+      ['zh_TW', '繁體中文'],
+      ['ja', '日本語'],
     ]);
   });
 

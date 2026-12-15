@@ -131,7 +131,7 @@ project and ratings are how new users find it.
 - **Ways to export**: toolbar popup, right-click **Export** / **Print** menus, `Ctrl+Shift+E`.
 - **Print**: every format except DOCX can be sent to the browser print dialog.
 - **Options**: metadata/timestamp toggle, text size, drag-and-drop filename builder, dark mode in the popup and in exported HTML.
-- **Languages**: English, Spanish, French, German, Italian, Portuguese, Catalan; a setting pins the language of both the popup and the exported file.
+- **Languages**: English, Spanish, French, German, Italian, Portuguese (Portugal and Brazil), Catalan, Dutch, Polish, Turkish, Ukrainian, Indonesian, Vietnamese, Hindi, Korean, Chinese (Simplified and Traditional), Japanese; a setting pins the language of both the popup and the exported file.
 
 ## Why this, not X
 
