@@ -4,6 +4,16 @@ All notable changes to AI Chats Exporter and Printer are recorded here.
 
 ## [Unreleased]
 
+## [1.4.2] — 2026-12-15
+
+### Fixed
+
+- **ChatGPT exports only the open chat.** chatgpt.com now keeps chats opened earlier loaded but hidden, and they were exported along with the current one.
+- **ChatGPT web sources export again**, and their site icons are no longer added as images (citations changed markup).
+- **Gemini questions no longer export empty** on turns where Gemini marks the question text hidden from screen readers.
+
+## [1.4.1] — 2026-12-12
+
 ### Added
 
 - **"Rate it" ask.** After three successful exports the popup shows a highlighted "Enjoying it? Rate it" row under the Export button with a link to the review page of the store you installed from (Chrome Web Store or Firefox Add-ons). Rating or dismissing it hides it for good; the gear view keeps a permanent Rate link.
