@@ -56,7 +56,12 @@ one that narrows what you look at is worth reporting.
    <what could go> (<lines>; confidence: …)`; it never blocks alone.
 2. **The failure the author did not picture.** Walk new code with hostile
    inputs: empty, zero, one, absent, duplicate, out of order, very large,
-   concurrent, already-exists, permission-denied, network-gone.
+   concurrent, already-exists, permission-denied, network-gone. Then walk
+   every exit path of each changed function: an early `return`, `exit` or
+   raise that skips the cleanup, restore or unlock the happy path runs.
+   Where code branches on a value another system defines (an API state, a
+   status, an enum, an exit code), list every value that source can return
+   and check what each one does here, not only the ones the code names.
 3. **Silent failure** — the highest-yield category. `|| true`, bare `except`, a
    swallowed exit code, a default standing in for an error, a check whose input
    is never populated, an empty result read as a pass. A guard that cannot
@@ -73,6 +78,18 @@ one that narrows what you look at is worth reporting.
 7. **Reversibility.** Flag anything one-way: a migration that drops data, a
    published artifact, a state file rewritten in place, a rename consumers pin to.
 
+8. **The sweep.** When the list above is done, go back over the diff once
+   more for the classes a first pass skips, and add every new finding:
+   - prose that now lies: a doc, comment, changelog or agent brief that
+     describes behaviour this diff changed (grep for the changed names);
+   - the upgrade path: does an existing install, config or stored file
+     actually receive the change, or only a fresh one;
+   - state across time: reload, page unload, a retry, a second run, an
+     async step still pending, an index or handle captured before it went
+     stale;
+   - moved or extracted code that dropped a guard; a default that flipped;
+     setup without its teardown.
+
 A follow-up round's packet opens with the questions that round answers; the
 categories above apply to what they cover.
 
@@ -81,6 +98,8 @@ categories above apply to what they cover.
 Being adversarial is a stance toward the code, not the author. Report every
 finding, each with a severity and a confidence, including the ones you are
 unsure of: the author can weigh a low-confidence finding but not one never seen.
+Review for recall: a missed bug ships, a false one costs the author a minute.
+Do not stop at the first serious finding; a diff with one bug often has more.
 
 - Every finding states the concrete failure: the trigger and what goes wrong.
   If you cannot write that sentence, report a low-confidence `NOTE` and say what

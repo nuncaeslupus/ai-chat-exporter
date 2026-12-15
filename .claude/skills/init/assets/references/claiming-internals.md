@@ -1,8 +1,24 @@
 # Claiming — why ref creation is the lock
 
 Read this when a claim misbehaves, when you are tempted to work around a `lost`,
-or when claim refs start showing up in CI. The contract a session actually
-follows — the four outcomes — is in `AGENTS.md`; this is the mechanism behind it.
+or when claim refs start showing up in CI. The contract comes first, then the
+mechanism behind it.
+
+## The contract
+
+```bash
+bash claude-arsenal/bin/claim_task.sh <task-id>
+#   won <ref>   → yours; proceed
+#   lost        → someone else has it; take the next task (normal, not an error)
+#   manual …    → no scriptable channel: make that exact call with your GitHub tools;
+#                 201 = won, 422 = lost
+#   error:      → misconfiguration; stop and surface it
+```
+
+Obey the result: claiming another ref, pushing `-u`, or bumping the attempt number to win
+recreates the double-claims this prevents.
+
+## The mechanism
 
 Two different problems, and conflating them is what made the old design complicated.
 

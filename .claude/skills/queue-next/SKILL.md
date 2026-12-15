@@ -1,6 +1,6 @@
 ---
 name: queue-next
-description: Claims the next unblocked queue task and runs the worker loop, optionally scoped by tag, workspace or title. Use when the user asks for the next queue task. Not for adding tasks, or a plain "continue".
+description: Claims the next unblocked queue task and runs the worker loop. Use when the user asks for the next queue task. Not for adding tasks, or a plain "continue".
 user-invocable: true
 argument-hint: "[CAPABILITY | TAG … | WORKSPACE | search-text]"
 metadata:
@@ -46,7 +46,7 @@ gate; fix the task file before working it, since a prose gate checks nothing.
 closed, assigned, or labelled `arsenal:claimed`.
 
 **4. Claim it** with `claim_task.sh <task-id>` and obey the result exactly as
-`claude-arsenal/AGENTS.md` § Claiming — the contract says (`lost` → take the next task;
+`claude-arsenal/references/claiming-internals.md` § The contract says (`lost` → take the next task;
 `error:` → stop and tell the user).
 
 Load `references/claim-gotchas.md` when a claim is refused, looks stale, or a
@@ -54,7 +54,7 @@ task needs a retry attempt. In short: `lost` is final, stale claims are released
 only by `queue_hooks.py sweep-claims`, and a retry needs
 `ARSENAL_CLAIM_STALE_OK=1` once the first attempt is known stale.
 
-**5. Work the task, then open its PR with `open_task_pr.sh`** (AGENTS.md § Completion).
+**5. Work the task, then open its PR with `open_task_pr.sh`** (`claude-arsenal/references/github-automation.md` § Completion).
 A session told to push only to one designated branch passes `--branch <that-branch>`.
 
 **6. Loop back to step 2.**

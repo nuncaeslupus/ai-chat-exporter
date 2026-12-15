@@ -18,6 +18,49 @@ being a changelog nobody reads.
 
 Format: `## [X.Y.Z] - YYYY-MM-DD`, newest first, plain bullets below.
 
+## [5.52.4] - 2026-12-15
+
+### Changed
+- `public-ready` `fix` adds the default-branch ruleset even when classic branch
+  protection exists: Scorecard's read-only token cannot see classic protection,
+  so such repos got an inconclusive Branch-Protection result. New gotcha on creating the ruleset
+  through the owner's browser when the session's token is not admin.
+
+## [5.52.3] - 2026-12-15
+
+### Changed
+- The pre-PR adversarial reviewer (`agents/reviewer.md`) now hunts for more of
+  the bugs that used to reach `main`. It walks every early exit of a changed
+  function for skipped cleanup, checks every value an external state or enum
+  can take, and ends with a sweep for stale docs, upgrade paths that existing
+  installs never receive, and state across reloads, retries and pending async
+  steps. It is also told to review for recall and to keep going after the first
+  serious finding. On five past PRs with known bugs it found about twice as
+  many of them as before.
+
+## [5.52.2] - 2026-12-14
+
+### Changed
+- **`AGENTS.md` is ~40% smaller again.** Task format, the claim contract and
+  completion fold into one short "Completion and queue work" section; the full
+  claim outcomes table now lives in `references/claiming-internals.md` § The
+  contract, and the unlinked-PR fallback in `references/github-automation.md`
+  § Completion. The references table became a one-paragraph index with the
+  same files and triggers.
+
+## [5.52.1] - 2026-12-14
+
+### Changed
+- **Every session now starts about 700 tokens lighter.** The `CLAUDE.md` block
+  `/init` writes shrank from ~550 to ~175 tokens: it no longer repeats the
+  session-start protocol (in an older, manual form that contradicted
+  `AGENTS.md`), it points at `session_start.sh`. `AGENTS.md`'s session-start
+  section relies on the script's own flag lines instead of restating how to
+  handle each, and drops rules Claude Code already follows (batch tool calls,
+  edit surgically). Re-run `/init` to refresh the block.
+- Shorter listing descriptions for `showcase`, `bugreport`, `queue-next` and
+  `arsenal-init`.
+
 ## [5.52.0] - 2026-12-14
 
 ### Added

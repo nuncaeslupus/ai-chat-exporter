@@ -124,7 +124,7 @@ dispatches that many workers at once. Run when the queue has open tasks:
      the GitHub channel (`github_channel.sh --detect`), or fix the
      protection, then resume.
    - Obey a `lost` or `error`; routing around it re-creates the double claim
-     the lock prevents (`AGENTS.md` § Claiming — the contract).
+     the lock prevents (`claiming-internals.md` § The contract).
 5. **Dispatch every won task.** Which of the two shapes you are in was decided
    back in step 3, and steps 5 and 6 differ by it — so say which one you are in
    before reading on.

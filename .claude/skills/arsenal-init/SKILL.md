@@ -1,6 +1,6 @@
 ---
 name: arsenal-init
-description: Runs the claude-arsenal installer (the init skill) under a name that does not collide with Claude Code's built-in /init. Use when the user types /arsenal-init. Not for writing a CLAUDE.md.
+description: Runs the claude-arsenal installer (init) under a name that avoids the built-in /init. Use when the user types /arsenal-init. Not for writing a CLAUDE.md.
 disable-model-invocation: true
 user-invocable: true
 argument-hint: "[same arguments as the init skill]"
