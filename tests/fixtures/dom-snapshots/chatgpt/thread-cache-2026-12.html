@@ -1,0 +1,89 @@
+<!doctype html>
+<!--
+  ChatGPT thread cache and citation anchors, as shipped around 2026-12-15.
+
+  SYNTHETIC, not a capture: hand-written from the structure observed on a live
+  chatgpt.com page, with invented content.
+  1. Opening another chat from the sidebar keeps every chat viewed before it
+     mounted, each in its own wrapper styled `display: none !important`, beside
+     the visible one. Their turns are real [data-turn-key] turns.
+  2. Web citations are `a[data-testid="chatgpt-citation"]` inside the answer's
+     markdown: a favicon <img>, the site name in `.truncate`, and an
+     aria-hidden "+N" count of further sources.
+-->
+<html lang="en">
+  <head>
+    <title>Moon cheese survey - ChatGPT</title>
+  </head>
+  <body>
+    <main>
+      <div data-app-shell-focus-area="" class="flex h-full min-h-0 min-w-0 flex-1 flex-col">
+        <div class="contents">
+          <div
+            class="relative flex h-full min-h-0 w-full flex-1 flex-col"
+            style="display: none !important"
+          >
+            <div data-turn-key="old-turn-0">
+              <div data-content-search-unit-key="old-turn-0:0:user">
+                <div data-user-message-bubble="">
+                  <div class="whitespace-pre-wrap">Name a stale cloud.</div>
+                </div>
+              </div>
+              <div data-content-search-unit-key="old-turn-0:1:assistant">
+                <div data-chatgpt-selection-message-id="old-a1" data-message-model-slug="old-model">
+                  <div data-markdown-text-style=""><p>Captain Drizzle.</p></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="contents">
+          <div class="relative flex h-full min-h-0 w-full flex-1 flex-col">
+            <div data-turn-key="moon-turn-0">
+              <div data-content-search-unit-key="moon-turn-0:0:user">
+                <div data-user-message-bubble="">
+                  <div class="whitespace-pre-wrap">Is the moon made of cheese?</div>
+                </div>
+              </div>
+              <div data-content-search-unit-key="moon-turn-0:1:assistant">
+                <div
+                  data-chatgpt-selection-message-id="moon-a1"
+                  data-message-model-slug="new-model"
+                >
+                  <div data-markdown-text-style="">
+                    <p>
+                      No, it is mostly rock.
+                      <span class="ms-1 inline-flex" data-search-result-target=""
+                        ><a
+                          data-testid="chatgpt-citation"
+                          aria-label="Cheese Facts: Moon rocks explained, https://cheese.example/moon?utm_source=chatgpt.com, 2 more"
+                          href="https://cheese.example/moon?utm_source=chatgpt.com"
+                          target="_blank"
+                          rel="noopener"
+                          class="min-w-0 no-underline"
+                          ><span class="relative flex"
+                            ><span class="flex min-w-0 flex-1 items-center gap-1"
+                              ><span class="inline-block size-3"
+                                ><img
+                                  alt=""
+                                  src="https://images.example/favicon/cheese.png"
+                                  width="64"
+                                  height="64" /></span
+                              ><span class="min-w-0 grow truncate overflow-hidden"
+                                >Cheese Facts</span
+                              ></span
+                            ><span aria-hidden="true">+2</span></span
+                          ></a
+                        ></span
+                      >
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

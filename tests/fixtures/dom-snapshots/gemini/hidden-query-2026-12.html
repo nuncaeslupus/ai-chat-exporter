@@ -1,0 +1,49 @@
+<!doctype html>
+<!--
+  Gemini question text marked aria-hidden, as seen live 2026-12-15.
+
+  SYNTHETIC, not a capture: hand-written from the structure observed on a live
+  gemini.google.com chat, with invented content. Some turns now render the
+  visible question as `p.query-text-line[aria-hidden="true"]` and repeat it
+  for screen readers in a visually hidden `h5` ("You said ..."). Other turns
+  still render the plain, unhidden line.
+-->
+<html lang="en">
+  <head>
+    <title>Penguin towers - Google Gemini</title>
+  </head>
+  <body>
+    <chat-window>
+      <div class="conversation-container">
+        <user-query>
+          <user-query-content class="user-query-container"
+            ><div class="user-query-container">
+              <div class="file-preview-container"></div>
+              <div class="query-content">
+                <span class="user-query-bubble-with-background"
+                  ><span class="horizontal-container"
+                    ><div class="query-text gds-body-l">
+                      <h5 class="cdk-visually-hidden screen-reader-user-query-label">
+                        You said Why do penguins build two towers?
+                      </h5>
+                      <p class="query-text-line" aria-hidden="true">
+                        <span>Why do penguins build two towers?</span>
+                      </p>
+                    </div></span
+                  ></span
+                >
+              </div>
+            </div></user-query-content
+          >
+        </user-query>
+        <model-response>
+          <message-content>
+            <div class="markdown markdown-main-panel">
+              <p>One for naps, one for fish.</p>
+            </div>
+          </message-content>
+        </model-response>
+      </div>
+    </chat-window>
+  </body>
+</html>

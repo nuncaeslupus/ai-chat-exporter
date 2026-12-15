@@ -51,7 +51,7 @@ Keep one synthetic fixture per type. Missing types are work to do.
 | -------- | ----------------------------------------------------------------------------------------- | ------- |
 | ChatGPT  | plain chat, formatting showcase, long code                                                | yes     |
 | ChatGPT  | code artifacts, SVG (Canvas retired 2026-12)                                              | yes     |
-| ChatGPT  | citations / web search, deep research                                                     | yes     |
+| ChatGPT  | citations / web search (2026-12 citation anchors), deep research, hidden cached chats     | yes     |
 | ChatGPT  | scheduled task, 2026-11 app shell                                                         | yes     |
 | ChatGPT  | image generation, image-only reply (2026-12)                                              | yes     |
 | ChatGPT  | project chat (same DOM as a normal chat, /g/g-p-…/c/… URL)                                | yes     |
@@ -60,7 +60,7 @@ Keep one synthetic fixture per type. Missing types are work to do.
 | Claude   | plain chat, artifact panel                                                                | yes     |
 | Claude   | project chat, research, file/image upload, extended thinking, edited message, shared link | **no**  |
 | Claude   | Claude Design inside a chat (2026-12-14)                                                  | **no**  |
-| Gemini   | plain chat, table, deep research                                                          | yes     |
+| Gemini   | plain chat, table, deep research, aria-hidden question (2026-12)                          | yes     |
 | Gemini   | image generation (2026-12)                                                                | yes     |
 | Gemini   | canvas (2026-12; content only when left in Code view)                                     | yes     |
 | Gemini   | Skills (formerly Gems), Notebooks, file upload, shared link                               | **no**  |
