@@ -135,7 +135,9 @@ export class ChatGPTParser extends BaseParser {
    * Get the model name if detectable
    */
   getModel(): string | null {
-    const modelElement = this.document.querySelector(this.selectors.modelIndicator);
+    const modelElement = this.visible(
+      this.document.querySelectorAll(this.selectors.modelIndicator)
+    )[0];
     if (!modelElement) {
       return null;
     }
@@ -156,13 +158,23 @@ export class ChatGPTParser extends BaseParser {
    * `collectWarnings`) rather than being dropped, which is what previously
    * let a later answer silently shift onto the wrong question (lo-d0f0).
    */
+  /**
+   * Drop elements of chats viewed earlier, which chatgpt.com keeps mounted
+   * but hidden beside the visible one (`custom.hiddenThread`).
+   */
+  private visible(elements: NodeListOf<Element>): Element[] {
+    return Array.from(elements).filter((el) => !el.closest(this.selectors.custom.hiddenThread));
+  }
+
   protected extractQAPairs(config: ParserConfig): QAPair[] {
     const pairs: QAPair[] = [];
     this.turnLengths = [];
     this.inventedQuestions = [];
     this.allQuestionsSynthesized = false;
-    const turns = this.document.querySelectorAll(
-      `${this.selectors.custom.userTurn}, ${this.selectors.custom.assistantTurn}`
+    const turns = this.visible(
+      this.document.querySelectorAll(
+        `${this.selectors.custom.userTurn}, ${this.selectors.custom.assistantTurn}`
+      )
     );
 
     let pendingQuestion: Message | null = null;
@@ -321,17 +333,19 @@ export class ChatGPTParser extends BaseParser {
       const turnOf = this.selectors.custom?.conversationTurn;
       const groups = new Set<string>();
       const ids = new Map<Element, number>();
-      this.document.querySelectorAll(this.selectors.messageElement).forEach((unit) => {
-        const turn = (turnOf ? unit.closest(turnOf) : null) ?? unit;
-        if (!ids.has(turn)) {
-          ids.set(turn, ids.size);
+      this.visible(this.document.querySelectorAll(this.selectors.messageElement)).forEach(
+        (unit) => {
+          const turn = (turnOf ? unit.closest(turnOf) : null) ?? unit;
+          if (!ids.has(turn)) {
+            ids.set(turn, ids.size);
+          }
+          const role =
+            unit.getAttribute('data-content-search-unit-key')?.split(':').pop() ??
+            unit.getAttribute('data-message-author-role') ??
+            '';
+          groups.add(`${ids.get(turn)}:${role}`);
         }
-        const role =
-          unit.getAttribute('data-content-search-unit-key')?.split(':').pop() ??
-          unit.getAttribute('data-message-author-role') ??
-          '';
-        groups.add(`${ids.get(turn)}:${role}`);
-      });
+      );
       return groups.size;
     } catch {
       return 0;
@@ -1357,7 +1371,9 @@ export class ChatGPTParser extends BaseParser {
     citationLinks.forEach((link) => {
       const rawUrl = link.getAttribute('href');
       const url = rawUrl ? stripTracking(rawUrl) : rawUrl;
-      const title = link.textContent?.trim();
+      const title =
+        link.querySelector(this.selectors.custom.citationTitle)?.textContent?.trim() ||
+        link.textContent?.trim();
 
       if (url && title) {
         // Extract domain from URL

@@ -92,18 +92,23 @@ export const CHATGPT_SELECTORS = {
     // Code artifact content (CodeMirror 6 viewer, 2026-07+): <code> has no
     // class at all, so scope to the editor's own content pre specifically
     codeArtifactCodeMirrorCode: '.cm-content code, #code-block-viewer code',
-    // Web citation pill container. Pre-rebuild spelling only, deliberately:
-    // the 2026-11 shell exposes no citation hook at all. `[data-dil-response]
-    // a[href^="http"]` looked like one and is NOT -- measured live on
-    // 2026-11-13, that block's anchors are the ordinary inline markdown links
-    // of the answer body ("Ver oferta y presentar candidatura"), so matching
-    // them would publish every inline link as a cited source in all six
-    // exporters, and would also drop any linked inline image via the
-    // image-exclusion list below. An absent Sources list beats a fabricated
-    // one; restore this when a real citation hook is found on a live page.
-    citationPill: '[data-testid="webpage-citation-pill"]',
+    // Web citation container. `webpage-citation-pill` is the pre-rebuild
+    // spelling; `a[data-testid="chatgpt-citation"]` is the 2026-12 one (seen
+    // live 2026-12-15): an anchor inside the answer's markdown holding a
+    // favicon <img>, the site name in `.truncate` and an aria-hidden "+N".
+    // Do not widen this to plain answer links: `[data-dil-response]
+    // a[href^="http"]` was measured on 2026-11-13 to be the answer's ordinary
+    // inline links, and publishing those as cited sources fabricates them.
+    citationPill: '[data-testid="webpage-citation-pill"], a[data-testid="chatgpt-citation"]',
     // Web citation link
-    citationLink: '[data-testid="webpage-citation-pill"] a',
+    citationLink: '[data-testid="webpage-citation-pill"] a, a[data-testid="chatgpt-citation"]',
+    // Site name inside a 2026-12 citation anchor (the anchor's full text also
+    // carries the "+N" count)
+    citationTitle: '.truncate',
+    // Chats viewed earlier stay mounted beside the visible one, each in a
+    // wrapper styled `display: none !important` (seen live 2026-12-15). A turn
+    // under one of these belongs to another conversation.
+    hiddenThread: '[style*="display: none"], [style*="display:none"], [hidden]',
     // Sidebar title fallbacks, tried in order after `conversationTitle`
     conversationTitleFallback:
       'a[data-active="true"] .truncate span, nav a[href*="/c/"] .truncate span',
