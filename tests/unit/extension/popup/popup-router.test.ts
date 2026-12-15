@@ -484,3 +484,10 @@ describe('submenu exits', () => {
     expect(action?.hasAttribute('data-nav')).toBe(false);
   });
 });
+
+describe('popup Saved state', () => {
+  it('paints the Saved block and hides the main content once a file is saved', () => {
+    expect(POPUP_CSS).toMatch(/\.popup-body\[data-ui-state='saved'\] #state-saved\s*[,{]/);
+    expect(POPUP_CSS).toMatch(/\.popup-body\[data-ui-state='saved'\] #main-content\s*[,{]/);
+  });
+});
