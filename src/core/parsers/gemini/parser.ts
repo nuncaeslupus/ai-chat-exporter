@@ -90,6 +90,12 @@ export class GeminiParser extends BaseParser {
    * Otherwise say how to include it.
    */
   protected override prepareClone(clone: Element): void {
+    // Some turns (seen live 2026-12-15) mark the visible question line
+    // aria-hidden and repeat it in a visually hidden "You said ..." heading.
+    // Cleanup drops both, so unhide the line; the heading still goes.
+    clone.querySelectorAll('.query-text-line[aria-hidden="true"]').forEach((line) => {
+      line.removeAttribute('aria-hidden');
+    });
     clone.querySelectorAll('immersive-entry-chip').forEach((chip) => {
       const doc = chip.ownerDocument;
       const title =
