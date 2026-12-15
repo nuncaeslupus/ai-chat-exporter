@@ -22,6 +22,7 @@ const mockTabsSendMessage = vi.fn();
  * returns the bare key and would mask a hardcoded literal just as easily).
  */
 const EN_MESSAGES: Record<string, string> = {
+  savedPath: 'Saved to Downloads as $1',
   statusReady: 'Ready',
   statusNotSupported: 'Not supported',
   statusNoConversation: 'No conversation',
@@ -71,6 +72,8 @@ const POPUP_DOM = `
     <select id="format-select" disabled><option value="md">Markdown</option></select>
     <button id="export-button" disabled></button>
     <button id="print-button" disabled></button>
+    <p id="saved-path"></p>
+    <button id="saved-again"></button>
     <input type="checkbox" id="option-show-meta-info" />
     <fieldset class="option-row option-row--choice">
       <legend data-i18n="optionFontScale">Text size</legend>
@@ -159,19 +162,30 @@ describe('popup degraded-export reporting', () => {
     );
   });
 
-  it('closes without warning when the export is complete', async () => {
+  it('shows the Saved screen, not a warning, when the export is complete', async () => {
     respondWith({ success: true });
-    // jsdom really tears the window down on close(); stub it so the assertion
-    // below can still read the DOM.
-    const close = vi.spyOn(window, 'close').mockImplementation(() => undefined);
 
     await loadPopup();
     document.getElementById('export-button')?.click();
 
     await vi.waitFor(() => {
-      expect(close).toHaveBeenCalled();
+      expect(document.body.dataset.uiState).toBe('saved');
     });
+    expect(document.getElementById('saved-path')?.textContent).toContain('.md');
     expect(document.getElementById('status-text')?.textContent).not.toBe('Artifacts missing');
+  });
+
+  it('goes back to the format grid from the Saved screen', async () => {
+    respondWith({ success: true });
+
+    await loadPopup();
+    document.getElementById('export-button')?.click();
+    await vi.waitFor(() => {
+      expect(document.body.dataset.uiState).toBe('saved');
+    });
+
+    document.getElementById('saved-again')?.click();
+    expect(document.body.dataset.uiState).toBe('ready');
   });
 
   it('routes the print-failure status text through getMessage() rather than a hardcoded literal', async () => {
@@ -334,7 +348,9 @@ describe('popup export options accessibility', () => {
       resolve(__dirname, '../../../../src/extension/popup/popup.html'),
       'utf-8'
     );
-    const fieldset = /<fieldset[^>]*option-row--choice[\s\S]*?<\/fieldset>/.exec(html)?.[0];
+    const fieldset = /<fieldset[^>]*option-row--choice[\s\S]*?<\/fieldset>/g.exec(
+      html.slice(html.indexOf('data-i18n="optionFontScale"') - 200)
+    )?.[0];
     expect(fieldset).toBeDefined();
     expect(fieldset).toMatch(/<legend[^>]*data-i18n="optionFontScale"/);
     // A wrapping <label> per radio, so the step's text is its accessible name.

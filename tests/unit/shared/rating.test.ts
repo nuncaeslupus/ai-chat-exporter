@@ -77,15 +77,15 @@ describe('popup markup', () => {
   const html = readFileSync(resolve(__dirname, '../../../src/extension/popup/popup.html'), 'utf-8');
   document.body.innerHTML = html.replace(/[\s\S]*<body>/, '').replace(/<\/body>[\s\S]*/, '');
 
-  it('keeps the rating ask hidden by default, on its own row above the privacy line', () => {
+  it('keeps the rating ask hidden by default, on the Saved screen', () => {
     const rateLine = document.getElementById('rate-line');
     expect(rateLine?.hidden).toBe(true);
-    expect(rateLine?.nextElementSibling?.classList.contains('privacy-line')).toBe(true);
+    expect(rateLine?.closest('#state-saved')).not.toBeNull();
   });
 
-  it('has a Rate link in the main view and a permanent one in the gear view', () => {
-    const links = document.querySelectorAll('a[data-rate-link]');
-    expect(links).toHaveLength(2);
+  it('has a quiet Rate link on the main screen and one in the gear view', () => {
+    expect(document.querySelector('.footer-line a[data-rate-link]')).not.toBeNull();
     expect(document.querySelector('#view-settings a[data-rate-link]')).not.toBeNull();
+    expect(document.querySelector('#rate-line a[data-rate-link]')).not.toBeNull();
   });
 });

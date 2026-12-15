@@ -296,15 +296,15 @@ function makePopupPairs(popupColor: Resolve): Pair[] {
       threshold: 3,
     },
     {
-      label: 'split export label',
-      fg: popupColor('.split-button {', 'color'),
-      bg: popupColor('.split-button {', 'background'),
+      label: 'export button label',
+      fg: popupColor('.export-button {', 'color'),
+      bg: popupColor('.export-button {', 'background'),
       threshold: 4.5,
     },
     {
-      label: 'split export label (hover bg)',
-      fg: popupColor('.split-button {', 'color'),
-      bg: popupColor('.split-export:hover:not(:disabled) {', 'background'),
+      label: 'export button label (hover bg)',
+      fg: popupColor('.export-button {', 'color'),
+      bg: popupColor('.export-button:hover:not(:disabled) {', 'background'),
       threshold: 4.5,
     },
     {
@@ -322,7 +322,7 @@ function makePopupPairs(popupColor: Resolve): Pair[] {
     {
       label: 'privacy line',
       fg: popupColor('.privacy-line {', 'color'),
-      bg: popupColor('.action-bar {', 'background'),
+      bg: popupColor('body {', 'background'),
       threshold: 4.5,
     },
     {
@@ -456,36 +456,42 @@ function makePopupPairs(popupColor: Resolve): Pair[] {
       ),
       threshold: 3,
     },
-    // Format menu (R3). Its surface is the menu card, not the page background.
+    // Format grid: tile names on the tile, plain, hovered and selected.
     {
-      label: 'format-menu label',
-      fg: popupColor('.format-menu-label {', 'color'),
-      bg: popupColor('.format-menu {', 'background'),
+      label: 'format tile name',
+      fg: popupColor('.format-tile {', 'color'),
+      bg: popupColor('.format-tile {', 'background'),
       threshold: 4.5,
     },
     {
-      label: 'format-row name',
-      fg: popupColor('.format-row-name {', 'color'),
-      bg: popupColor('.format-menu {', 'background'),
+      label: 'format tile name (hover bg)',
+      fg: popupColor('.format-tile {', 'color'),
+      bg: popupColor('.format-tile:hover {', 'background'),
       threshold: 4.5,
     },
     {
-      label: 'format-row name (hover bg)',
-      fg: popupColor('.format-row-name {', 'color'),
-      bg: popupColor('.format-row:hover {', 'background'),
+      label: 'format tile name (selected)',
+      fg: popupColor('.format-tile {', 'color'),
+      bg: popupColor(".format-tile[aria-checked='true'] {", 'background'),
       threshold: 4.5,
     },
     {
-      label: 'format-row name (selected)',
-      fg: popupColor(".format-row[aria-checked='true'] .format-row-name {", 'color'),
-      bg: popupColor(".format-row[aria-checked='true'] {", 'background'),
+      label: 'settings section heading',
+      fg: popupColor('.settings-section {', 'color'),
+      bg: popupColor('body {', 'background'),
       threshold: 4.5,
     },
     {
-      label: 'format-row check mark (selected)',
-      fg: popupColor('.format-row-check {', 'color'),
-      bg: popupColor(".format-row[aria-checked='true'] {", 'background'),
-      threshold: 3,
+      label: 'footer rate link',
+      fg: popupColor('.footer-rate {', 'color'),
+      bg: popupColor('body {', 'background'),
+      threshold: 4.5,
+    },
+    {
+      label: 'rating ask text',
+      fg: popupColor('.rate-card {', 'color'),
+      bg: popupColor('.rate-card {', 'background'),
+      threshold: 4.5,
     },
     // Pair chooser (R4). Rows sit on the page background until expanded, when
     // they gain the bar tint — every text colour has to clear both.
@@ -498,7 +504,7 @@ function makePopupPairs(popupColor: Resolve): Pair[] {
     {
       label: 'submenu back chevron',
       fg: popupColor('.submenu-back {', 'color'),
-      bg: popupColor('.submenu-back {', 'background'),
+      bg: popupColor('.submenu-header {', 'background'),
       threshold: 3,
     },
     {
@@ -601,28 +607,20 @@ function makePopupPairs(popupColor: Resolve): Pair[] {
     {
       label: 'options footer text',
       fg: popupColor('.options-footer {', 'color'),
-      bg: popupColor('.submenu-footer {', 'background'),
+      bg: popupColor('body {', 'background'),
       threshold: 4.5,
     },
     {
       label: 'options footer link',
       fg: popupColor('.options-footer-link {', 'color'),
-      bg: popupColor('.submenu-footer {', 'background'),
+      bg: popupColor('body {', 'background'),
       threshold: 4.5,
     },
     {
       label: 'options footer link (hover)',
       fg: popupColor('.options-footer-link:hover {', 'color'),
-      bg: popupColor('.submenu-footer {', 'background'),
+      bg: popupColor('body {', 'background'),
       threshold: 4.5,
-    },
-    // The separator dots are the other half of --color-text-muted's remit, and
-    // decorative like the chevrons — same 3:1 bar, painted as a background.
-    {
-      label: 'options footer separator dot',
-      fg: popupColor('.options-footer-dot {', 'background'),
-      bg: popupColor('.submenu-footer {', 'background'),
-      threshold: 3,
     },
     // File name builder (R6). The chips sit on the sunken field, the resulting
     // name on the footer bar — every one of them reuses an existing token.
