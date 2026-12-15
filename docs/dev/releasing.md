@@ -13,10 +13,12 @@ metadata:
 ### 1. Update Version Numbers
 
 Update version in **both** files (must match):
+
 - `package.json` - `"version": "1.1.2"`
 - `manifests/manifest.base.json` - `"version": "1.1.2"`
 
 Follow semantic versioning (MAJOR.MINOR.PATCH):
+
 - **MAJOR**: Breaking changes, new platform support
 - **MINOR**: New features, non-breaking changes
 - **PATCH**: Bug fixes
@@ -28,6 +30,7 @@ pnpm build && pnpm package:all
 ```
 
 Creates in `dist/`:
+
 - `ai-chat-exporter-v{VERSION}-chrome.zip` - Chrome extension
 - `ai-chat-exporter-v{VERSION}-firefox.zip` - Firefox extension
 - `ai-chat-exporter-v{VERSION}-source.zip` - Source code (for Firefox review)
@@ -35,6 +38,7 @@ Creates in `dist/`:
 ### 3. Create Store Listings
 
 Create in `docs/store-listings/`:
+
 - `chrome-web-store-v{VERSION}.txt` (plain text, no markdown)
 - `firefox-addons-v{VERSION}.txt` (plain text, no markdown)
 
@@ -54,8 +58,8 @@ node build/check-release.cjs keywords
 
 CI runs it too. It fails on the two shapes that have actually been rejected.
 
-**v1.3.0 was refused on 2026-09-06** — violation "Yellow Argon", *Spam and
-Placement in the Store*, "excessive keywords in the item's description" — and
+**v1.3.0 was refused on 2026-09-06** — violation "Yellow Argon", _Spam and
+Placement in the Store_, "excessive keywords in the item's description" — and
 the reviewer quoted this back verbatim:
 
 ```
@@ -79,18 +83,19 @@ list to us and as a keyword list to the reviewer. The rules:
 Measured across every listing this project has shipped — which is where those
 rules come from, rather than taste:
 
-| listing | total format mentions | most-used name | enumerate bullets | outcome |
-|---|---|---|---|---|
-| v1.0.0 | 7 | 3× | 0 | accepted |
-| v1.1.0 | 14 | — | 3 | |
-| v1.1.1 | 16 | — | 3 | |
-| v1.2.0 | 17 | 5× | 3 | |
-| v1.3.0 | (carried v1.2.0's block) | | | **rejected** |
+| listing | total format mentions    | most-used name | enumerate bullets | outcome      |
+| ------- | ------------------------ | -------------- | ----------------- | ------------ |
+| v1.0.0  | 7                        | 3×             | 0                 | accepted     |
+| v1.1.0  | 14                       | —              | 3                 |              |
+| v1.1.1  | 16                       | —              | 3                 |              |
+| v1.2.0  | 17                       | 5×             | 3                 |              |
+| v1.3.0  | (carried v1.2.0's block) |                |                   | **rejected** |
 
 The per-format bullet list entered in v1.1.0 and grew from there. **v1.0.0 is
 the shape known to pass**: one inline phrase, "Export to PDF, Markdown, Word and
 other formats" — naming three and saying "and other formats" for the rest,
 rather than enumerating all six. Copy that shape.
+
 - **Use friendly names** — "Word", not "DOCX".
 - **Never add format keywords while editing a listing for other reasons.**
 
@@ -107,13 +112,24 @@ listing, resubmit the same version.
 
 ## Publishing
 
+**One click (preferred):** after the release PR merges, run the **release**
+workflow (Actions > release > Run workflow, on `main`). It builds the zips,
+creates the `v{VERSION}` tag and GitHub release (notes from the CHANGELOG
+section), starts the signing workflow, uploads and submits to the Chrome Web
+Store (`build/cws-publish.cjs`, secret `CWS_SERVICE_ACCOUNT_JSON`) and submits
+to Firefox Add-ons (`web-ext sign --channel listed`, secrets `AMO_JWT_ISSUER` /
+`AMO_JWT_SECRET`). The "What's New" text still has to be pasted in each store
+dashboard. The manual steps below remain the fallback.
+
 ### Chrome Web Store
+
 1. Go to [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devcenter/dashboard)
 2. Upload `dist/ai-chat-exporter-v{VERSION}-chrome.zip`
 3. Update listing from `docs/store-listings/chrome-web-store-v{VERSION}.txt`
 4. Submit for review (1-3 business days)
 
 ### Firefox Add-ons
+
 1. Go to [Firefox Add-on Developer Hub](https://addons.mozilla.org/developers/)
 2. Upload `dist/ai-chat-exporter-v{VERSION}-firefox.zip`
 3. Upload `dist/ai-chat-exporter-v{VERSION}-source.zip` when prompted
@@ -128,6 +144,7 @@ root ships in the source zip and covers this (see also
 ## Post-Release
 
 ### Tag Release in Git
+
 ```bash
 VERSION=$(node -p "require('./package.json').version")
 git tag v${VERSION}
@@ -135,6 +152,7 @@ git push origin v${VERSION}
 ```
 
 ### Create GitHub Release
+
 1. Go to https://github.com/nuncaeslupus/ai-chat-exporter/releases
 2. Draft new release with tag `v{VERSION}`
 3. Describe changes
