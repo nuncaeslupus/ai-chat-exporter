@@ -39,13 +39,18 @@ function mockI18n() {
   };
 }
 
-const POPUP_HTML = readFileSync(
-  resolve(__dirname, '../../../../src/extension/popup/popup.html'),
-  'utf-8'
-)
-  .replace(/[\s\S]*<body>/, '')
-  .replace(/<\/body>[\s\S]*/, '')
-  .replace(/<script[\s\S]*?<\/script>/g, '');
+/** The popup's <body> markup, scripts removed by the DOM rather than a regex. */
+const POPUP_HTML = bodyWithoutScripts(
+  readFileSync(resolve(__dirname, '../../../../src/extension/popup/popup.html'), 'utf-8')
+);
+
+function bodyWithoutScripts(html: string): string {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  doc.querySelectorAll('script').forEach((script) => {
+    script.remove();
+  });
+  return doc.body.innerHTML;
+}
 
 function pairAt(index: number): QAPair {
   return {
