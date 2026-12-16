@@ -92,6 +92,7 @@ jobs:
           WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
         run: node build/amo-listing.cjs
       - name: Re-record the README demo GIF
+        if: github.event_name != 'pull_request'
         # A release made with GITHUB_TOKEN fires no `release` event, so start demo.yml directly.
         env:
           GH_TOKEN: ${{ github.token }}
