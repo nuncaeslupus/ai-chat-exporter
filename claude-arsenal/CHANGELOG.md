@@ -18,6 +18,48 @@ being a changelog nobody reads.
 
 Format: `## [X.Y.Z] - YYYY-MM-DD`, newest first, plain bullets below.
 
+## [5.55.0] - 2026-12-16
+
+### Added
+- New setting `demo` (`"on"` / `"off"`; unset = suggested once). `showcase
+  scaffold --demo` writes `.github/workflows/demo.yml`, the storyboard engine
+  `demo/promo.cjs` and a starter `demo/storyboard.json`: `make demo` prepares
+  the tool's real outputs and renders a short promo video, `demo/demo.mp4` and
+  `demo/demo.gif` (Playwright + ffmpeg; chat, split, gallery and other scenes,
+  `--var` for live numbers). Every published release re-renders it and
+  force-pushes both to a `demo` branch that the README embeds, so the demo
+  stays current with no binary commits on the default branch. With
+  `demo = "on"`, `showcase audit` checks the workflow, the storyboard, the
+  Makefile target and the README embed. `references/storyboard.md` in the
+  showcase skill says how to write one.
+
+## [5.54.1] - 2026-12-16
+
+### Fixed
+- `mutmut-report` weekly workflow template: the first real runs showed two silent failures. A runaway mutant exhausted memory and the runner was shut down, so nothing was saved; the run step now caps each process with `ulimit -v` (about 3 GB), so that mutant dies with a MemoryError and counts as killed. A failing clean test run (a missing extra) was hidden by `|| true` and published an `n/a` badge; now only the timeout exit (124) is tolerated and any other exit fails the job.
+
+## [5.54.0] - 2026-12-16
+
+### Added
+- `mutmut-report` ships `assets/mutation.yml`, a weekly GitHub Actions job for
+  public Python repos: it caches `mutants/` between runs so a big repo converges
+  over several weeks, scores only checked mutants (the badge says "(partial)"
+  until all are), publishes a shields.io endpoint to an orphan `badges` branch
+  and lists the top surviving functions in the run summary. Copy it and adapt
+  the setup steps; see `references/running.md` § Weekly job.
+
+## [5.53.0] - 2026-12-16
+
+### Changed
+- `mutmut-report` now triggers on mutation testing, the mutation score and
+  "run mutmut". The script prints the score (mutmut's own `badge` formula, so the numbers match), a
+  per-function survivor table and `--badge PATH` (shields.io endpoint JSON; native
+  `mutmut export-cicd-stats` and `mutmut badge` preferred); argparse help-text
+  mutants count as equivalent, but only on argparse calls; method mutants (`xǁClassǁmethod`) group under their module; `show`
+  is no longer called past the cap. New `references/running.md` on running
+  mutmut 3. `pre-pr-review` and `showcase` mention the optional mutation check
+  and badge.
+
 ## [5.52.4] - 2026-12-15
 
 ### Changed

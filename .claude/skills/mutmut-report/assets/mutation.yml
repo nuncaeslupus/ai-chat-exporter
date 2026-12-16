@@ -1,0 +1,150 @@
+# Weekly mutation testing with mutmut, for a public repository.
+#
+# Runs on a schedule rather than per pull request: a full run takes hours on a
+# big codebase. `mutants/` is cached between runs, so each week only re-tests
+# functions that changed and carries on with mutants a timed-out run left
+# unchecked; a large repo converges over several weeks (the badge says
+# "(partial)" until it has). The score is published as a shields.io endpoint
+# file on an orphan `badges` branch, and the run summary lists the functions
+# with the most surviving mutants.
+#
+# Copy this file to `.github/workflows/mutation.yml`, then adapt the lines
+# marked ADAPT. Pin each action to the full commit SHA your other workflows use.
+
+name: Mutation testing
+
+on:
+  schedule:
+    - cron: "17 3 * * 0,3" # Sun+Wed 03:17 UTC (GitHub evicts caches unused for 7 days)
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: mutation
+  cancel-in-progress: false
+
+env:
+  MUTMUT_VERSION: "3.10.0"
+
+jobs:
+  mutmut:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350 # the hosted-runner job limit is 360
+    permissions:
+      contents: write # push the `badges` branch; nothing else is written
+    steps:
+      # ADAPT: begin setup. Reuse your CI's checkout, Python and install steps.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - name: Install Python and dependencies
+        run: |
+          uv python install 3.12
+          uv sync --extra dev
+      # ADAPT: end setup.
+      - name: Install mutmut
+        run: uv pip install "mutmut==${MUTMUT_VERSION}"
+
+      - name: Restore mutmut results
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: mutants
+          key: mutmut-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: mutmut-
+
+      # The shell `timeout` stops mutmut before the job limit so the cache is
+      # still saved; an interrupted run (exit 124) is expected, not a failure.
+      # Any other non-zero exit (e.g. the clean test run failing) fails the job.
+      # `ulimit -v` caps each process at ~3 GB so a runaway mutant dies with a
+      # MemoryError (counted as killed) instead of taking the runner down.
+      - name: Run mutmut
+        run: |
+          ulimit -v 3000000
+          rc=0
+          timeout -s INT -k 5m 320m uv run --no-sync mutmut run --max-children 4 || rc=$?
+          if [ "$rc" -ne 0 ] && [ "$rc" -ne 124 ]; then
+            echo "::error::mutmut exited with $rc"
+            exit "$rc"
+          fi
+
+      - name: Save mutmut results
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: mutants
+          key: mutmut-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Export stats
+        run: uv run --no-sync mutmut export-cicd-stats
+
+      - name: Compute badge and summary
+        run: |
+          python3 - <<'PY'
+          import collections, json, os, pathlib, re
+
+          stats = json.loads(pathlib.Path("mutants/mutmut-cicd-stats.json").read_text())
+          killed = stats.get("killed", 0) + stats.get("timeout", 0)
+          bad = sum(stats.get(k, 0) for k in ("survived", "no_tests", "suspicious", "segfault"))
+          checked = killed + bad
+          # Mutants never run (or interrupted) are neither killed nor survived.
+          not_checked = stats.get("total", 0) - checked - stats.get("skipped", 0)
+
+          if checked:
+              pct = round(100 * killed / checked, 1)
+              message = f"{pct:.1f}%" + (" (partial)" if not_checked > 0 else "")
+              color = "brightgreen" if pct >= 80 else "yellow" if pct >= 60 else "red"
+          else:
+              pct, message, color = None, "n/a", "lightgrey"
+
+          out = pathlib.Path(os.environ["RUNNER_TEMP"]) / "mutation.json"
+          out.write_text(json.dumps(
+              {"schemaVersion": 1, "label": "mutation", "message": message, "color": color}
+          ) + "\n")
+
+          survivors = collections.Counter()
+          for meta in pathlib.Path("mutants").rglob("*.meta"):
+              codes = json.loads(meta.read_text()).get("exit_code_by_key", {})
+              for key, code in codes.items():
+                  if code == 0:  # 0 = survived
+                      survivors[re.sub(r"__mutmut_\d+$", "", key)] += 1
+
+          lines = [
+              "## Mutation score",
+              "",
+              f"**{message}**: {killed} killed, {bad} survived or untested, "
+              f"{not_checked} not yet checked.",
+              "",
+              "### Top 10 functions by surviving mutants",
+              "",
+              "| Function | Survivors |",
+              "| --- | ---: |",
+          ]
+          lines += [f"| `{fn}` | {n} |" for fn, n in survivors.most_common(10)]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as fh:
+              fh.write("\n".join(lines) + "\n")
+          PY
+
+      - name: Publish badge
+        run: |
+          set -euo pipefail
+          wt="$(mktemp -d)"
+          if git fetch --depth=1 origin badges; then
+            git worktree add -B badges "$wt" FETCH_HEAD
+          else
+            git worktree add --detach "$wt"
+            git -C "$wt" checkout --orphan badges
+            git -C "$wt" rm -rf --quiet .
+          fi
+          cp "$RUNNER_TEMP/mutation.json" "$wt/mutation.json"
+          cd "$wt"
+          git add mutation.json
+          if git diff --cached --quiet; then
+            echo "Badge unchanged."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit --quiet -m "Update mutation badge"
+          git push origin badges

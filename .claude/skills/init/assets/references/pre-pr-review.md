@@ -163,6 +163,8 @@ the packet prints the commands to pull it.
 
 - The reviewer runs targeted tests only — the files covering the change, plus
   anything a finding of its own depends on. Mutation runs are for `strict`.
+- Optional, Python repos with `[tool.mutmut]`: when a PR changes core logic, re-run
+  mutmut scoped to the changed modules and triage with `mutmut-report`.
 - The full suite runs once per tree. `fast_gate.sh --full` and
   `open_task_pr.sh`'s host gate write a receipt under
   `tmp/arsenal-gate/receipts/<tree-hash>` and reuse it while the tree is
