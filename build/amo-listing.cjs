@@ -7,7 +7,7 @@
  * sent. A locale AMO does not accept is dropped and the rest retried, so one
  * unknown code never blocks the others.
  */
-const { createHmac, randomUUID } = require('crypto');
+const { randomUUID, webcrypto } = require('crypto');
 const { readFileSync } = require('fs');
 const { resolve } = require('path');
 
@@ -22,11 +22,20 @@ const AMO_LOCALE = {
   hi: 'hi-IN',
 };
 
-function jwt(issuer, secret) {
+/** AMO's JWT: HS256 over a fresh issuer/jti/iat/exp claim (WebCrypto HMAC signing). */
+async function jwt(issuer, secret) {
   const b64 = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
   const iat = Math.floor(Date.now() / 1000);
   const body = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ iss: issuer, jti: randomUUID(), iat, exp: iat + 60 })}`;
-  return `${body}.${createHmac('sha256', secret).update(body).digest('base64url')}`;
+  const key = await webcrypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const signature = await webcrypto.subtle.sign('HMAC', key, new TextEncoder().encode(body));
+  return `${body}.${Buffer.from(signature).toString('base64url')}`;
 }
 
 async function main() {
@@ -47,7 +56,7 @@ async function main() {
     const response = await fetch(`https://addons.mozilla.org/api/v5/addons/addon/${SLUG}/`, {
       method: 'PATCH',
       headers: {
-        Authorization: `JWT ${jwt(issuer, secret)}`,
+        Authorization: `JWT ${await jwt(issuer, secret)}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ summary, description }),
