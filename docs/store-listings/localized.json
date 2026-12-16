@@ -1,0 +1,74 @@
+{
+  "ca": {
+    "summary": "Exporta i imprimeix converses de ChatGPT, Claude i Gemini a PDF, Markdown, Word i altres formats, amb codi, imatges, taules i enllaços.",
+    "description": "Desa les teves converses amb ChatGPT, Claude i Gemini en sis formats: PDF, Word, Markdown, pàgina web, text i JSON.\n\n• Tria el format amb un clic; el darrer que vas fer servir ja queda seleccionat\n• Desa o imprimeix tota la conversa o només les preguntes que triïs\n• Es conserven el codi amb ressaltat, les imatges, les taules, les fórmules i els enllaços\n• Els fitxers es desen a la carpeta de baixades\n• Tot passa al teu ordinador: res no surt del navegador\n• Disponible en 19 idiomes"
+  },
+  "de": {
+    "summary": "ChatGPT-, Claude- und Gemini-Unterhaltungen als PDF, Markdown, Word und mehr exportieren und drucken – mit Code, Bildern, Tabellen und Links.",
+    "description": "Speichere deine Unterhaltungen mit ChatGPT, Claude und Gemini in sechs Formaten: PDF, Word, Markdown, Webseite, Text und JSON.\n\n• Format mit einem Klick wählen; das zuletzt genutzte ist schon ausgewählt\n• Die ganze Unterhaltung oder nur ausgewählte Fragen speichern oder drucken\n• Code mit Syntaxhervorhebung, Bilder, Tabellen, Formeln und Links bleiben erhalten\n• Dateien landen in deinem Download-Ordner\n• Alles passiert auf deinem Computer: nichts verlässt den Browser\n• In 19 Sprachen verfügbar"
+  },
+  "es": {
+    "summary": "Exporta e imprime conversaciones de ChatGPT, Claude y Gemini a PDF, Markdown, Word y otros formatos, con código, imágenes, tablas y enlaces.",
+    "description": "Guarda tus conversaciones con ChatGPT, Claude y Gemini en seis formatos: PDF, Word, Markdown, página web, texto y JSON.\n\n• Elige el formato con un clic; el último que usaste ya está seleccionado\n• Guarda o imprime toda la conversación o solo las preguntas que elijas\n• Se conservan el código resaltado, las imágenes, las tablas, las fórmulas y los enlaces\n• Los archivos se guardan en tu carpeta de descargas\n• Todo ocurre en tu ordenador: nada sale del navegador\n• Disponible en 19 idiomas"
+  },
+  "fr": {
+    "summary": "Exportez et imprimez vos conversations ChatGPT, Claude et Gemini en PDF, Markdown, Word et autres formats, avec code, images, tableaux et liens.",
+    "description": "Enregistrez vos conversations avec ChatGPT, Claude et Gemini dans six formats : PDF, Word, Markdown, page web, texte et JSON.\n\n• Choisissez le format en un clic ; le dernier utilisé est déjà sélectionné\n• Enregistrez ou imprimez toute la conversation ou seulement les questions choisies\n• Le code coloré, les images, les tableaux, les formules et les liens sont conservés\n• Les fichiers vont dans votre dossier Téléchargements\n• Tout se passe sur votre ordinateur : rien ne quitte le navigateur\n• Disponible en 19 langues"
+  },
+  "it": {
+    "summary": "Esporta e stampa le conversazioni di ChatGPT, Claude e Gemini in PDF, Markdown, Word e altri formati, con codice, immagini, tabelle e link.",
+    "description": "Salva le tue conversazioni con ChatGPT, Claude e Gemini in sei formati: PDF, Word, Markdown, pagina web, testo e JSON.\n\n• Scegli il formato con un clic; l'ultimo usato è già selezionato\n• Salva o stampa l'intera conversazione o solo le domande che scegli\n• Codice evidenziato, immagini, tabelle, formule e link vengono conservati\n• I file vanno nella cartella Download\n• Tutto avviene sul tuo computer: nulla esce dal browser\n• Disponibile in 19 lingue"
+  },
+  "pt": {
+    "summary": "Exporte e imprima conversas do ChatGPT, Claude e Gemini em PDF, Markdown, Word e outros formatos, com código, imagens, tabelas e ligações.",
+    "description": "Guarde as suas conversas com o ChatGPT, Claude e Gemini em seis formatos: PDF, Word, Markdown, página web, texto e JSON.\n\n• Escolha o formato com um clique; o último usado já fica selecionado\n• Guarde ou imprima a conversa inteira ou apenas as perguntas que escolher\n• Código realçado, imagens, tabelas, fórmulas e ligações são mantidos\n• Os ficheiros vão para a pasta Transferências\n• Tudo acontece no seu computador: nada sai do navegador\n• Disponível em 19 idiomas"
+  },
+  "pt_BR": {
+    "summary": "Exporte e imprima conversas do ChatGPT, Claude e Gemini em PDF, Markdown, Word e outros formatos, com código, imagens, tabelas e links.",
+    "description": "Salve suas conversas com o ChatGPT, Claude e Gemini em seis formatos: PDF, Word, Markdown, página web, texto e JSON.\n\n• Escolha o formato com um clique; o último usado já vem selecionado\n• Salve ou imprima a conversa inteira ou só as perguntas que você escolher\n• Código destacado, imagens, tabelas, fórmulas e links são mantidos\n• Os arquivos vão para a pasta Downloads\n• Tudo acontece no seu computador: nada sai do navegador\n• Disponível em 19 idiomas"
+  },
+  "nl": {
+    "summary": "Exporteer en print ChatGPT-, Claude- en Gemini-gesprekken naar PDF, Markdown, Word en meer, met code, afbeeldingen, tabellen en links.",
+    "description": "Bewaar je gesprekken met ChatGPT, Claude en Gemini in zes formaten: PDF, Word, Markdown, webpagina, tekst en JSON.\n\n• Kies het formaat met één klik; het laatst gebruikte is al geselecteerd\n• Bewaar of print het hele gesprek of alleen de vragen die je kiest\n• Code met syntaxiskleuring, afbeeldingen, tabellen, formules en links blijven behouden\n• Bestanden komen in je map Downloads\n• Alles gebeurt op je eigen computer: niets verlaat de browser\n• Beschikbaar in 19 talen"
+  },
+  "pl": {
+    "summary": "Eksportuj i drukuj rozmowy z ChatGPT, Claude i Gemini do PDF, Markdown, Word i innych formatów, z kodem, obrazami, tabelami i linkami.",
+    "description": "Zapisuj rozmowy z ChatGPT, Claude i Gemini w sześciu formatach: PDF, Word, Markdown, strona WWW, tekst i JSON.\n\n• Wybierz format jednym kliknięciem; ostatnio użyty jest już zaznaczony\n• Zapisz lub wydrukuj całą rozmowę albo tylko wybrane pytania\n• Zachowany zostaje kod z podświetlaniem, obrazy, tabele, wzory i linki\n• Pliki trafiają do folderu Pobrane\n• Wszystko dzieje się na twoim komputerze: nic nie opuszcza przeglądarki\n• Dostępne w 19 językach"
+  },
+  "tr": {
+    "summary": "ChatGPT, Claude ve Gemini sohbetlerini kod, görsel, tablo ve bağlantılarıyla PDF, Markdown, Word ve diğer biçimlere aktarın ve yazdırın.",
+    "description": "ChatGPT, Claude ve Gemini sohbetlerinizi altı biçimde kaydedin: PDF, Word, Markdown, web sayfası, metin ve JSON.\n\n• Biçimi tek tıkla seçin; en son kullandığınız zaten seçili gelir\n• Sohbetin tamamını ya da yalnızca seçtiğiniz soruları kaydedin veya yazdırın\n• Renklendirilmiş kod, görseller, tablolar, formüller ve bağlantılar korunur\n• Dosyalar İndirilenler klasörüne kaydedilir\n• Her şey kendi bilgisayarınızda olur: hiçbir şey tarayıcıdan çıkmaz\n• 19 dilde kullanılabilir"
+  },
+  "uk": {
+    "summary": "Експортуйте й друкуйте розмови з ChatGPT, Claude і Gemini у PDF, Markdown, Word та інші формати разом із кодом, зображеннями, таблицями й посиланнями.",
+    "description": "Зберігайте розмови з ChatGPT, Claude і Gemini у шести форматах: PDF, Word, Markdown, вебсторінка, текст і JSON.\n\n• Обирайте формат одним клацанням; останній використаний уже вибрано\n• Зберігайте або друкуйте всю розмову чи лише вибрані запитання\n• Код із підсвічуванням, зображення, таблиці, формули й посилання зберігаються\n• Файли потрапляють до теки «Завантаження»\n• Усе відбувається на вашому комп'ютері: ніщо не залишає браузер\n• Доступно 19 мовами"
+  },
+  "id": {
+    "summary": "Ekspor dan cetak percakapan ChatGPT, Claude, dan Gemini ke PDF, Markdown, Word, dan format lain, lengkap dengan kode, gambar, tabel, dan tautan.",
+    "description": "Simpan percakapan Anda dengan ChatGPT, Claude, dan Gemini dalam enam format: PDF, Word, Markdown, halaman web, teks, dan JSON.\n\n• Pilih format dengan sekali klik; format terakhir yang dipakai sudah terpilih\n• Simpan atau cetak seluruh percakapan atau hanya pertanyaan yang Anda pilih\n• Kode berwarna, gambar, tabel, rumus, dan tautan tetap terjaga\n• File tersimpan di folder Unduhan\n• Semuanya terjadi di komputer Anda: tidak ada yang keluar dari browser\n• Tersedia dalam 19 bahasa"
+  },
+  "vi": {
+    "summary": "Xuất và in các cuộc trò chuyện ChatGPT, Claude và Gemini sang PDF, Markdown, Word và các định dạng khác, giữ nguyên mã, hình ảnh, bảng và liên kết.",
+    "description": "Lưu các cuộc trò chuyện với ChatGPT, Claude và Gemini ở sáu định dạng: PDF, Word, Markdown, trang web, văn bản và JSON.\n\n• Chọn định dạng chỉ với một cú nhấp; định dạng dùng gần nhất đã được chọn sẵn\n• Lưu hoặc in toàn bộ cuộc trò chuyện hoặc chỉ những câu hỏi bạn chọn\n• Giữ nguyên mã có tô màu, hình ảnh, bảng, công thức và liên kết\n• Tệp được lưu vào thư mục Tải xuống\n• Mọi thứ diễn ra trên máy tính của bạn: không gì rời khỏi trình duyệt\n• Có sẵn 19 ngôn ngữ"
+  },
+  "hi": {
+    "summary": "ChatGPT, Claude और Gemini की बातचीत को कोड, चित्र, तालिकाओं और लिंक के साथ PDF, Markdown, Word और अन्य फ़ॉर्मैट में एक्सपोर्ट और प्रिंट करें।",
+    "description": "ChatGPT, Claude और Gemini के साथ अपनी बातचीत छह फ़ॉर्मैट में सहेजें: PDF, Word, Markdown, वेब पेज, टेक्स्ट और JSON।\n\n• एक क्लिक में फ़ॉर्मैट चुनें; पिछली बार वाला पहले से चुना रहता है\n• पूरी बातचीत या सिर्फ़ चुने हुए सवाल सहेजें या प्रिंट करें\n• हाइलाइट किया कोड, चित्र, तालिकाएँ, सूत्र और लिंक बने रहते हैं\n• फ़ाइलें आपके डाउनलोड फ़ोल्डर में जाती हैं\n• सब कुछ आपके कंप्यूटर पर होता है: कुछ भी ब्राउज़र से बाहर नहीं जाता\n• 19 भाषाओं में उपलब्ध"
+  },
+  "ko": {
+    "summary": "ChatGPT, Claude, Gemini 대화를 코드, 이미지, 표, 링크와 함께 PDF, Markdown, Word 등으로 내보내고 인쇄하세요.",
+    "description": "ChatGPT, Claude, Gemini와 나눈 대화를 PDF, Word, Markdown, 웹 페이지, 텍스트, JSON의 여섯 가지 형식으로 저장하세요.\n\n• 클릭 한 번으로 형식 선택, 마지막에 쓴 형식이 미리 선택됨\n• 대화 전체 또는 고른 질문만 저장하거나 인쇄\n• 강조 표시된 코드, 이미지, 표, 수식, 링크 유지\n• 파일은 다운로드 폴더에 저장\n• 모든 작업은 내 컴퓨터에서: 브라우저 밖으로 나가는 것은 없음\n• 19개 언어 지원"
+  },
+  "zh_CN": {
+    "summary": "将 ChatGPT、Claude 和 Gemini 对话导出并打印为 PDF、Markdown、Word 等格式，保留代码、图片、表格和链接。",
+    "description": "将你与 ChatGPT、Claude 和 Gemini 的对话保存为六种格式：PDF、Word、Markdown、网页、文本和 JSON。\n\n• 一键选择格式，上次使用的格式已预先选中\n• 保存或打印整段对话，或只保存你选中的问题\n• 保留代码高亮、图片、表格、公式和链接\n• 文件保存到“下载”文件夹\n• 一切都在你的电脑上完成：数据不会离开浏览器\n• 支持 19 种语言"
+  },
+  "zh_TW": {
+    "summary": "將 ChatGPT、Claude 和 Gemini 對話匯出並列印為 PDF、Markdown、Word 等格式，保留程式碼、圖片、表格和連結。",
+    "description": "將你與 ChatGPT、Claude 和 Gemini 的對話儲存為六種格式：PDF、Word、Markdown、網頁、文字和 JSON。\n\n• 一鍵選擇格式，上次使用的格式已預先選取\n• 儲存或列印整段對話，或只儲存你選取的問題\n• 保留程式碼醒目提示、圖片、表格、公式和連結\n• 檔案儲存到「下載」資料夾\n• 一切都在你的電腦上完成：資料不會離開瀏覽器\n• 支援 19 種語言"
+  },
+  "ja": {
+    "summary": "ChatGPT、Claude、Gemini の会話を、コード・画像・表・リンクを保ったまま PDF、Markdown、Word などに書き出して印刷できます。",
+    "description": "ChatGPT、Claude、Gemini との会話を PDF、Word、Markdown、ウェブページ、テキスト、JSON の 6 形式で保存できます。\n\n• ワンクリックで形式を選択。前回使った形式が最初から選ばれています\n• 会話全体、または選んだ質問だけを保存・印刷\n• ハイライト付きのコード、画像、表、数式、リンクをそのまま保持\n• ファイルはダウンロードフォルダに保存\n• すべてお使いのパソコン内で完結。ブラウザの外には何も送信しません\n• 19 言語に対応"
+  }
+}

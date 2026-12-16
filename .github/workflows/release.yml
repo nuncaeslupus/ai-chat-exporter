@@ -83,3 +83,11 @@ jobs:
         run: |
           npx --yes web-ext@10.10.0 sign --channel listed --source-dir dist/firefox \
             --upload-source-code "dist/ai-chat-exporter-v$V-source.zip" --approval-timeout 0
+
+      - name: Firefox Add-ons listing translations
+        if: inputs.stores
+        continue-on-error: true
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: node build/amo-listing.cjs
