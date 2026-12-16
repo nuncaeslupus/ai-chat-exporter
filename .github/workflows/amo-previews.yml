@@ -1,0 +1,26 @@
+name: Firefox screenshots
+
+# Replaces the Firefox Add-ons screenshots with docs/store-listings/screenshots/en
+# and their translated captions. Run it by hand after the screenshots change.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  previews:
+    # Store keys are used only by code on main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Replace Firefox Add-ons screenshots
+        run: node build/amo-previews.cjs
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
