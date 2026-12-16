@@ -7,6 +7,7 @@
 
 import type { PlatformInfo, ParserConfig, QAPair, WebSearchResult } from '../../types';
 import { BaseParser } from '../base-parser';
+import { hasNonTextContent } from '../../drift/output-sanity';
 import { GEMINI_SELECTORS, GEMINI_DEEP_RESEARCH_SELECTORS, isGeminiUrl } from './selectors';
 
 type SourceResult = NonNullable<WebSearchResult['results']>[number];
@@ -24,7 +25,7 @@ export class GeminiParser extends BaseParser {
   readonly selectors = GEMINI_SELECTORS;
 
   /**
-   * `textContent.length` of each pair's source `.conversation-container`,
+   * `textContent.length` of each pair's source `model-response`,
    * index-aligned with the pairs `extractQAPairs` emits. Feeds
    * `turnTextLengthsFor` so the `content-shortfall` drift rule can fire for
    * Gemini (it is otherwise permanently suppressed -- see base-parser.ts).
@@ -196,7 +197,8 @@ export class GeminiParser extends BaseParser {
         )
       );
       containers.push(container);
-      this.turnLengths.push(container.textContent?.length ?? -1);
+      // The response's text only: a long prompt with a short reply is no shortfall.
+      this.turnLengths.push(responseElement?.textContent?.length ?? -1);
     });
 
     this.attachDeepResearchReport(pairs, containers, config);
@@ -220,8 +222,8 @@ export class GeminiParser extends BaseParser {
       if (!pair.question.content) {
         warnings.push(`Turn ${turn}: the question could not be read`);
       }
-      // A media-only answer (a generated clip with no prose) is read fine.
-      if (!pair.answer.content && !pair.answer.metadata?.media?.length) {
+      // A media-only answer (a generated image or clip, no prose) is read fine.
+      if (!pair.answer.content && !hasNonTextContent(pair.answer)) {
         warnings.push(`Turn ${turn}: the answer could not be read`);
       }
     }
