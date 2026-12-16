@@ -25,7 +25,9 @@ export function hasNonTextContent(message: QAPair['answer'] | undefined): boolea
   return (
     (metadata?.media?.length ?? 0) > 0 ||
     (metadata?.images?.length ?? 0) > 0 ||
-    /<(img|video|audio)\b/i.test(htmlContent ?? '')
+    // Gemini keeps its generated image in the answer HTML only. Match that
+    // element, not any <img>: an inline icon must not switch the rules off.
+    /<generated-image\b/i.test(htmlContent ?? '')
   );
 }
 
