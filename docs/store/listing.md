@@ -219,6 +219,10 @@ Chrome also asks for a small promotional tile (440x280 PNG, required to show in
 some surfaces, recommended) and the 128x128 icon (taken from the package).
 `docs/hero.png` is 2560x1280 and is not a valid tile as is.
 
+`make store-assets` (or `make demo`) renders five 1280x800 screenshots, the 440x280
+tile and a 1400x560 marquee into `demo/build/store/`; the demo workflow also
+publishes them under `store/` on the `demo` branch.
+
 ## Open decisions for the owner
 
 None open.

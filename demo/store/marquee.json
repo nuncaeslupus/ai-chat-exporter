@@ -1,0 +1,50 @@
+{
+  "size": [
+    1400,
+    560
+  ],
+  "fps": 15,
+  "theme": {
+    "bg": "#0c1d18",
+    "panel": "#132a22",
+    "ink": "#eef5f1",
+    "dim": "#8fb3a5",
+    "accent": "#4fd1a1",
+    "accent2": "#9ff0cf",
+    "userBubble": "#0a6b54",
+    "k": "#7fd9be",
+    "s": "#c5f26b",
+    "n": "#ffb86c"
+  },
+  "css": "h2{font-size:40px}.card{top:58%}",
+  "scenes": [
+    {
+      "type": "stack",
+      "dur": 6,
+      "title": "Your best AI conversations, saved properly.",
+      "cardW": 320,
+      "cardH": 400,
+      "every": 0.45,
+      "items": [
+        {
+          "result": "../build/pdf-1.png"
+        },
+        {
+          "result": "../build/docx-1.png"
+        },
+        {
+          "result": "../build/md.png"
+        },
+        {
+          "result": "../build/html.png"
+        },
+        {
+          "result": "../build/showpdf-1.png"
+        },
+        {
+          "result": "../build/showdocx-1.png"
+        }
+      ]
+    }
+  ]
+}
