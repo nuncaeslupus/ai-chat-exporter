@@ -109,3 +109,6 @@ arsenal/session/worktree_isolation.why
 tmp/*-notes.md
 
 tmp/.arsenal-sessions/
+
+# Recorded by `make demo`, published to the `demo` branch
+demo/demo.gif

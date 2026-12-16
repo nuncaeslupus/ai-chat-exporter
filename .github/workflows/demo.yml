@@ -1,0 +1,62 @@
+# Records the README demo GIF and publishes it to the `demo` branch.
+# Contract: `make demo` writes demo/demo.gif (a VHS tape for a CLI, a
+# Playwright script for a web app). The README embeds
+# https://raw.githubusercontent.com/<owner>/<repo>/demo/demo.gif, so every
+# release refreshes the GIF without a commit on the default branch.
+# Shipped by claude-arsenal's showcase skill (`demo = "on"` in arsenal/config.toml).
+name: demo
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: demo
+  cancel-in-progress: true
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # push demo/demo.gif to the `demo` branch
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        if: hashFiles('uv.lock') != ''
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Set up pnpm
+        if: hashFiles('pnpm-lock.yaml') != ''
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Set up Node
+        if: hashFiles('package.json') != ''
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Install VHS, ttyd and ffmpeg
+        uses: charmbracelet/vhs-action@0aaf74bab0f8f2acdeb31659800925cce8923073 # v3.0.0
+        with:
+          version: v0.12.2
+      - name: Record
+        run: make demo
+      - name: Publish to the demo branch
+        env:
+          TOKEN: ${{ github.token }}
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          test -s demo/demo.gif
+          tmp="$(mktemp -d)"
+          cp demo/demo.gif "$tmp/demo.gif"
+          cd "$tmp"
+          git init -q -b demo
+          git add demo.gif
+          git commit -q -m "demo: ${GITHUB_REF_NAME} (${GITHUB_SHA::7})"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" demo
