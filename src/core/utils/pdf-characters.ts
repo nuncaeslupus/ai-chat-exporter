@@ -267,7 +267,14 @@ function transliterateIsolatedGreekLetters(text: string): string {
  * First replaces known characters (including emojis) with safe equivalents,
  * then strips any remaining emojis that don't have a good replacement
  */
-export function sanitizeTextForPDF(text: string, onUnsupportedScript?: () => void): string {
+export function sanitizeTextForPDF(
+  text: string,
+  onUnsupportedScript?: () => void,
+  /** A fallback face draws this codepoint (R-2c): keep it as written. */
+  fallbackRenders: (cp: number) => boolean = () => false
+): string {
+  const renders = (char: string): boolean =>
+    embeddedFontRenders(char) || fallbackRenders(char.codePointAt(0) ?? 0);
   // First apply character replacements (including emojis with text equivalents)
   // Sort by length (longest first) to handle multi-character sequences properly
   // Greek letters are excluded here -- they go through
@@ -276,14 +283,15 @@ export function sanitizeTextForPDF(text: string, onUnsupportedScript?: () => voi
     .filter(([char]) => !GREEK_LETTER.test(char))
     .sort(([a], [b]) => b.length - a.length);
 
-  let sanitized = transliterateIsolatedGreekLetters(text);
+  // With a Greek fallback face loaded, Greek is drawn as written.
+  let sanitized = renders('α') ? text : transliterateIsolatedGreekLetters(text);
   for (const [char, replacement] of sortedReplacements) {
     // R-2b: skip anything the embedded fonts actually render. This map exists
     // because jsPDF's built-in fonts are WinAnsi-only; with Source Sans 3 and
     // IBM Plex Mono embedded, most of it is now a downgrade rather than a fix.
     // Coverage is read from the fonts' own cmap, so it tracks the subset instead
     // of a hardcoded guess.
-    if (embeddedFontRenders(char)) continue;
+    if (renders(char)) continue;
 
     // Escape special regex characters
     const escapedChar = char.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -292,7 +300,7 @@ export function sanitizeTextForPDF(text: string, onUnsupportedScript?: () => voi
   }
 
   // Then strip any remaining emojis that weren't in our replacement map
-  sanitized = stripRemainingEmojis(sanitized);
+  sanitized = stripRemainingEmojis(sanitized, renders);
 
   // EXP-2: anything still uncovered by the embedded faces (CJK, Arabic,
   // Hebrew, Cyrillic, ...) would otherwise reach jsPDF as a codepoint with no
@@ -307,7 +315,7 @@ export function sanitizeTextForPDF(text: string, onUnsupportedScript?: () => voi
   sanitized = [...sanitized]
     .map((char) => {
       const cp = char.codePointAt(0) ?? 0;
-      if (cp < 0x20 || embeddedFontRenders(char)) return char;
+      if (cp < 0x20 || renders(char)) return char;
       sawUnsupported = true;
       return UNSUPPORTED_SCRIPT_PLACEHOLDER;
     })
@@ -321,12 +329,12 @@ export function sanitizeTextForPDF(text: string, onUnsupportedScript?: () => voi
  * Remove emojis that weren't replaced by the character mapping
  * This catches any emojis that don't have good text equivalents
  */
-function stripRemainingEmojis(text: string): string {
+function stripRemainingEmojis(text: string, keep: (char: string) => boolean): string {
   // Remove emojis and other special Unicode characters
   // This regex removes most emoji and special symbols
   return text.replace(
     // eslint-disable-next-line security/detect-unsafe-regex -- flat alternation of fixed code-point ranges; no nested quantifier, so matching is linear
     /[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F700}-\u{1F77F}]|[\u{1F780}-\u{1F7FF}]|[\u{1F800}-\u{1F8FF}]|[\u{1F900}-\u{1F9FF}]|[\u{1FA00}-\u{1FA6F}]|[\u{1FA70}-\u{1FAFF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]|[\u{231A}-\u{231B}]|[\u{23E9}-\u{23EC}]|[\u{23F0}]|[\u{23F3}]|[\u{25FD}-\u{25FE}]|[\u{2614}-\u{2615}]|[\u{2648}-\u{2653}]|[\u{267F}]|[\u{2693}]|[\u{26A1}]|[\u{26AA}-\u{26AB}]|[\u{26BD}-\u{26BE}]|[\u{26C4}-\u{26C5}]|[\u{26CE}]|[\u{26D4}]|[\u{26EA}]|[\u{26F2}-\u{26F3}]|[\u{26F5}]|[\u{26FA}]|[\u{26FD}]|[\u{2705}]|[\u{270A}-\u{270B}]|[\u{2728}]|[\u{274C}]|[\u{274E}]|[\u{2753}-\u{2755}]|[\u{2757}]|[\u{2795}-\u{2797}]|[\u{27B0}]|[\u{27BF}]|[\u{2B1B}-\u{2B1C}]|[\u{2B50}]|[\u{2B55}]/gu,
-    ''
+    (char) => (keep(char) ? char : '')
   );
 }

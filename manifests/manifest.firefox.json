@@ -20,7 +20,8 @@
     {
       "resources": [
         "assets/*.js",
-        "_locales/*/messages.json"
+        "_locales/*/messages.json",
+        "fonts/pdf/*"
       ],
       "matches": [
         "https://chat.openai.com/*",

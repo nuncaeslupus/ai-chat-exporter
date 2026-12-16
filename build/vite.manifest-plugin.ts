@@ -75,6 +75,16 @@ export function manifestPlugin(browser: 'chrome' | 'firefox'): Plugin {
         console.warn('Failed to copy popup files:', error);
       }
 
+      // PDF fallback faces (CJK, Cyrillic, Latin Extended...), fetched by the
+      // PDF exporter only when a conversation needs them.
+      try {
+        cpSync(resolve(rootDir, 'build/.generated/pdf-fonts'), resolve(outDir, 'fonts/pdf'), {
+          recursive: true,
+        });
+      } catch (error) {
+        console.warn('Failed to copy PDF fallback fonts:', error);
+      }
+
       // Copy locales folder
       try {
         cpSync(resolve(rootDir, '_locales'), resolve(outDir, '_locales'), { recursive: true });
