@@ -251,7 +251,12 @@ export function installFallback(doc: jsPDF, fallback: PdfFontFallback): void {
       return text(value, x, y, options);
     }
     const step = (doc.getFontSize() * doc.getLineHeightFactor()) / doc.internal.scaleFactor;
-    lines.forEach((line, i) => {
+    // jsPDF wraps to `maxWidth` itself; the run-by-run path must do the same.
+    const maxWidth = options?.maxWidth;
+    const wrapped = maxWidth
+      ? lines.flatMap((line) => line.split('\n').flatMap((p) => wrap(p, maxWidth, runWidth)))
+      : lines;
+    wrapped.forEach((line, i) => {
       drawLine(line, x, y + i * step, options);
     });
     return doc;
@@ -285,26 +290,33 @@ export function wrap(paragraph: string, width: number, measure: (s: string) => n
 
   const lines: string[] = [];
   let line = '';
+  // Indentation of the source line is kept; only whitespace at a soft break is dropped.
+  let afterBreak = false;
   for (const word of words) {
     if (measure((line + word).trimEnd()) <= width) {
-      line = line === '' ? word.trimStart() : line + word;
+      line = line === '' && afterBreak ? word.trimStart() : line + word;
       continue;
     }
     if (line.trim() !== '') lines.push(line.trimEnd());
     line = '';
+    afterBreak = true;
     if (/^\s+$/u.test(word)) continue;
     if (measure(word) <= width) {
       line = word;
       continue;
     }
-    // A single word wider than the line breaks by character.
-    for (const char of word) {
-      if (line !== '' && measure(line + char) > width) {
+    // A single word wider than the line breaks by character, never right
+    // before punctuation that must not start a line.
+    const chars = [...word];
+    chars.forEach((char, i) => {
+      const next = chars[i + 1];
+      const keepWithNext = next !== undefined && NO_LINE_START.test(next);
+      if (line !== '' && measure(line + char + (keepWithNext ? next : '')) > width) {
         lines.push(line);
         line = '';
       }
       line += char;
-    }
+    });
   }
   lines.push(line.trimEnd());
   return lines;

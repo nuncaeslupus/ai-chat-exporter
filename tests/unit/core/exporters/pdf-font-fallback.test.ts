@@ -47,6 +47,7 @@ function conversationWith(answer: string): { conversation: Conversation; pairs: 
 }
 
 const SAMPLE = [
+  '<table><tr><th>名称</th><th>说明</th></tr><tr><td>中文单元格</td><td>这是一个很长的表格单元格内容，用来检查表格中的中文是否会在列宽之内自动换行，而不会跨到旁边的列。</td></tr></table>',
   '中文：这是一个很长的句子，用来检查没有空格的文字是否会在页面宽度内正确换行，而不会超出右边距。',
   '日本語：これは日本語の文章です。漢字とひらがなとカタカナ。',
   '한국어: 이것은 한국어 문장입니다.',
@@ -116,6 +117,14 @@ describe('wrap', () => {
 
   it('never starts a line with closing punctuation', () => {
     expect(wrap('一二三四。', 4, measure)).toEqual(['一二三', '四。']);
+  });
+
+  it('keeps closing punctuation with the character before it in a long word', () => {
+    expect(wrap('ABCD。', 4, measure)).toEqual(['ABC', 'D。']);
+  });
+
+  it('keeps the indentation a source line starts with', () => {
+    expect(wrap('    print', 20, measure)).toEqual(['    print']);
   });
 
   it('keeps Latin words whole and drops the space at the break', () => {

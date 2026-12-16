@@ -300,7 +300,7 @@ export function sanitizeTextForPDF(
   }
 
   // Then strip any remaining emojis that weren't in our replacement map
-  sanitized = stripRemainingEmojis(sanitized);
+  sanitized = stripRemainingEmojis(sanitized, renders);
 
   // EXP-2: anything still uncovered by the embedded faces (CJK, Arabic,
   // Hebrew, Cyrillic, ...) would otherwise reach jsPDF as a codepoint with no
@@ -329,12 +329,12 @@ export function sanitizeTextForPDF(
  * Remove emojis that weren't replaced by the character mapping
  * This catches any emojis that don't have good text equivalents
  */
-function stripRemainingEmojis(text: string): string {
+function stripRemainingEmojis(text: string, keep: (char: string) => boolean): string {
   // Remove emojis and other special Unicode characters
   // This regex removes most emoji and special symbols
   return text.replace(
     // eslint-disable-next-line security/detect-unsafe-regex -- flat alternation of fixed code-point ranges; no nested quantifier, so matching is linear
     /[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F700}-\u{1F77F}]|[\u{1F780}-\u{1F7FF}]|[\u{1F800}-\u{1F8FF}]|[\u{1F900}-\u{1F9FF}]|[\u{1FA00}-\u{1FA6F}]|[\u{1FA70}-\u{1FAFF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]|[\u{231A}-\u{231B}]|[\u{23E9}-\u{23EC}]|[\u{23F0}]|[\u{23F3}]|[\u{25FD}-\u{25FE}]|[\u{2614}-\u{2615}]|[\u{2648}-\u{2653}]|[\u{267F}]|[\u{2693}]|[\u{26A1}]|[\u{26AA}-\u{26AB}]|[\u{26BD}-\u{26BE}]|[\u{26C4}-\u{26C5}]|[\u{26CE}]|[\u{26D4}]|[\u{26EA}]|[\u{26F2}-\u{26F3}]|[\u{26F5}]|[\u{26FA}]|[\u{26FD}]|[\u{2705}]|[\u{270A}-\u{270B}]|[\u{2728}]|[\u{274C}]|[\u{274E}]|[\u{2753}-\u{2755}]|[\u{2757}]|[\u{2795}-\u{2797}]|[\u{27B0}]|[\u{27BF}]|[\u{2B1B}-\u{2B1C}]|[\u{2B50}]|[\u{2B55}]/gu,
-    ''
+    (char) => (keep(char) ? char : '')
   );
 }
