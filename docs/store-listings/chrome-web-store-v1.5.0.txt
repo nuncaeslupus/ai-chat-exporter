@@ -24,7 +24,7 @@ Export your AI conversations with professional formatting - AI Chat Exporter mak
 • After saving, the popup tells you the file name and can open your downloads
 • Settings are grouped in clear sections: General, Saved files, Page look and About
 • 12 new languages: Chinese (Simplified and Traditional), Japanese, Korean, Hindi, Indonesian, Vietnamese, Turkish, Ukrainian, Polish, Dutch and Portuguese (Brazil). 19 in total
-• Exported documents now show Chinese, Japanese, Korean, Cyrillic and Greek text, and accented letters such as Polish ł or Turkish ş, instead of question marks
+• PDFs now show Chinese, Japanese, Korean, Cyrillic and Greek text, and accented letters such as Polish ł or Turkish ş, instead of question marks
 • A discreet "Rate us" link with stars in the popup footer
 
 🎯 Key Features
