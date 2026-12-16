@@ -127,3 +127,10 @@ describe('sanitizeTextForPDF()', () => {
     });
   });
 });
+
+describe('sanitizeTextForPDF() with a fallback face', () => {
+  it('keeps a symbol the fallback draws instead of stripping it as an emoji', () => {
+    const star = '★'.codePointAt(0);
+    expect(sanitizeTextForPDF('Rating: ★', undefined, (cp) => cp === star)).toBe('Rating: ★');
+  });
+});

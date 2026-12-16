@@ -196,3 +196,103 @@ console.log(
   `generate-pdf-fonts: ${String(entries.length)} faces, ${String(Math.round(total / 1024))} KB TrueType, ` +
     `${String(coverage.length)} covered ranges -> ${OUT}`
 );
+
+/*
+ * Fallback faces (R-2c): scripts the four embedded faces lack — Latin
+ * Extended (Polish, Turkish, Vietnamese), Greek, Cyrillic and CJK.
+ *
+ * These are NOT base64 in the bundle: each fontsource slice becomes its own
+ * TrueType file under `build/.generated/pdf-fonts/`, copied to
+ * `dist/<browser>/fonts/pdf/` and fetched by the exporter only when a
+ * conversation contains a character that slice covers. `index.json` maps
+ * every slice to the codepoints it renders. Devanagari, Arabic and Hebrew are
+ * left out on purpose: they need glyph shaping, which jsPDF does not do.
+ */
+const FALLBACK_OUT = resolve(ROOT, 'build/.generated/pdf-fonts');
+const FALLBACK_PACKAGES = [
+  'source-sans-3',
+  'ibm-plex-mono',
+  'noto-sans-sc',
+  'noto-sans-jp',
+  'noto-sans-kr',
+];
+const fs = await import('node:fs');
+
+async function packageVersion(name) {
+  const pkg = JSON.parse(
+    await readFile(resolve(ROOT, 'node_modules/@fontsource', name, 'package.json'), 'utf-8')
+  );
+  return `${name}@${pkg.version}`;
+}
+
+/** Group: which primary family a slice stands in for ('cjk' serves both). */
+const LATIN_SLICES = ['latin-ext', 'vietnamese', 'greek', 'greek-ext', 'cyrillic', 'cyrillic-ext'];
+function fallbackSources() {
+  const sources = [];
+  const pkgDir = (name) => `@fontsource/${name}/files`;
+  for (const slice of LATIN_SLICES) {
+    const styles = {
+      normal: `${pkgDir('source-sans-3')}/source-sans-3-${slice}-400-normal.woff2`,
+      bold: `${pkgDir('source-sans-3')}/source-sans-3-${slice}-600-normal.woff2`,
+      italic: `${pkgDir('source-sans-3')}/source-sans-3-${slice}-400-italic.woff2`,
+    };
+    sources.push({ id: `body-${slice}`, group: 'body', styles });
+    const mono = `${pkgDir('ibm-plex-mono')}/ibm-plex-mono-${slice}-400-normal.woff2`;
+    if (fs.existsSync(resolve(ROOT, 'node_modules', mono))) {
+      sources.push({ id: `code-${slice}`, group: 'code', styles: { normal: mono } });
+    }
+  }
+  for (const [lang, name] of [
+    ['sc', 'noto-sans-sc'],
+    ['jp', 'noto-sans-jp'],
+    ['kr', 'noto-sans-kr'],
+  ]) {
+    const dir = resolve(ROOT, 'node_modules', pkgDir(name));
+    for (const file of fs.readdirSync(dir)) {
+      const match = /-(\d+)-400-normal\.woff2$/.exec(file);
+      if (match) {
+        sources.push({
+          id: `${lang}-${match[1]}`,
+          group: `cjk-${lang}`,
+          styles: { normal: `${pkgDir(name)}/${file}` },
+        });
+      }
+    }
+  }
+  return sources;
+}
+
+const stamp = (await Promise.all(FALLBACK_PACKAGES.map(packageVersion))).join(' ');
+const indexPath = resolve(FALLBACK_OUT, 'index.json');
+let cached = false;
+try {
+  cached = JSON.parse(await readFile(indexPath, 'utf-8')).stamp === stamp;
+} catch {
+  cached = false;
+}
+if (cached) {
+  console.log('generate-pdf-fonts: fallback faces up to date');
+} else {
+  fs.rmSync(FALLBACK_OUT, { recursive: true, force: true });
+  await mkdir(FALLBACK_OUT, { recursive: true });
+  const faces = [];
+  let bytes = 0;
+  for (const source of fallbackSources()) {
+    const files = {};
+    let ranges = null;
+    for (const [style, file] of Object.entries(source.styles)) {
+      const sfnt = await toTrueType(file);
+      const name = `${source.id}-${style}.ttf`;
+      await writeFile(resolve(FALLBACK_OUT, name), sfnt);
+      bytes += sfnt.length;
+      files[style] = name;
+      ranges ??= cmapRanges(sfnt).filter(([a]) => a > 0x7f);
+    }
+    faces.push({ id: source.id, group: source.group, files, ranges });
+  }
+  await writeFile(indexPath, JSON.stringify({ stamp, faces }), 'utf-8');
+  console.log(
+    `generate-pdf-fonts: ${String(faces.length)} fallback faces, ` +
+      `${String(Math.round(bytes / 1024 / 1024))} MB TrueType -> ${FALLBACK_OUT}`
+  );
+}

@@ -28,6 +28,7 @@ import { EMBEDDED_FONTS } from './pdf-fonts.generated';
 import { ConversationStructureService, HtmlContentParser } from '../services';
 import { getMessageWithValues } from '../../shared/i18n';
 import { sanitizeTextForPDF } from '../utils/pdf-characters';
+import { installFallback, loadFallbackFonts, type PdfFontFallback } from './pdf-font-fallback';
 import { loadImagesParallel, type LoadedImage } from '../utils/image-loader';
 import { WARNING_KEYS } from '../../shared/constants';
 import {
@@ -126,6 +127,9 @@ export class PdfExporter extends BaseExporter {
    */
   private hasUnsupportedScript = false;
 
+  /** Fallback faces this export loaded (R-2c), or null when none were needed. */
+  private fallback: PdfFontFallback | null = null;
+
   /**
    * Every render call site sanitizes through here rather than calling
    * `sanitizeTextForPDF` directly, so one place tracks whether this export
@@ -133,9 +137,13 @@ export class PdfExporter extends BaseExporter {
    * `export()` returns.
    */
   private sanitize(text: string): string {
-    return sanitizeTextForPDF(text, () => {
-      this.hasUnsupportedScript = true;
-    });
+    return sanitizeTextForPDF(
+      text,
+      () => {
+        this.hasUnsupportedScript = true;
+      },
+      this.fallback?.covers
+    );
   }
 
   /**
@@ -181,6 +189,8 @@ export class PdfExporter extends BaseExporter {
         format: pdfOptions.pageSize,
       });
       this.registerFonts(doc);
+      this.fallback = await loadFallbackFonts(doc, JSON.stringify(structured), this.fonts);
+      if (this.fallback) installFallback(doc, this.fallback);
 
       this.generatePdf(doc, structured, options, pdfOptions);
 
