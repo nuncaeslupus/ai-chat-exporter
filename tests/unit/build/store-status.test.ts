@@ -67,7 +67,8 @@ describe('store-status', () => {
     expect(code).toBe(0);
     expect(out).toContain('PUBLISHED');
     expect(out).toContain('1.5.0  channel=listed  file=public');
-    for (const secret of ['fake-amo-secret', 'PRIVATE KEY', 'stub-token']) {
+    // eyJ: any JWT (the AMO one is signed from the fake issuer and secret).
+    for (const secret of ['fake-issuer', 'fake-amo-secret', 'PRIVATE KEY', 'stub-token', 'eyJ']) {
       expect(out).not.toContain(secret);
     }
   });
