@@ -4,6 +4,16 @@ All notable changes to AI Chats Exporter and Printer are recorded here.
 
 ## [Unreleased]
 
+## [1.5.0] — 2026-12-16
+
+### Added
+
+- **Simpler popup.** Six format tiles with icons (last used preselected), Save and Print buttons, the site name in the header, and a Saved screen with the file name and a Show downloads button.
+- **Sectioned Settings:** General, Saved files, Page look and About.
+- **12 new languages:** Chinese (Simplified, Traditional), Japanese, Korean, Hindi, Indonesian, Vietnamese, Turkish, Ukrainian, Polish, Dutch, Portuguese (Brazil).
+- **PDF text in more scripts.** Chinese, Japanese, Korean, Cyrillic, Greek and Latin Extended letters are drawn with bundled fonts loaded only when needed. Hindi, Arabic and Hebrew still show a placeholder and a warning.
+- **Translated store listings** for Firefox Add-ons, pushed by the release workflow.
+
 ## [1.4.2] — 2026-12-15
 
 ### Fixed

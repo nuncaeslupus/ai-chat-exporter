@@ -1,6 +1,6 @@
 {
   "name": "ai-chat-exporter",
-  "version": "1.4.2",
+  "version": "1.5.0",
   "description": "Browser extension to export AI chatbot conversations to PDF, Markdown, DOCX, and more",
   "type": "module",
   "scripts": {
