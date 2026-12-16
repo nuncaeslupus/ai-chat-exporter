@@ -43,6 +43,8 @@ jobs:
         with:
           version: v0.12.2
       - name: Record
+        env:
+          VHS_NO_SANDBOX: "1" # ubuntu-latest blocks Chrome's user-namespace sandbox
         run: make demo
       - name: Publish to the demo branch
         env:
