@@ -1,0 +1,750 @@
+{
+  "extensionName": {
+    "message": "AI Chats Exporter and Printer",
+    "description": "Extension name"
+  },
+  "extensionDescription": {
+    "message": "Ekspor percakapan chatbot AI ke PDF, Markdown, DOCX, dan lainnya",
+    "description": "Extension description"
+  },
+  "statusDetecting": {
+    "message": "Mendeteksi…",
+    "description": "Status message while detecting chatbot"
+  },
+  "statusNoConversation": {
+    "message": "Tidak ada percakapan",
+    "description": "Status message when no conversation found"
+  },
+  "statusReloadNeeded": {
+    "message": "Perlu dimuat ulang",
+    "description": "Status message when page reload is required"
+  },
+  "statusNotSupported": {
+    "message": "Tidak didukung",
+    "description": "Status message for unsupported pages"
+  },
+  "statusNoActiveTab": {
+    "message": "Tidak ada tab aktif",
+    "description": "Status message when no active browser tab is found"
+  },
+  "statusPageCheckFailed": {
+    "message": "Pemeriksaan gagal",
+    "description": "Status message when reading the current page failed for a reason a reload would not fix"
+  },
+  "statusArtifactsMissing": {
+    "message": "Artefak tidak ada",
+    "description": "Status message when export or print completes but some content was left out"
+  },
+  "statusExportIncomplete": {
+    "message": "Ekspor tidak lengkap",
+    "description": "Status message when export or print completes but the parser could not read some of the conversation's content"
+  },
+  "statusExportFailed": {
+    "message": "Ekspor gagal",
+    "description": "Status message when export fails"
+  },
+  "statusPrintFailed": {
+    "message": "Cetak gagal",
+    "description": "Status message when print fails"
+  },
+  "statusErrorTitle": {
+    "message": "Terjadi masalah",
+    "description": "Title of the visible error panel shown when export or print fails outright"
+  },
+  "errorNoActiveTabFound": {
+    "message": "Tab aktif tidak ditemukan",
+    "description": "Error message when no active browser tab is found during export or print"
+  },
+  "statusPreferenceSaveFailed": {
+    "message": "Gagal menyimpan",
+    "description": "Status message when writing a preference to storage fails, so the toggle that changed does not look saved"
+  },
+  "errorNoConversationParsed": {
+    "message": "Percakapan tidak dapat dibaca dari halaman ini. Muat ulang halaman lalu coba lagi.",
+    "description": "Error shown when the parser found nothing on an otherwise-supported page (DOM drift, or the page changed mid-parse)"
+  },
+  "errorNothingToExport": {
+    "message": "Tidak ada yang bisa diekspor atau dicetak: tidak ada pesan yang ditemukan, atau tidak ada yang dipilih.",
+    "description": "Error shown when the parsed conversation has zero pairs, or the popup's selection matches none of them after a fresh re-parse"
+  },
+  "errorPrintPopupBlocked": {
+    "message": "Jendela cetak tidak dapat dibuka. Browser memblokir pop-up; izinkan pop-up untuk situs ini lalu coba lagi.",
+    "description": "Error shown when window.open() for the print preview is blocked by the browser's popup blocker"
+  },
+  "conversationUntitled": {
+    "message": "Tanpa judul",
+    "description": "Fallback conversation title when none is available"
+  },
+  "noChatbotDetectedTitle": {
+    "message": "Tidak ada percakapan untuk diekspor di sini",
+    "description": "Title for no chatbot detected message"
+  },
+  "noChatbotDetectedMessage": {
+    "message": "Buka chat di salah satu halaman ini; halaman akan terbuka di tab baru.",
+    "description": "Message when no chatbot is detected"
+  },
+  "noConversationFoundTitle": {
+    "message": "Tidak menemukan percakapan di sini",
+    "description": "Title shown when the page is a supported chatbot but its parser found no conversation"
+  },
+  "noConversationFoundMessage": {
+    "message": "Halaman ini didukung, tetapi tidak ada pesan yang dapat dibaca.",
+    "description": "Message shown when the page is a supported chatbot but its parser found no conversation"
+  },
+  "reloadRequiredTitle": {
+    "message": "Muat ulang halaman untuk mengekspor percakapan ini",
+    "description": "Title for reload required message"
+  },
+  "reloadRequiredMessage": {
+    "message": "Ekstensi diperbarui setelah tab ini dibuka.",
+    "description": "Message when page reload is required"
+  },
+  "reloadPageButton": {
+    "message": "Muat ulang halaman",
+    "description": "Label of the button that reloads the tab from the reload state"
+  },
+  "platformLinkOpen": {
+    "message": "Buka $1 di tab baru",
+    "description": "Tooltip of a platform link on the unsupported page state"
+  },
+  "rowContentNoSelection": {
+    "message": "Tidak ada pertanyaan dipilih",
+    "description": "Content row label when no Q&A pair is selected"
+  },
+  "rowContentChoosePairs": {
+    "message": "Pilih pertanyaan",
+    "description": "Content row action when no Q&A pair is selected"
+  },
+  "exportWarningTitle": {
+    "message": "Tersimpan, tetapi tidak lengkap",
+    "description": "Title of the card shown after an export that came back degraded"
+  },
+  "exportWarningRetry": {
+    "message": "Coba lagi",
+    "description": "Link that runs the degraded export again"
+  },
+  "warningArtifactsIdsMissing": {
+    "message": "Isi artefak dan waktu tiap pesan Claude tidak disertakan dalam ekspor karena detail percakapan halaman ini tidak ditemukan. Muat ulang halaman, pastikan Anda masuk ke claude.ai, lalu ekspor lagi.",
+    "description": "Warning shown when the Claude conversation or organization id can't be read from the page — reloading is the fix, not retrying"
+  },
+  "warningArtifactsFetchFailed": {
+    "message": "Isi artefak dan waktu tiap pesan Claude tidak disertakan dalam ekspor karena data percakapan Claude tidak dapat diambil. Ini mungkin sementara; coba ekspor lagi.",
+    "description": "Warning shown when the Claude API request for enrichment data fails or returns nothing — retrying may succeed"
+  },
+  "warningPdfUnsupportedScript": {
+    "message": "Beberapa karakter dalam percakapan ini (Tionghoa, Jepang, Korea, Arab, Ibrani, Sirilik, atau aksara non-Latin lainnya) tidak dapat digambar di PDF dan muncul sebagai \"?\". Ekspor sebagai DOCX atau HTML agar teks tersebut tetap utuh.",
+    "description": "Warning shown when a PDF export contains a script the embedded fonts can't render — DOCX and HTML render it correctly instead"
+  },
+  "warningParserContentUnreadable": {
+    "message": "Beberapa bagian percakapan ini tidak dapat dibaca dari halaman dan mungkin hilang atau kosong dalam ekspor.",
+    "description": "Warning shown when a parser reports it could not fully read some turns of the conversation — the export still completes but some content may be missing"
+  },
+  "exportButtonAgain": {
+    "message": "Simpan lagi",
+    "description": "Main button label after a degraded export"
+  },
+  "exportButton": {
+    "message": "Simpan",
+    "description": "Export button label"
+  },
+  "printButton": {
+    "message": "Cetak",
+    "description": "Print button label"
+  },
+  "formatPDF": {
+    "message": "Dokumen PDF",
+    "description": "PDF format option"
+  },
+  "formatMarkdown": {
+    "message": "Markdown",
+    "description": "Markdown format option"
+  },
+  "formatHTML": {
+    "message": "Dokumen HTML",
+    "description": "HTML format option"
+  },
+  "formatDOCX": {
+    "message": "Dokumen Word",
+    "description": "Word/DOCX format option"
+  },
+  "formatTXT": {
+    "message": "Teks biasa",
+    "description": "Plain text format option"
+  },
+  "formatJSON": {
+    "message": "Data JSON",
+    "description": "JSON format option"
+  },
+  "optionShowMetaInfo": {
+    "message": "Judul, tanggal, dan sumber di bagian atas",
+    "description": "Label for the toggle controlling whether exports include the metadata header block and per-message times"
+  },
+  "optionFontScale": {
+    "message": "Ukuran teks",
+    "description": "Label for the three-step text-size control in the Options view"
+  },
+  "optionFontScaleCompact": {
+    "message": "Kecil",
+    "description": "Smallest of the three text sizes - fits the export into fewer pages"
+  },
+  "optionFontScaleNormal": {
+    "message": "Normal",
+    "description": "Default of the three text sizes"
+  },
+  "optionFontScaleLarge": {
+    "message": "Besar",
+    "description": "Largest of the three text sizes - easier to read, more pages"
+  },
+  "optionsFilenameRow": {
+    "message": "Nama file",
+    "description": "Label of the file-name navigation row in the Options submenu"
+  },
+  "qaSelectionTitle": {
+    "message": "Pilih pertanyaan",
+    "description": "Title of the Content submenu, the pair chooser"
+  },
+  "qaSelectionSelectAll": {
+    "message": "Semua",
+    "description": "Label for the toggle button when not every Q&A pair is selected"
+  },
+  "qaSelectionDeselectAll": {
+    "message": "Tidak ada",
+    "description": "Label for the toggle button when every Q&A pair is selected"
+  },
+  "qaSelectionPairFallbackLabel": {
+    "message": "Tanya jawab $1",
+    "description": "Checkbox label used when a pair's question has no text. $1 = 1-based pair number",
+    "placeholders": {
+      "index": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "metadataFieldPlatform": {
+    "message": "Platform",
+    "description": "Metadata field: Platform"
+  },
+  "metadataFieldModel": {
+    "message": "Model",
+    "description": "Metadata field: Model"
+  },
+  "metadataFieldExported": {
+    "message": "Diekspor",
+    "description": "Metadata field: Exported date"
+  },
+  "metadataFieldURL": {
+    "message": "URL",
+    "description": "Metadata field: URL"
+  },
+  "metadataFieldDateRange": {
+    "message": "Rentang tanggal",
+    "description": "Metadata field: Date range"
+  },
+  "metadataTableHeaderField": {
+    "message": "Kolom",
+    "description": "Table header for metadata field column"
+  },
+  "metadataTableHeaderValue": {
+    "message": "Nilai",
+    "description": "Table header for metadata value column"
+  },
+  "roleUser": {
+    "message": "Pengguna",
+    "description": "User role label"
+  },
+  "roleAssistant": {
+    "message": "Asisten",
+    "description": "Assistant role label (generic)"
+  },
+  "roleChatGPT": {
+    "message": "ChatGPT",
+    "description": "ChatGPT assistant name"
+  },
+  "roleClaude": {
+    "message": "Claude",
+    "description": "Claude assistant name"
+  },
+  "roleGemini": {
+    "message": "Gemini",
+    "description": "Gemini assistant name"
+  },
+  "platformChatGPT": {
+    "message": "ChatGPT",
+    "description": "ChatGPT platform name"
+  },
+  "platformClaude": {
+    "message": "Claude",
+    "description": "Claude platform name"
+  },
+  "platformGemini": {
+    "message": "Gemini",
+    "description": "Gemini platform name"
+  },
+  "platformMistral": {
+    "message": "Mistral",
+    "description": "Mistral platform name"
+  },
+  "platformGrok": {
+    "message": "Grok",
+    "description": "Grok platform name"
+  },
+  "pageNumberFormat": {
+    "message": "Halaman $1 dari $2",
+    "description": "Page number format for PDF exports. $1 = current page, $2 = total pages",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "1"
+      },
+      "total": {
+        "content": "$2",
+        "example": "10"
+      }
+    }
+  },
+  "exportedWithChatExporter": {
+    "message": "Diekspor dengan AI Chats Exporter and Printer",
+    "description": "Footer message in HTML exports"
+  },
+  "footerPrivacy": {
+    "message": "Privasi",
+    "description": "Privacy policy link in the Options submenu footer"
+  },
+  "footerGitHub": {
+    "message": "GitHub",
+    "description": "GitHub footer link"
+  },
+  "metaPairsSingular": {
+    "message": "$1 pertanyaan",
+    "description": "Conversation meta line, one pair. $1 = pair count",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "metaPairsPlural": {
+    "message": "$1 pertanyaan",
+    "description": "Conversation meta line, pair count. $1 = pair count",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "14"
+      }
+    }
+  },
+  "rowContent": {
+    "message": "Pertanyaan",
+    "description": "Label of the Content navigation row in the popup"
+  },
+  "rowContentAll": {
+    "message": "Semua",
+    "description": "Content row value when every pair is selected"
+  },
+  "rowContentPartial": {
+    "message": "$1 dari $2",
+    "description": "Content row value with a partial selection. $1 = selected, $2 = total",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "14"
+      }
+    }
+  },
+  "settingsButtonLabel": {
+    "message": "Pengaturan",
+    "description": "Accessible name of the header's gear icon button"
+  },
+  "settingsTitle": {
+    "message": "Pengaturan",
+    "description": "Title of the gear submenu (theme + About)"
+  },
+  "settingsThemeLabel": {
+    "message": "Tampilan",
+    "description": "Label of the three-step theme control in the gear submenu"
+  },
+  "settingsThemeLight": {
+    "message": "Terang",
+    "description": "Theme option: always use the light palette"
+  },
+  "settingsThemeDark": {
+    "message": "Gelap",
+    "description": "Theme option: always use the dark palette"
+  },
+  "settingsThemeAuto": {
+    "message": "Otomatis",
+    "description": "Theme option: follow the OS light/dark setting"
+  },
+  "settingsLanguageLabel": {
+    "message": "Bahasa",
+    "description": "Label of the language picker in the settings (gear) view"
+  },
+  "settingsLanguageAuto": {
+    "message": "Bahasa browser",
+    "description": "Language picker option that follows the browser UI language"
+  },
+  "exportButtonFormat": {
+    "message": "Simpan sebagai $1",
+    "description": "Main export button label. $1 = format name",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "Markdown"
+      }
+    }
+  },
+  "printButtonFormat": {
+    "message": "Cetak $1",
+    "description": "Print button tooltip. $1 = format name",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "Markdown"
+      }
+    }
+  },
+  "printUnavailableFormat": {
+    "message": "$1 tidak dapat dicetak",
+    "description": "Print button tooltip when the format cannot be printed. $1 = format name",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "Word"
+      }
+    }
+  },
+  "privacyNotice": {
+    "message": "Tidak ada yang keluar dari komputer Anda",
+    "description": "Privacy line under the action bar"
+  },
+  "formatMenuLabel": {
+    "message": "Format",
+    "description": "Heading of the export-format menu"
+  },
+  "formatNameMD": {
+    "message": "Markdown",
+    "description": "Short name of the Markdown format"
+  },
+  "formatNamePDF": {
+    "message": "PDF",
+    "description": "Short name of the PDF format"
+  },
+  "formatNameHTML": {
+    "message": "Halaman web",
+    "description": "Short name of the HTML format"
+  },
+  "formatNameDOCX": {
+    "message": "Word",
+    "description": "Short name of the Word format"
+  },
+  "formatNameTXT": {
+    "message": "Teks",
+    "description": "Short name of the plain-text format"
+  },
+  "formatNameJSON": {
+    "message": "JSON",
+    "description": "Short name of the JSON format"
+  },
+  "submenuBack": {
+    "message": "Kembali",
+    "description": "Accessible name of the back button in every popup submenu"
+  },
+  "pairChooserMore": {
+    "message": "lainnya",
+    "description": "Link that expands a clamped question in the pair chooser"
+  },
+  "pairChooserLess": {
+    "message": "lebih sedikit",
+    "description": "Link that collapses an expanded question in the pair chooser"
+  },
+  "pairChooserSummary": {
+    "message": "$1 dari $2 · $3 kata",
+    "description": "Pair chooser footer. $1 = selected pairs, $2 = total pairs, $3 = words in the selection",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "14"
+      },
+      "words": {
+        "content": "$3",
+        "example": "4,120"
+      }
+    }
+  },
+  "filenameRestoreDefault": {
+    "message": "Bawaan",
+    "description": "Link in the file-name submenu header that restores the default piece list"
+  },
+  "filenameDragHint": {
+    "message": "Seret bagian-bagian untuk mengubah urutannya.",
+    "description": "Help line under the file-name pieces field"
+  },
+  "filenameAddPiece": {
+    "message": "+ $1",
+    "description": "Chip that appends a piece to the file name. $1 = piece name",
+    "placeholders": {
+      "piece": {
+        "content": "$1",
+        "example": "Title"
+      }
+    }
+  },
+  "filenameRemovePiece": {
+    "message": "Hapus bagian",
+    "description": "Accessible name of the button that removes a piece from the file name"
+  },
+  "filenameChipPosition": {
+    "message": "$1, posisi $2 dari $3",
+    "description": "Accessible name of a reorderable file-name chip. $1 = piece name, $2 = its position, $3 = total pieces",
+    "placeholders": {
+      "piece": {
+        "content": "$1",
+        "example": "Title"
+      },
+      "position": {
+        "content": "$2",
+        "example": "1"
+      },
+      "total": {
+        "content": "$3",
+        "example": "3"
+      }
+    }
+  },
+  "filenamePiecePlatform": {
+    "message": "Platform",
+    "description": "File-name piece: the chatbot name"
+  },
+  "filenamePieceModel": {
+    "message": "Model",
+    "description": "File-name piece: the model name"
+  },
+  "filenamePieceTitle": {
+    "message": "Judul",
+    "description": "File-name piece: the conversation title"
+  },
+  "filenamePieceDate": {
+    "message": "Tanggal",
+    "description": "File-name piece: the conversation date"
+  },
+  "filenamePieceTime": {
+    "message": "Waktu",
+    "description": "File-name piece: the conversation time"
+  },
+  "filenamePiecePairCount": {
+    "message": "Jumlah pertanyaan",
+    "description": "File-name piece: how many question/answer pairs the conversation has"
+  },
+  "filenamePieceLiteral": {
+    "message": "Teks bebas",
+    "description": "File-name piece: text the user types"
+  },
+  "driftRowTitle": {
+    "message": "Halaman ini mungkin telah berubah",
+    "description": "Title of the amber row shown on the main view when selector drift is detected"
+  },
+  "driftRowDetail": {
+    "message": "Ekspor Anda mungkin tidak lengkap.",
+    "description": "Detail line under the drift row title"
+  },
+  "driftRowAction": {
+    "message": "Lihat yang terjadi",
+    "description": "Call-to-action text in the drift row; opens the drift report view"
+  },
+  "driftReportTitle": {
+    "message": "Laporan struktur halaman",
+    "description": "Title of the drift report submenu"
+  },
+  "driftReportIntro": {
+    "message": "Inilah seluruh laporannya. Tidak ada bagian percakapan Anda di dalamnya: setiap potongan teks diganti dengan jumlah karakternya. Tidak ada yang dikirim ke mana pun kecuali Anda memilih untuk membagikannya.",
+    "description": "Privacy guarantee text shown above the drift report preview"
+  },
+  "driftReportCopy": {
+    "message": "Salin laporan",
+    "description": "Button that copies the drift report text to the clipboard"
+  },
+  "driftReportCopyAndReport": {
+    "message": "Salin & laporkan",
+    "description": "Button that copies the drift report and opens a place to report it"
+  },
+  "driftReportCopied": {
+    "message": "Disalin",
+    "description": "Inline confirmation shown after a successful drift report copy"
+  },
+  "driftReportCopyFailed": {
+    "message": "Tidak dapat menyalin; pilih teks di atas",
+    "description": "Shown when writing the drift report to the clipboard fails"
+  },
+  "driftReportLoading": {
+    "message": "Membaca struktur halaman…",
+    "description": "Shown while the content script builds the drift report skeleton"
+  },
+  "exportSectionArtifacts": {
+    "message": "Artefak",
+    "description": "Section heading for artifacts in exported documents"
+  },
+  "exportArtifactType": {
+    "message": "Jenis",
+    "description": "Field label for an artifact's type, e.g. 'Type: Document'"
+  },
+  "exportSectionSources": {
+    "message": "Sumber",
+    "description": "Section heading for cited web-search sources, e.g. 'Sources — query'"
+  },
+  "exportSectionWebSearchResults": {
+    "message": "Hasil penelusuran web",
+    "description": "Section heading for web search results in exported documents"
+  },
+  "exportSearchResultCount": {
+    "message": "$1 hasil ditemukan",
+    "description": "Count of web search results found. $1 = number of results",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "exportSourcesFallback": {
+    "message": "Referensi",
+    "description": "Fallback heading for a web search with no query text"
+  },
+  "exportViewSvgCode": {
+    "message": "Lihat kode SVG",
+    "description": "Collapsible-section label for viewing raw SVG source in a Markdown export"
+  },
+  "mediaKindVideo": {
+    "message": "Video",
+    "description": "Label for a video media block"
+  },
+  "mediaKindAudio": {
+    "message": "Audio",
+    "description": "Label for an audio media block"
+  },
+  "commandExportConversation": {
+    "message": "Ekspor percakapan saat ini",
+    "description": "Keyboard-shortcut description for the export-conversation command"
+  },
+  "artifactTypeImage": {
+    "message": "Gambar",
+    "description": "Artifact type label: image"
+  },
+  "artifactTypeReact": {
+    "message": "Artefak interaktif",
+    "description": "Artifact type label: interactive (React) artifact"
+  },
+  "artifactTypeDocument": {
+    "message": "Dokumen",
+    "description": "Artifact type label: document"
+  },
+  "artifactTypeDiagram": {
+    "message": "Diagram",
+    "description": "Artifact type label: diagram"
+  },
+  "artifactTypeCode": {
+    "message": "Kode",
+    "description": "Artifact type label: code"
+  },
+  "artifactTypeGeneric": {
+    "message": "Artefak",
+    "description": "Artifact type label: generic fallback"
+  },
+  "errorNoExporterForFormat": {
+    "message": "Tidak ada pengekspor untuk format ini.",
+    "description": "Error shown when no exporter is registered for the requested format (should not normally be reachable from the UI)"
+  },
+  "imageEmbedFailedOne": {
+    "message": "1 gambar tidak dapat disematkan dan diganti dengan teks pengganti.",
+    "description": "Toast shown on the host page when one image could not be embedded in the export"
+  },
+  "imageEmbedFailedMany": {
+    "message": "$1 gambar tidak dapat disematkan dan diganti dengan teks pengganti.",
+    "description": "Toast shown on the host page when several images could not be embedded. $1 = number of images",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "warningArtifactsPairMismatch": {
+    "message": "Isi artefak dan waktu pesan tidak disertakan dalam ekspor: jumlah pesan di halaman tidak sesuai dengan yang dilaporkan Claude, sehingga tidak dapat dicocokkan dengan giliran yang benar.",
+    "description": "Warning shown when the Claude API message counts do not match the conversation parsed from the page"
+  },
+  "printPreparing": {
+    "message": "Menyiapkan dokumen untuk dicetak…",
+    "description": "Placeholder text shown in the print window while the document is generated"
+  },
+  "ratePrompt": {
+    "message": "Bermanfaat? Penilaian membantu orang lain menemukannya.",
+    "description": "Rating ask shown after a few exports, in place of the privacy line"
+  },
+  "rateAction": {
+    "message": "Beri nilai",
+    "description": "Link to the store review page in the rating ask"
+  },
+  "rateDismiss": {
+    "message": "Tutup",
+    "description": "Accessible label of the button that dismisses the rating ask for good"
+  },
+  "footerRate": {
+    "message": "Beri kami nilai",
+    "description": "Footer link to the store review page"
+  },
+  "popupHeaderTitle": {
+    "message": "AI Chat Exporter",
+    "description": "Short product name in the popup header"
+  },
+  "savedTitle": {
+    "message": "Tersimpan",
+    "description": "Heading of the screen shown after a file is saved"
+  },
+  "savedPath": {
+    "message": "Tersimpan di Unduhan sebagai $1",
+    "description": "Where the file went. $1 = file name",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Planning-a-trip.md"
+      }
+    }
+  },
+  "savedShowDownloads": {
+    "message": "Tampilkan unduhan",
+    "description": "Button that opens the browser downloads list"
+  },
+  "savedSaveAnother": {
+    "message": "Simpan dalam format lain",
+    "description": "Button back to the main screen after saving"
+  },
+  "settingsSectionGeneral": {
+    "message": "Umum",
+    "description": "Settings section heading"
+  },
+  "settingsSectionFiles": {
+    "message": "File tersimpan",
+    "description": "Settings section heading"
+  },
+  "settingsSectionPage": {
+    "message": "Tampilan halaman (PDF, Word, halaman web, cetak)",
+    "description": "Settings section heading: look of PDF, Word, web page and print"
+  },
+  "settingsSectionAbout": {
+    "message": "Tentang",
+    "description": "Settings section heading"
+  },
+  "settingsDownloadsNote": {
+    "message": "File disimpan di folder Unduhan.",
+    "description": "Note under the file name setting"
+  }
+}

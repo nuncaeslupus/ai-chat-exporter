@@ -11,7 +11,27 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'fs';
 import { resolve, join } from 'path';
 
-const LOCALES = ['ca', 'de', 'en', 'es', 'fr', 'it', 'pt'] as const;
+const LOCALES = [
+  'id',
+  'ca',
+  'de',
+  'en',
+  'es',
+  'fr',
+  'it',
+  'nl',
+  'pl',
+  'pt_BR',
+  'pt',
+  'vi',
+  'tr',
+  'uk',
+  'hi',
+  'ko',
+  'zh_CN',
+  'zh_TW',
+  'ja',
+] as const;
 
 const ROOT = resolve(__dirname, '../../..');
 const POPUP_HTML = join(ROOT, 'src/extension/popup/popup.html');

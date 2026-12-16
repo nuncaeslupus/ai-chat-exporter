@@ -1,0 +1,750 @@
+{
+  "extensionName": {
+    "message": "AI Chats Exporter and Printer",
+    "description": "Extension name"
+  },
+  "extensionDescription": {
+    "message": "將 AI 聊天機器人對話匯出為 PDF、Markdown、DOCX 等格式",
+    "description": "Extension description"
+  },
+  "statusDetecting": {
+    "message": "正在偵測…",
+    "description": "Status message while detecting chatbot"
+  },
+  "statusNoConversation": {
+    "message": "沒有對話",
+    "description": "Status message when no conversation found"
+  },
+  "statusReloadNeeded": {
+    "message": "需要重新載入",
+    "description": "Status message when page reload is required"
+  },
+  "statusNotSupported": {
+    "message": "不支援",
+    "description": "Status message for unsupported pages"
+  },
+  "statusNoActiveTab": {
+    "message": "沒有使用中的分頁",
+    "description": "Status message when no active browser tab is found"
+  },
+  "statusPageCheckFailed": {
+    "message": "檢查失敗",
+    "description": "Status message when reading the current page failed for a reason a reload would not fix"
+  },
+  "statusArtifactsMissing": {
+    "message": "缺少 Artifact",
+    "description": "Status message when export or print completes but some content was left out"
+  },
+  "statusExportIncomplete": {
+    "message": "匯出不完整",
+    "description": "Status message when export or print completes but the parser could not read some of the conversation's content"
+  },
+  "statusExportFailed": {
+    "message": "匯出失敗",
+    "description": "Status message when export fails"
+  },
+  "statusPrintFailed": {
+    "message": "列印失敗",
+    "description": "Status message when print fails"
+  },
+  "statusErrorTitle": {
+    "message": "發生問題",
+    "description": "Title of the visible error panel shown when export or print fails outright"
+  },
+  "errorNoActiveTabFound": {
+    "message": "找不到使用中的分頁",
+    "description": "Error message when no active browser tab is found during export or print"
+  },
+  "statusPreferenceSaveFailed": {
+    "message": "儲存失敗",
+    "description": "Status message when writing a preference to storage fails, so the toggle that changed does not look saved"
+  },
+  "errorNoConversationParsed": {
+    "message": "無法從此頁面讀取對話。請重新載入頁面後再試一次。",
+    "description": "Error shown when the parser found nothing on an otherwise-supported page (DOM drift, or the page changed mid-parse)"
+  },
+  "errorNothingToExport": {
+    "message": "沒有可匯出或列印的內容：可能沒有找到訊息，或所有訊息都未被選取。",
+    "description": "Error shown when the parsed conversation has zero pairs, or the popup's selection matches none of them after a fresh re-parse"
+  },
+  "errorPrintPopupBlocked": {
+    "message": "無法開啟列印視窗。瀏覽器封鎖了彈出式視窗，請允許此網站的彈出式視窗後再試一次。",
+    "description": "Error shown when window.open() for the print preview is blocked by the browser's popup blocker"
+  },
+  "conversationUntitled": {
+    "message": "未命名",
+    "description": "Fallback conversation title when none is available"
+  },
+  "noChatbotDetectedTitle": {
+    "message": "這裡沒有可匯出的對話",
+    "description": "Title for no chatbot detected message"
+  },
+  "noChatbotDetectedMessage": {
+    "message": "請在下列頁面之一開啟聊天，它會在新分頁中開啟。",
+    "description": "Message when no chatbot is detected"
+  },
+  "noConversationFoundTitle": {
+    "message": "在這裡找不到對話",
+    "description": "Title shown when the page is a supported chatbot but its parser found no conversation"
+  },
+  "noConversationFoundMessage": {
+    "message": "此頁面受支援，但無法讀取任何訊息。",
+    "description": "Message shown when the page is a supported chatbot but its parser found no conversation"
+  },
+  "reloadRequiredTitle": {
+    "message": "重新載入頁面以匯出此對話",
+    "description": "Title for reload required message"
+  },
+  "reloadRequiredMessage": {
+    "message": "此分頁開啟後擴充功能已更新。",
+    "description": "Message when page reload is required"
+  },
+  "reloadPageButton": {
+    "message": "重新載入頁面",
+    "description": "Label of the button that reloads the tab from the reload state"
+  },
+  "platformLinkOpen": {
+    "message": "在新分頁中開啟 $1",
+    "description": "Tooltip of a platform link on the unsupported page state"
+  },
+  "rowContentNoSelection": {
+    "message": "未選取任何問題",
+    "description": "Content row label when no Q&A pair is selected"
+  },
+  "rowContentChoosePairs": {
+    "message": "選擇問題",
+    "description": "Content row action when no Q&A pair is selected"
+  },
+  "exportWarningTitle": {
+    "message": "已儲存，但不完整",
+    "description": "Title of the card shown after an export that came back degraded"
+  },
+  "exportWarningRetry": {
+    "message": "重試",
+    "description": "Link that runs the degraded export again"
+  },
+  "warningArtifactsIdsMissing": {
+    "message": "由於找不到此頁面的對話詳細資料，匯出中省略了 Artifact 內容和 Claude 的每則訊息時間。請重新載入頁面，確認已登入 claude.ai，然後再次匯出。",
+    "description": "Warning shown when the Claude conversation or organization id can't be read from the page — reloading is the fix, not retrying"
+  },
+  "warningArtifactsFetchFailed": {
+    "message": "由於無法取得 Claude 的對話資料，匯出中省略了 Artifact 內容和 Claude 的每則訊息時間。這可能是暫時的，請再試著匯出一次。",
+    "description": "Warning shown when the Claude API request for enrichment data fails or returns nothing — retrying may succeed"
+  },
+  "warningPdfUnsupportedScript": {
+    "message": "此對話中的部分字元（中文、日文、韓文、阿拉伯文、希伯來文、西里爾文或其他非拉丁文字）無法在 PDF 中顯示，會顯示為「?」。請匯出為 DOCX 或 HTML 以保留這些文字。",
+    "description": "Warning shown when a PDF export contains a script the embedded fonts can't render — DOCX and HTML render it correctly instead"
+  },
+  "warningParserContentUnreadable": {
+    "message": "此對話的某些部分無法從頁面讀取，匯出中可能缺漏或空白。",
+    "description": "Warning shown when a parser reports it could not fully read some turns of the conversation — the export still completes but some content may be missing"
+  },
+  "exportButtonAgain": {
+    "message": "再次儲存",
+    "description": "Main button label after a degraded export"
+  },
+  "exportButton": {
+    "message": "儲存",
+    "description": "Export button label"
+  },
+  "printButton": {
+    "message": "列印",
+    "description": "Print button label"
+  },
+  "formatPDF": {
+    "message": "PDF 文件",
+    "description": "PDF format option"
+  },
+  "formatMarkdown": {
+    "message": "Markdown",
+    "description": "Markdown format option"
+  },
+  "formatHTML": {
+    "message": "HTML 文件",
+    "description": "HTML format option"
+  },
+  "formatDOCX": {
+    "message": "Word 文件",
+    "description": "Word/DOCX format option"
+  },
+  "formatTXT": {
+    "message": "純文字",
+    "description": "Plain text format option"
+  },
+  "formatJSON": {
+    "message": "JSON 資料",
+    "description": "JSON format option"
+  },
+  "optionShowMetaInfo": {
+    "message": "在頂端顯示標題、日期和來源",
+    "description": "Label for the toggle controlling whether exports include the metadata header block and per-message times"
+  },
+  "optionFontScale": {
+    "message": "文字大小",
+    "description": "Label for the three-step text-size control in the Options view"
+  },
+  "optionFontScaleCompact": {
+    "message": "小",
+    "description": "Smallest of the three text sizes - fits the export into fewer pages"
+  },
+  "optionFontScaleNormal": {
+    "message": "一般",
+    "description": "Default of the three text sizes"
+  },
+  "optionFontScaleLarge": {
+    "message": "大",
+    "description": "Largest of the three text sizes - easier to read, more pages"
+  },
+  "optionsFilenameRow": {
+    "message": "檔案名稱",
+    "description": "Label of the file-name navigation row in the Options submenu"
+  },
+  "qaSelectionTitle": {
+    "message": "選擇問題",
+    "description": "Title of the Content submenu, the pair chooser"
+  },
+  "qaSelectionSelectAll": {
+    "message": "全部",
+    "description": "Label for the toggle button when not every Q&A pair is selected"
+  },
+  "qaSelectionDeselectAll": {
+    "message": "無",
+    "description": "Label for the toggle button when every Q&A pair is selected"
+  },
+  "qaSelectionPairFallbackLabel": {
+    "message": "問答 $1",
+    "description": "Checkbox label used when a pair's question has no text. $1 = 1-based pair number",
+    "placeholders": {
+      "index": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "metadataFieldPlatform": {
+    "message": "平台",
+    "description": "Metadata field: Platform"
+  },
+  "metadataFieldModel": {
+    "message": "模型",
+    "description": "Metadata field: Model"
+  },
+  "metadataFieldExported": {
+    "message": "匯出時間",
+    "description": "Metadata field: Exported date"
+  },
+  "metadataFieldURL": {
+    "message": "URL",
+    "description": "Metadata field: URL"
+  },
+  "metadataFieldDateRange": {
+    "message": "日期範圍",
+    "description": "Metadata field: Date range"
+  },
+  "metadataTableHeaderField": {
+    "message": "欄位",
+    "description": "Table header for metadata field column"
+  },
+  "metadataTableHeaderValue": {
+    "message": "值",
+    "description": "Table header for metadata value column"
+  },
+  "roleUser": {
+    "message": "使用者",
+    "description": "User role label"
+  },
+  "roleAssistant": {
+    "message": "助理",
+    "description": "Assistant role label (generic)"
+  },
+  "roleChatGPT": {
+    "message": "ChatGPT",
+    "description": "ChatGPT assistant name"
+  },
+  "roleClaude": {
+    "message": "Claude",
+    "description": "Claude assistant name"
+  },
+  "roleGemini": {
+    "message": "Gemini",
+    "description": "Gemini assistant name"
+  },
+  "platformChatGPT": {
+    "message": "ChatGPT",
+    "description": "ChatGPT platform name"
+  },
+  "platformClaude": {
+    "message": "Claude",
+    "description": "Claude platform name"
+  },
+  "platformGemini": {
+    "message": "Gemini",
+    "description": "Gemini platform name"
+  },
+  "platformMistral": {
+    "message": "Mistral",
+    "description": "Mistral platform name"
+  },
+  "platformGrok": {
+    "message": "Grok",
+    "description": "Grok platform name"
+  },
+  "pageNumberFormat": {
+    "message": "第 $1 頁，共 $2 頁",
+    "description": "Page number format for PDF exports. $1 = current page, $2 = total pages",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "1"
+      },
+      "total": {
+        "content": "$2",
+        "example": "10"
+      }
+    }
+  },
+  "exportedWithChatExporter": {
+    "message": "由 AI Chats Exporter and Printer 匯出",
+    "description": "Footer message in HTML exports"
+  },
+  "footerPrivacy": {
+    "message": "隱私權",
+    "description": "Privacy policy link in the Options submenu footer"
+  },
+  "footerGitHub": {
+    "message": "GitHub",
+    "description": "GitHub footer link"
+  },
+  "metaPairsSingular": {
+    "message": "$1 個問題",
+    "description": "Conversation meta line, one pair. $1 = pair count",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "metaPairsPlural": {
+    "message": "$1 個問題",
+    "description": "Conversation meta line, pair count. $1 = pair count",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "14"
+      }
+    }
+  },
+  "rowContent": {
+    "message": "問題",
+    "description": "Label of the Content navigation row in the popup"
+  },
+  "rowContentAll": {
+    "message": "全部",
+    "description": "Content row value when every pair is selected"
+  },
+  "rowContentPartial": {
+    "message": "$1 / $2",
+    "description": "Content row value with a partial selection. $1 = selected, $2 = total",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "14"
+      }
+    }
+  },
+  "settingsButtonLabel": {
+    "message": "設定",
+    "description": "Accessible name of the header's gear icon button"
+  },
+  "settingsTitle": {
+    "message": "設定",
+    "description": "Title of the gear submenu (theme + About)"
+  },
+  "settingsThemeLabel": {
+    "message": "外觀",
+    "description": "Label of the three-step theme control in the gear submenu"
+  },
+  "settingsThemeLight": {
+    "message": "淺色",
+    "description": "Theme option: always use the light palette"
+  },
+  "settingsThemeDark": {
+    "message": "深色",
+    "description": "Theme option: always use the dark palette"
+  },
+  "settingsThemeAuto": {
+    "message": "自動",
+    "description": "Theme option: follow the OS light/dark setting"
+  },
+  "settingsLanguageLabel": {
+    "message": "語言",
+    "description": "Label of the language picker in the settings (gear) view"
+  },
+  "settingsLanguageAuto": {
+    "message": "瀏覽器語言",
+    "description": "Language picker option that follows the browser UI language"
+  },
+  "exportButtonFormat": {
+    "message": "儲存為 $1",
+    "description": "Main export button label. $1 = format name",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "Markdown"
+      }
+    }
+  },
+  "printButtonFormat": {
+    "message": "列印 $1",
+    "description": "Print button tooltip. $1 = format name",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "Markdown"
+      }
+    }
+  },
+  "printUnavailableFormat": {
+    "message": "$1 無法列印",
+    "description": "Print button tooltip when the format cannot be printed. $1 = format name",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "Word"
+      }
+    }
+  },
+  "privacyNotice": {
+    "message": "所有內容都不會離開你的電腦",
+    "description": "Privacy line under the action bar"
+  },
+  "formatMenuLabel": {
+    "message": "格式",
+    "description": "Heading of the export-format menu"
+  },
+  "formatNameMD": {
+    "message": "Markdown",
+    "description": "Short name of the Markdown format"
+  },
+  "formatNamePDF": {
+    "message": "PDF",
+    "description": "Short name of the PDF format"
+  },
+  "formatNameHTML": {
+    "message": "網頁",
+    "description": "Short name of the HTML format"
+  },
+  "formatNameDOCX": {
+    "message": "Word",
+    "description": "Short name of the Word format"
+  },
+  "formatNameTXT": {
+    "message": "文字",
+    "description": "Short name of the plain-text format"
+  },
+  "formatNameJSON": {
+    "message": "JSON",
+    "description": "Short name of the JSON format"
+  },
+  "submenuBack": {
+    "message": "返回",
+    "description": "Accessible name of the back button in every popup submenu"
+  },
+  "pairChooserMore": {
+    "message": "展開",
+    "description": "Link that expands a clamped question in the pair chooser"
+  },
+  "pairChooserLess": {
+    "message": "收合",
+    "description": "Link that collapses an expanded question in the pair chooser"
+  },
+  "pairChooserSummary": {
+    "message": "$1 / $2 · $3 個字詞",
+    "description": "Pair chooser footer. $1 = selected pairs, $2 = total pairs, $3 = words in the selection",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "14"
+      },
+      "words": {
+        "content": "$3",
+        "example": "4,120"
+      }
+    }
+  },
+  "filenameRestoreDefault": {
+    "message": "預設",
+    "description": "Link in the file-name submenu header that restores the default piece list"
+  },
+  "filenameDragHint": {
+    "message": "拖曳各部分以調整順序。",
+    "description": "Help line under the file-name pieces field"
+  },
+  "filenameAddPiece": {
+    "message": "+ $1",
+    "description": "Chip that appends a piece to the file name. $1 = piece name",
+    "placeholders": {
+      "piece": {
+        "content": "$1",
+        "example": "Title"
+      }
+    }
+  },
+  "filenameRemovePiece": {
+    "message": "移除此部分",
+    "description": "Accessible name of the button that removes a piece from the file name"
+  },
+  "filenameChipPosition": {
+    "message": "$1，第 $2 個，共 $3 個",
+    "description": "Accessible name of a reorderable file-name chip. $1 = piece name, $2 = its position, $3 = total pieces",
+    "placeholders": {
+      "piece": {
+        "content": "$1",
+        "example": "Title"
+      },
+      "position": {
+        "content": "$2",
+        "example": "1"
+      },
+      "total": {
+        "content": "$3",
+        "example": "3"
+      }
+    }
+  },
+  "filenamePiecePlatform": {
+    "message": "平台",
+    "description": "File-name piece: the chatbot name"
+  },
+  "filenamePieceModel": {
+    "message": "模型",
+    "description": "File-name piece: the model name"
+  },
+  "filenamePieceTitle": {
+    "message": "標題",
+    "description": "File-name piece: the conversation title"
+  },
+  "filenamePieceDate": {
+    "message": "日期",
+    "description": "File-name piece: the conversation date"
+  },
+  "filenamePieceTime": {
+    "message": "時間",
+    "description": "File-name piece: the conversation time"
+  },
+  "filenamePiecePairCount": {
+    "message": "問題數",
+    "description": "File-name piece: how many question/answer pairs the conversation has"
+  },
+  "filenamePieceLiteral": {
+    "message": "自訂文字",
+    "description": "File-name piece: text the user types"
+  },
+  "driftRowTitle": {
+    "message": "此頁面可能已變更",
+    "description": "Title of the amber row shown on the main view when selector drift is detected"
+  },
+  "driftRowDetail": {
+    "message": "匯出內容可能不完整。",
+    "description": "Detail line under the drift row title"
+  },
+  "driftRowAction": {
+    "message": "查看原因",
+    "description": "Call-to-action text in the drift row; opens the drift report view"
+  },
+  "driftReportTitle": {
+    "message": "頁面結構報告",
+    "description": "Title of the drift report submenu"
+  },
+  "driftReportIntro": {
+    "message": "這就是完整的報告。其中不含你對話的任何內容：每段文字都以其字元數取代。除非你選擇分享，否則不會傳送到任何地方。",
+    "description": "Privacy guarantee text shown above the drift report preview"
+  },
+  "driftReportCopy": {
+    "message": "複製報告",
+    "description": "Button that copies the drift report text to the clipboard"
+  },
+  "driftReportCopyAndReport": {
+    "message": "複製並回報",
+    "description": "Button that copies the drift report and opens a place to report it"
+  },
+  "driftReportCopied": {
+    "message": "已複製",
+    "description": "Inline confirmation shown after a successful drift report copy"
+  },
+  "driftReportCopyFailed": {
+    "message": "無法複製，請手動選取上方文字",
+    "description": "Shown when writing the drift report to the clipboard fails"
+  },
+  "driftReportLoading": {
+    "message": "正在讀取頁面結構…",
+    "description": "Shown while the content script builds the drift report skeleton"
+  },
+  "exportSectionArtifacts": {
+    "message": "Artifacts",
+    "description": "Section heading for artifacts in exported documents"
+  },
+  "exportArtifactType": {
+    "message": "類型",
+    "description": "Field label for an artifact's type, e.g. 'Type: Document'"
+  },
+  "exportSectionSources": {
+    "message": "來源",
+    "description": "Section heading for cited web-search sources, e.g. 'Sources — query'"
+  },
+  "exportSectionWebSearchResults": {
+    "message": "網路搜尋結果",
+    "description": "Section heading for web search results in exported documents"
+  },
+  "exportSearchResultCount": {
+    "message": "找到 $1 筆結果",
+    "description": "Count of web search results found. $1 = number of results",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "exportSourcesFallback": {
+    "message": "參考資料",
+    "description": "Fallback heading for a web search with no query text"
+  },
+  "exportViewSvgCode": {
+    "message": "檢視 SVG 程式碼",
+    "description": "Collapsible-section label for viewing raw SVG source in a Markdown export"
+  },
+  "mediaKindVideo": {
+    "message": "影片",
+    "description": "Label for a video media block"
+  },
+  "mediaKindAudio": {
+    "message": "音訊",
+    "description": "Label for an audio media block"
+  },
+  "commandExportConversation": {
+    "message": "匯出目前的對話",
+    "description": "Keyboard-shortcut description for the export-conversation command"
+  },
+  "artifactTypeImage": {
+    "message": "圖片",
+    "description": "Artifact type label: image"
+  },
+  "artifactTypeReact": {
+    "message": "互動式 Artifact",
+    "description": "Artifact type label: interactive (React) artifact"
+  },
+  "artifactTypeDocument": {
+    "message": "文件",
+    "description": "Artifact type label: document"
+  },
+  "artifactTypeDiagram": {
+    "message": "圖表",
+    "description": "Artifact type label: diagram"
+  },
+  "artifactTypeCode": {
+    "message": "程式碼",
+    "description": "Artifact type label: code"
+  },
+  "artifactTypeGeneric": {
+    "message": "Artifact",
+    "description": "Artifact type label: generic fallback"
+  },
+  "errorNoExporterForFormat": {
+    "message": "此格式沒有可用的匯出工具。",
+    "description": "Error shown when no exporter is registered for the requested format (should not normally be reachable from the UI)"
+  },
+  "imageEmbedFailedOne": {
+    "message": "有 1 張圖片無法嵌入匯出檔案，已改用文字預留位置。",
+    "description": "Toast shown on the host page when one image could not be embedded in the export"
+  },
+  "imageEmbedFailedMany": {
+    "message": "有 $1 張圖片無法嵌入匯出檔案，已改用文字預留位置。",
+    "description": "Toast shown on the host page when several images could not be embedded. $1 = number of images",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "warningArtifactsPairMismatch": {
+    "message": "匯出中省略了 Artifact 內容和訊息時間：頁面上的訊息數量與 Claude 回報的不一致，因此無法對應到正確的回合。",
+    "description": "Warning shown when the Claude API message counts do not match the conversation parsed from the page"
+  },
+  "printPreparing": {
+    "message": "正在準備列印文件…",
+    "description": "Placeholder text shown in the print window while the document is generated"
+  },
+  "ratePrompt": {
+    "message": "覺得有用嗎？評分能幫助更多人找到它。",
+    "description": "Rating ask shown after a few exports, in place of the privacy line"
+  },
+  "rateAction": {
+    "message": "評分",
+    "description": "Link to the store review page in the rating ask"
+  },
+  "rateDismiss": {
+    "message": "關閉",
+    "description": "Accessible label of the button that dismisses the rating ask for good"
+  },
+  "footerRate": {
+    "message": "為我們評分",
+    "description": "Footer link to the store review page"
+  },
+  "popupHeaderTitle": {
+    "message": "AI Chat Exporter",
+    "description": "Short product name in the popup header"
+  },
+  "savedTitle": {
+    "message": "已儲存",
+    "description": "Heading of the screen shown after a file is saved"
+  },
+  "savedPath": {
+    "message": "已儲存到「下載」資料夾：$1",
+    "description": "Where the file went. $1 = file name",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Planning-a-trip.md"
+      }
+    }
+  },
+  "savedShowDownloads": {
+    "message": "查看下載內容",
+    "description": "Button that opens the browser downloads list"
+  },
+  "savedSaveAnother": {
+    "message": "儲存為其他格式",
+    "description": "Button back to the main screen after saving"
+  },
+  "settingsSectionGeneral": {
+    "message": "一般",
+    "description": "Settings section heading"
+  },
+  "settingsSectionFiles": {
+    "message": "儲存的檔案",
+    "description": "Settings section heading"
+  },
+  "settingsSectionPage": {
+    "message": "頁面外觀（PDF、Word、網頁、列印）",
+    "description": "Settings section heading: look of PDF, Word, web page and print"
+  },
+  "settingsSectionAbout": {
+    "message": "關於",
+    "description": "Settings section heading"
+  },
+  "settingsDownloadsNote": {
+    "message": "檔案會儲存到你的「下載」資料夾。",
+    "description": "Note under the file name setting"
+  }
+}

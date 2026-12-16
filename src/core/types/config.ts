@@ -69,11 +69,31 @@ export type ThemePreference = 'light' | 'dark' | 'auto';
 
 /**
  * The locales that ship a `_locales/<code>/messages.json` bundle. Kept in the
- * same order the language picker lists them (alphabetical by native name),
+ * same order the language picker lists them (alphabetical by native name, Latin scripts first),
  * which is also the order `tests/unit/extension/locales.test.ts` checks parity
  * in — a bundle added on disk without an entry here is never offered.
  */
-export const SUPPORTED_LOCALES = ['ca', 'de', 'en', 'es', 'fr', 'it', 'pt'] as const;
+export const SUPPORTED_LOCALES = [
+  'id',
+  'ca',
+  'de',
+  'en',
+  'es',
+  'fr',
+  'it',
+  'nl',
+  'pl',
+  'pt_BR',
+  'pt',
+  'vi',
+  'tr',
+  'uk',
+  'hi',
+  'ko',
+  'zh_CN',
+  'zh_TW',
+  'ja',
+] as const;
 
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 
@@ -101,13 +121,25 @@ export type LanguagePreference = 'auto' | SupportedLocale;
  * are literals here rather than message keys.
  */
 export const LOCALE_NATIVE_NAMES: Record<SupportedLocale, string> = {
+  id: 'Bahasa Indonesia',
   ca: 'Català',
   de: 'Deutsch',
   en: 'English',
   es: 'Español',
   fr: 'Français',
   it: 'Italiano',
-  pt: 'Português',
+  nl: 'Nederlands',
+  pl: 'Polski',
+  pt_BR: 'Português (Brasil)',
+  pt: 'Português (Portugal)',
+  vi: 'Tiếng Việt',
+  tr: 'Türkçe',
+  uk: 'Українська',
+  hi: 'हिन्दी',
+  ko: '한국어',
+  zh_CN: '简体中文',
+  zh_TW: '繁體中文',
+  ja: '日本語',
 };
 
 export function isSupportedLocale(value: string): value is SupportedLocale {

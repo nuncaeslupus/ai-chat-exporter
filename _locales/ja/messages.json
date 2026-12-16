@@ -1,0 +1,750 @@
+{
+  "extensionName": {
+    "message": "AI Chats Exporter and Printer",
+    "description": "Extension name"
+  },
+  "extensionDescription": {
+    "message": "AI チャットボットとの会話を PDF、Markdown、DOCX などに書き出します",
+    "description": "Extension description"
+  },
+  "statusDetecting": {
+    "message": "検出中…",
+    "description": "Status message while detecting chatbot"
+  },
+  "statusNoConversation": {
+    "message": "会話がありません",
+    "description": "Status message when no conversation found"
+  },
+  "statusReloadNeeded": {
+    "message": "再読み込みが必要",
+    "description": "Status message when page reload is required"
+  },
+  "statusNotSupported": {
+    "message": "非対応",
+    "description": "Status message for unsupported pages"
+  },
+  "statusNoActiveTab": {
+    "message": "アクティブなタブがありません",
+    "description": "Status message when no active browser tab is found"
+  },
+  "statusPageCheckFailed": {
+    "message": "確認に失敗しました",
+    "description": "Status message when reading the current page failed for a reason a reload would not fix"
+  },
+  "statusArtifactsMissing": {
+    "message": "アーティファクトなし",
+    "description": "Status message when export or print completes but some content was left out"
+  },
+  "statusExportIncomplete": {
+    "message": "書き出しが不完全です",
+    "description": "Status message when export or print completes but the parser could not read some of the conversation's content"
+  },
+  "statusExportFailed": {
+    "message": "書き出しに失敗しました",
+    "description": "Status message when export fails"
+  },
+  "statusPrintFailed": {
+    "message": "印刷に失敗しました",
+    "description": "Status message when print fails"
+  },
+  "statusErrorTitle": {
+    "message": "問題が発生しました",
+    "description": "Title of the visible error panel shown when export or print fails outright"
+  },
+  "errorNoActiveTabFound": {
+    "message": "アクティブなタブが見つかりません",
+    "description": "Error message when no active browser tab is found during export or print"
+  },
+  "statusPreferenceSaveFailed": {
+    "message": "保存に失敗しました",
+    "description": "Status message when writing a preference to storage fails, so the toggle that changed does not look saved"
+  },
+  "errorNoConversationParsed": {
+    "message": "このページから会話を読み取れませんでした。ページを再読み込みしてもう一度お試しください。",
+    "description": "Error shown when the parser found nothing on an otherwise-supported page (DOM drift, or the page changed mid-parse)"
+  },
+  "errorNothingToExport": {
+    "message": "書き出しや印刷できるものがありません。メッセージが見つからなかったか、どれも選択されていません。",
+    "description": "Error shown when the parsed conversation has zero pairs, or the popup's selection matches none of them after a fresh re-parse"
+  },
+  "errorPrintPopupBlocked": {
+    "message": "印刷ウィンドウを開けませんでした。ブラウザがポップアップをブロックしています。このサイトのポップアップを許可してもう一度お試しください。",
+    "description": "Error shown when window.open() for the print preview is blocked by the browser's popup blocker"
+  },
+  "conversationUntitled": {
+    "message": "無題",
+    "description": "Fallback conversation title when none is available"
+  },
+  "noChatbotDetectedTitle": {
+    "message": "ここには書き出せる会話がありません",
+    "description": "Title for no chatbot detected message"
+  },
+  "noChatbotDetectedMessage": {
+    "message": "次のいずれかのページでチャットを開いてください（新しいタブで開きます）。",
+    "description": "Message when no chatbot is detected"
+  },
+  "noConversationFoundTitle": {
+    "message": "ここでは会話が見つかりませんでした",
+    "description": "Title shown when the page is a supported chatbot but its parser found no conversation"
+  },
+  "noConversationFoundMessage": {
+    "message": "このページには対応していますが、メッセージを読み取れませんでした。",
+    "description": "Message shown when the page is a supported chatbot but its parser found no conversation"
+  },
+  "reloadRequiredTitle": {
+    "message": "この会話を書き出すにはページを再読み込みしてください",
+    "description": "Title for reload required message"
+  },
+  "reloadRequiredMessage": {
+    "message": "このタブを開いた後に拡張機能が更新されました。",
+    "description": "Message when page reload is required"
+  },
+  "reloadPageButton": {
+    "message": "ページを再読み込み",
+    "description": "Label of the button that reloads the tab from the reload state"
+  },
+  "platformLinkOpen": {
+    "message": "$1 を新しいタブで開く",
+    "description": "Tooltip of a platform link on the unsupported page state"
+  },
+  "rowContentNoSelection": {
+    "message": "質問が選択されていません",
+    "description": "Content row label when no Q&A pair is selected"
+  },
+  "rowContentChoosePairs": {
+    "message": "質問を選ぶ",
+    "description": "Content row action when no Q&A pair is selected"
+  },
+  "exportWarningTitle": {
+    "message": "保存しましたが、不完全です",
+    "description": "Title of the card shown after an export that came back degraded"
+  },
+  "exportWarningRetry": {
+    "message": "再試行",
+    "description": "Link that runs the degraded export again"
+  },
+  "warningArtifactsIdsMissing": {
+    "message": "このページの会話情報が見つからなかったため、アーティファクトの内容と Claude のメッセージごとの時刻は書き出しに含まれていません。ページを再読み込みし、claude.ai にログインしていることを確認してから、もう一度書き出してください。",
+    "description": "Warning shown when the Claude conversation or organization id can't be read from the page — reloading is the fix, not retrying"
+  },
+  "warningArtifactsFetchFailed": {
+    "message": "Claude の会話データを取得できなかったため、アーティファクトの内容と Claude のメッセージごとの時刻は書き出しに含まれていません。一時的な問題の可能性があります。もう一度書き出してみてください。",
+    "description": "Warning shown when the Claude API request for enrichment data fails or returns nothing — retrying may succeed"
+  },
+  "warningPdfUnsupportedScript": {
+    "message": "この会話の一部の文字（中国語、日本語、韓国語、アラビア語、ヘブライ語、キリル文字などのラテン文字以外）は PDF で表示できず、「?」になります。そのまま残すには DOCX または HTML で書き出してください。",
+    "description": "Warning shown when a PDF export contains a script the embedded fonts can't render — DOCX and HTML render it correctly instead"
+  },
+  "warningParserContentUnreadable": {
+    "message": "この会話の一部をページから読み取れなかったため、書き出しで欠けたり空白になったりする可能性があります。",
+    "description": "Warning shown when a parser reports it could not fully read some turns of the conversation — the export still completes but some content may be missing"
+  },
+  "exportButtonAgain": {
+    "message": "もう一度保存",
+    "description": "Main button label after a degraded export"
+  },
+  "exportButton": {
+    "message": "保存",
+    "description": "Export button label"
+  },
+  "printButton": {
+    "message": "印刷",
+    "description": "Print button label"
+  },
+  "formatPDF": {
+    "message": "PDF ドキュメント",
+    "description": "PDF format option"
+  },
+  "formatMarkdown": {
+    "message": "Markdown",
+    "description": "Markdown format option"
+  },
+  "formatHTML": {
+    "message": "HTML ドキュメント",
+    "description": "HTML format option"
+  },
+  "formatDOCX": {
+    "message": "Word ドキュメント",
+    "description": "Word/DOCX format option"
+  },
+  "formatTXT": {
+    "message": "プレーンテキスト",
+    "description": "Plain text format option"
+  },
+  "formatJSON": {
+    "message": "JSON データ",
+    "description": "JSON format option"
+  },
+  "optionShowMetaInfo": {
+    "message": "先頭にタイトル、日付、出典を入れる",
+    "description": "Label for the toggle controlling whether exports include the metadata header block and per-message times"
+  },
+  "optionFontScale": {
+    "message": "文字サイズ",
+    "description": "Label for the three-step text-size control in the Options view"
+  },
+  "optionFontScaleCompact": {
+    "message": "小",
+    "description": "Smallest of the three text sizes - fits the export into fewer pages"
+  },
+  "optionFontScaleNormal": {
+    "message": "標準",
+    "description": "Default of the three text sizes"
+  },
+  "optionFontScaleLarge": {
+    "message": "大",
+    "description": "Largest of the three text sizes - easier to read, more pages"
+  },
+  "optionsFilenameRow": {
+    "message": "ファイル名",
+    "description": "Label of the file-name navigation row in the Options submenu"
+  },
+  "qaSelectionTitle": {
+    "message": "質問を選ぶ",
+    "description": "Title of the Content submenu, the pair chooser"
+  },
+  "qaSelectionSelectAll": {
+    "message": "すべて",
+    "description": "Label for the toggle button when not every Q&A pair is selected"
+  },
+  "qaSelectionDeselectAll": {
+    "message": "なし",
+    "description": "Label for the toggle button when every Q&A pair is selected"
+  },
+  "qaSelectionPairFallbackLabel": {
+    "message": "質問と回答 $1",
+    "description": "Checkbox label used when a pair's question has no text. $1 = 1-based pair number",
+    "placeholders": {
+      "index": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "metadataFieldPlatform": {
+    "message": "プラットフォーム",
+    "description": "Metadata field: Platform"
+  },
+  "metadataFieldModel": {
+    "message": "モデル",
+    "description": "Metadata field: Model"
+  },
+  "metadataFieldExported": {
+    "message": "書き出し日時",
+    "description": "Metadata field: Exported date"
+  },
+  "metadataFieldURL": {
+    "message": "URL",
+    "description": "Metadata field: URL"
+  },
+  "metadataFieldDateRange": {
+    "message": "期間",
+    "description": "Metadata field: Date range"
+  },
+  "metadataTableHeaderField": {
+    "message": "項目",
+    "description": "Table header for metadata field column"
+  },
+  "metadataTableHeaderValue": {
+    "message": "値",
+    "description": "Table header for metadata value column"
+  },
+  "roleUser": {
+    "message": "ユーザー",
+    "description": "User role label"
+  },
+  "roleAssistant": {
+    "message": "アシスタント",
+    "description": "Assistant role label (generic)"
+  },
+  "roleChatGPT": {
+    "message": "ChatGPT",
+    "description": "ChatGPT assistant name"
+  },
+  "roleClaude": {
+    "message": "Claude",
+    "description": "Claude assistant name"
+  },
+  "roleGemini": {
+    "message": "Gemini",
+    "description": "Gemini assistant name"
+  },
+  "platformChatGPT": {
+    "message": "ChatGPT",
+    "description": "ChatGPT platform name"
+  },
+  "platformClaude": {
+    "message": "Claude",
+    "description": "Claude platform name"
+  },
+  "platformGemini": {
+    "message": "Gemini",
+    "description": "Gemini platform name"
+  },
+  "platformMistral": {
+    "message": "Mistral",
+    "description": "Mistral platform name"
+  },
+  "platformGrok": {
+    "message": "Grok",
+    "description": "Grok platform name"
+  },
+  "pageNumberFormat": {
+    "message": "$1 / $2 ページ",
+    "description": "Page number format for PDF exports. $1 = current page, $2 = total pages",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "1"
+      },
+      "total": {
+        "content": "$2",
+        "example": "10"
+      }
+    }
+  },
+  "exportedWithChatExporter": {
+    "message": "AI Chats Exporter and Printer で書き出し",
+    "description": "Footer message in HTML exports"
+  },
+  "footerPrivacy": {
+    "message": "プライバシー",
+    "description": "Privacy policy link in the Options submenu footer"
+  },
+  "footerGitHub": {
+    "message": "GitHub",
+    "description": "GitHub footer link"
+  },
+  "metaPairsSingular": {
+    "message": "質問 $1 件",
+    "description": "Conversation meta line, one pair. $1 = pair count",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "metaPairsPlural": {
+    "message": "質問 $1 件",
+    "description": "Conversation meta line, pair count. $1 = pair count",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "14"
+      }
+    }
+  },
+  "rowContent": {
+    "message": "質問",
+    "description": "Label of the Content navigation row in the popup"
+  },
+  "rowContentAll": {
+    "message": "すべて",
+    "description": "Content row value when every pair is selected"
+  },
+  "rowContentPartial": {
+    "message": "$1 / $2",
+    "description": "Content row value with a partial selection. $1 = selected, $2 = total",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "14"
+      }
+    }
+  },
+  "settingsButtonLabel": {
+    "message": "設定",
+    "description": "Accessible name of the header's gear icon button"
+  },
+  "settingsTitle": {
+    "message": "設定",
+    "description": "Title of the gear submenu (theme + About)"
+  },
+  "settingsThemeLabel": {
+    "message": "外観",
+    "description": "Label of the three-step theme control in the gear submenu"
+  },
+  "settingsThemeLight": {
+    "message": "ライト",
+    "description": "Theme option: always use the light palette"
+  },
+  "settingsThemeDark": {
+    "message": "ダーク",
+    "description": "Theme option: always use the dark palette"
+  },
+  "settingsThemeAuto": {
+    "message": "自動",
+    "description": "Theme option: follow the OS light/dark setting"
+  },
+  "settingsLanguageLabel": {
+    "message": "言語",
+    "description": "Label of the language picker in the settings (gear) view"
+  },
+  "settingsLanguageAuto": {
+    "message": "ブラウザの言語",
+    "description": "Language picker option that follows the browser UI language"
+  },
+  "exportButtonFormat": {
+    "message": "$1 で保存",
+    "description": "Main export button label. $1 = format name",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "Markdown"
+      }
+    }
+  },
+  "printButtonFormat": {
+    "message": "$1 を印刷",
+    "description": "Print button tooltip. $1 = format name",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "Markdown"
+      }
+    }
+  },
+  "printUnavailableFormat": {
+    "message": "$1 は印刷できません",
+    "description": "Print button tooltip when the format cannot be printed. $1 = format name",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "Word"
+      }
+    }
+  },
+  "privacyNotice": {
+    "message": "データはパソコンの外に出ません",
+    "description": "Privacy line under the action bar"
+  },
+  "formatMenuLabel": {
+    "message": "形式",
+    "description": "Heading of the export-format menu"
+  },
+  "formatNameMD": {
+    "message": "Markdown",
+    "description": "Short name of the Markdown format"
+  },
+  "formatNamePDF": {
+    "message": "PDF",
+    "description": "Short name of the PDF format"
+  },
+  "formatNameHTML": {
+    "message": "ウェブページ",
+    "description": "Short name of the HTML format"
+  },
+  "formatNameDOCX": {
+    "message": "Word",
+    "description": "Short name of the Word format"
+  },
+  "formatNameTXT": {
+    "message": "テキスト",
+    "description": "Short name of the plain-text format"
+  },
+  "formatNameJSON": {
+    "message": "JSON",
+    "description": "Short name of the JSON format"
+  },
+  "submenuBack": {
+    "message": "戻る",
+    "description": "Accessible name of the back button in every popup submenu"
+  },
+  "pairChooserMore": {
+    "message": "もっと見る",
+    "description": "Link that expands a clamped question in the pair chooser"
+  },
+  "pairChooserLess": {
+    "message": "閉じる",
+    "description": "Link that collapses an expanded question in the pair chooser"
+  },
+  "pairChooserSummary": {
+    "message": "$1 / $2 · $3 語",
+    "description": "Pair chooser footer. $1 = selected pairs, $2 = total pairs, $3 = words in the selection",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "14"
+      },
+      "words": {
+        "content": "$3",
+        "example": "4,120"
+      }
+    }
+  },
+  "filenameRestoreDefault": {
+    "message": "既定に戻す",
+    "description": "Link in the file-name submenu header that restores the default piece list"
+  },
+  "filenameDragHint": {
+    "message": "ドラッグして並べ替えます。",
+    "description": "Help line under the file-name pieces field"
+  },
+  "filenameAddPiece": {
+    "message": "+ $1",
+    "description": "Chip that appends a piece to the file name. $1 = piece name",
+    "placeholders": {
+      "piece": {
+        "content": "$1",
+        "example": "Title"
+      }
+    }
+  },
+  "filenameRemovePiece": {
+    "message": "この要素を削除",
+    "description": "Accessible name of the button that removes a piece from the file name"
+  },
+  "filenameChipPosition": {
+    "message": "$1、$3 個中 $2 番目",
+    "description": "Accessible name of a reorderable file-name chip. $1 = piece name, $2 = its position, $3 = total pieces",
+    "placeholders": {
+      "piece": {
+        "content": "$1",
+        "example": "Title"
+      },
+      "position": {
+        "content": "$2",
+        "example": "1"
+      },
+      "total": {
+        "content": "$3",
+        "example": "3"
+      }
+    }
+  },
+  "filenamePiecePlatform": {
+    "message": "プラットフォーム",
+    "description": "File-name piece: the chatbot name"
+  },
+  "filenamePieceModel": {
+    "message": "モデル",
+    "description": "File-name piece: the model name"
+  },
+  "filenamePieceTitle": {
+    "message": "タイトル",
+    "description": "File-name piece: the conversation title"
+  },
+  "filenamePieceDate": {
+    "message": "日付",
+    "description": "File-name piece: the conversation date"
+  },
+  "filenamePieceTime": {
+    "message": "時刻",
+    "description": "File-name piece: the conversation time"
+  },
+  "filenamePiecePairCount": {
+    "message": "質問数",
+    "description": "File-name piece: how many question/answer pairs the conversation has"
+  },
+  "filenamePieceLiteral": {
+    "message": "任意のテキスト",
+    "description": "File-name piece: text the user types"
+  },
+  "driftRowTitle": {
+    "message": "このページは変更された可能性があります",
+    "description": "Title of the amber row shown on the main view when selector drift is detected"
+  },
+  "driftRowDetail": {
+    "message": "書き出しが不完全な可能性があります。",
+    "description": "Detail line under the drift row title"
+  },
+  "driftRowAction": {
+    "message": "詳細を見る",
+    "description": "Call-to-action text in the drift row; opens the drift report view"
+  },
+  "driftReportTitle": {
+    "message": "ページ構造レポート",
+    "description": "Title of the drift report submenu"
+  },
+  "driftReportIntro": {
+    "message": "これがレポートのすべてです。会話の内容は一切含まれていません。すべてのテキストは文字数に置き換えられています。共有を選ばない限り、どこにも送信されません。",
+    "description": "Privacy guarantee text shown above the drift report preview"
+  },
+  "driftReportCopy": {
+    "message": "レポートをコピー",
+    "description": "Button that copies the drift report text to the clipboard"
+  },
+  "driftReportCopyAndReport": {
+    "message": "コピーして報告",
+    "description": "Button that copies the drift report and opens a place to report it"
+  },
+  "driftReportCopied": {
+    "message": "コピーしました",
+    "description": "Inline confirmation shown after a successful drift report copy"
+  },
+  "driftReportCopyFailed": {
+    "message": "コピーできませんでした。上のテキストを選択してください",
+    "description": "Shown when writing the drift report to the clipboard fails"
+  },
+  "driftReportLoading": {
+    "message": "ページ構造を読み取っています…",
+    "description": "Shown while the content script builds the drift report skeleton"
+  },
+  "exportSectionArtifacts": {
+    "message": "アーティファクト",
+    "description": "Section heading for artifacts in exported documents"
+  },
+  "exportArtifactType": {
+    "message": "種類",
+    "description": "Field label for an artifact's type, e.g. 'Type: Document'"
+  },
+  "exportSectionSources": {
+    "message": "出典",
+    "description": "Section heading for cited web-search sources, e.g. 'Sources — query'"
+  },
+  "exportSectionWebSearchResults": {
+    "message": "ウェブ検索結果",
+    "description": "Section heading for web search results in exported documents"
+  },
+  "exportSearchResultCount": {
+    "message": "$1 件の結果",
+    "description": "Count of web search results found. $1 = number of results",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "exportSourcesFallback": {
+    "message": "参考資料",
+    "description": "Fallback heading for a web search with no query text"
+  },
+  "exportViewSvgCode": {
+    "message": "SVG コードを表示",
+    "description": "Collapsible-section label for viewing raw SVG source in a Markdown export"
+  },
+  "mediaKindVideo": {
+    "message": "動画",
+    "description": "Label for a video media block"
+  },
+  "mediaKindAudio": {
+    "message": "音声",
+    "description": "Label for an audio media block"
+  },
+  "commandExportConversation": {
+    "message": "現在の会話を書き出す",
+    "description": "Keyboard-shortcut description for the export-conversation command"
+  },
+  "artifactTypeImage": {
+    "message": "画像",
+    "description": "Artifact type label: image"
+  },
+  "artifactTypeReact": {
+    "message": "インタラクティブなアーティファクト",
+    "description": "Artifact type label: interactive (React) artifact"
+  },
+  "artifactTypeDocument": {
+    "message": "ドキュメント",
+    "description": "Artifact type label: document"
+  },
+  "artifactTypeDiagram": {
+    "message": "図",
+    "description": "Artifact type label: diagram"
+  },
+  "artifactTypeCode": {
+    "message": "コード",
+    "description": "Artifact type label: code"
+  },
+  "artifactTypeGeneric": {
+    "message": "アーティファクト",
+    "description": "Artifact type label: generic fallback"
+  },
+  "errorNoExporterForFormat": {
+    "message": "この形式で書き出す機能がありません。",
+    "description": "Error shown when no exporter is registered for the requested format (should not normally be reachable from the UI)"
+  },
+  "imageEmbedFailedOne": {
+    "message": "1 枚の画像を埋め込めなかったため、テキストのプレースホルダーに置き換えました。",
+    "description": "Toast shown on the host page when one image could not be embedded in the export"
+  },
+  "imageEmbedFailedMany": {
+    "message": "$1 枚の画像を埋め込めなかったため、テキストのプレースホルダーに置き換えました。",
+    "description": "Toast shown on the host page when several images could not be embedded. $1 = number of images",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "warningArtifactsPairMismatch": {
+    "message": "アーティファクトの内容とメッセージの時刻は書き出しに含まれていません。ページ上のメッセージ数が Claude の報告と一致せず、正しいやり取りに対応付けられなかったためです。",
+    "description": "Warning shown when the Claude API message counts do not match the conversation parsed from the page"
+  },
+  "printPreparing": {
+    "message": "印刷用のドキュメントを準備しています…",
+    "description": "Placeholder text shown in the print window while the document is generated"
+  },
+  "ratePrompt": {
+    "message": "お役に立ちましたか？評価すると他の人が見つけやすくなります。",
+    "description": "Rating ask shown after a few exports, in place of the privacy line"
+  },
+  "rateAction": {
+    "message": "評価する",
+    "description": "Link to the store review page in the rating ask"
+  },
+  "rateDismiss": {
+    "message": "閉じる",
+    "description": "Accessible label of the button that dismisses the rating ask for good"
+  },
+  "footerRate": {
+    "message": "評価する",
+    "description": "Footer link to the store review page"
+  },
+  "popupHeaderTitle": {
+    "message": "AI Chat Exporter",
+    "description": "Short product name in the popup header"
+  },
+  "savedTitle": {
+    "message": "保存しました",
+    "description": "Heading of the screen shown after a file is saved"
+  },
+  "savedPath": {
+    "message": "「ダウンロード」に $1 として保存しました",
+    "description": "Where the file went. $1 = file name",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Planning-a-trip.md"
+      }
+    }
+  },
+  "savedShowDownloads": {
+    "message": "ダウンロードを表示",
+    "description": "Button that opens the browser downloads list"
+  },
+  "savedSaveAnother": {
+    "message": "別の形式で保存",
+    "description": "Button back to the main screen after saving"
+  },
+  "settingsSectionGeneral": {
+    "message": "一般",
+    "description": "Settings section heading"
+  },
+  "settingsSectionFiles": {
+    "message": "保存するファイル",
+    "description": "Settings section heading"
+  },
+  "settingsSectionPage": {
+    "message": "ページの見た目（PDF、Word、ウェブページ、印刷）",
+    "description": "Settings section heading: look of PDF, Word, web page and print"
+  },
+  "settingsSectionAbout": {
+    "message": "情報",
+    "description": "Settings section heading"
+  },
+  "settingsDownloadsNote": {
+    "message": "ファイルは「ダウンロード」フォルダに保存されます。",
+    "description": "Note under the file name setting"
+  }
+}

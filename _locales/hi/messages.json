@@ -1,0 +1,750 @@
+{
+  "extensionName": {
+    "message": "AI Chats Exporter and Printer",
+    "description": "Extension name"
+  },
+  "extensionDescription": {
+    "message": "AI चैटबॉट की बातचीत को PDF, Markdown, DOCX और अन्य फ़ॉर्मैट में एक्सपोर्ट करें",
+    "description": "Extension description"
+  },
+  "statusDetecting": {
+    "message": "पता लगाया जा रहा है…",
+    "description": "Status message while detecting chatbot"
+  },
+  "statusNoConversation": {
+    "message": "कोई बातचीत नहीं",
+    "description": "Status message when no conversation found"
+  },
+  "statusReloadNeeded": {
+    "message": "रीलोड ज़रूरी है",
+    "description": "Status message when page reload is required"
+  },
+  "statusNotSupported": {
+    "message": "समर्थित नहीं",
+    "description": "Status message for unsupported pages"
+  },
+  "statusNoActiveTab": {
+    "message": "कोई सक्रिय टैब नहीं",
+    "description": "Status message when no active browser tab is found"
+  },
+  "statusPageCheckFailed": {
+    "message": "जाँच विफल",
+    "description": "Status message when reading the current page failed for a reason a reload would not fix"
+  },
+  "statusArtifactsMissing": {
+    "message": "आर्टिफ़ैक्ट नहीं मिले",
+    "description": "Status message when export or print completes but some content was left out"
+  },
+  "statusExportIncomplete": {
+    "message": "एक्सपोर्ट अधूरा",
+    "description": "Status message when export or print completes but the parser could not read some of the conversation's content"
+  },
+  "statusExportFailed": {
+    "message": "एक्सपोर्ट विफल",
+    "description": "Status message when export fails"
+  },
+  "statusPrintFailed": {
+    "message": "प्रिंट विफल",
+    "description": "Status message when print fails"
+  },
+  "statusErrorTitle": {
+    "message": "कुछ गड़बड़ हो गई",
+    "description": "Title of the visible error panel shown when export or print fails outright"
+  },
+  "errorNoActiveTabFound": {
+    "message": "कोई सक्रिय टैब नहीं मिला",
+    "description": "Error message when no active browser tab is found during export or print"
+  },
+  "statusPreferenceSaveFailed": {
+    "message": "सेव नहीं हो सका",
+    "description": "Status message when writing a preference to storage fails, so the toggle that changed does not look saved"
+  },
+  "errorNoConversationParsed": {
+    "message": "इस पेज से बातचीत पढ़ी नहीं जा सकी। पेज रीलोड करके फिर से कोशिश करें।",
+    "description": "Error shown when the parser found nothing on an otherwise-supported page (DOM drift, or the page changed mid-parse)"
+  },
+  "errorNothingToExport": {
+    "message": "एक्सपोर्ट या प्रिंट करने के लिए कुछ नहीं है: या तो कोई संदेश नहीं मिला, या कोई भी चुना हुआ नहीं है।",
+    "description": "Error shown when the parsed conversation has zero pairs, or the popup's selection matches none of them after a fresh re-parse"
+  },
+  "errorPrintPopupBlocked": {
+    "message": "प्रिंट विंडो नहीं खुल सकी। ब्राउज़र ने पॉप-अप ब्लॉक कर दिया है; इस साइट के लिए पॉप-अप की अनुमति दें और फिर से कोशिश करें।",
+    "description": "Error shown when window.open() for the print preview is blocked by the browser's popup blocker"
+  },
+  "conversationUntitled": {
+    "message": "बिना शीर्षक",
+    "description": "Fallback conversation title when none is available"
+  },
+  "noChatbotDetectedTitle": {
+    "message": "यहाँ एक्सपोर्ट करने के लिए कोई बातचीत नहीं है",
+    "description": "Title for no chatbot detected message"
+  },
+  "noChatbotDetectedMessage": {
+    "message": "इनमें से किसी पेज पर चैट खोलें; यह नए टैब में खुलेगा।",
+    "description": "Message when no chatbot is detected"
+  },
+  "noConversationFoundTitle": {
+    "message": "यहाँ कोई बातचीत नहीं मिली",
+    "description": "Title shown when the page is a supported chatbot but its parser found no conversation"
+  },
+  "noConversationFoundMessage": {
+    "message": "यह पेज समर्थित है, लेकिन कोई संदेश पढ़ा नहीं जा सका।",
+    "description": "Message shown when the page is a supported chatbot but its parser found no conversation"
+  },
+  "reloadRequiredTitle": {
+    "message": "इस बातचीत को एक्सपोर्ट करने के लिए पेज रीलोड करें",
+    "description": "Title for reload required message"
+  },
+  "reloadRequiredMessage": {
+    "message": "यह टैब खुलने के बाद एक्सटेंशन अपडेट हुआ था।",
+    "description": "Message when page reload is required"
+  },
+  "reloadPageButton": {
+    "message": "पेज रीलोड करें",
+    "description": "Label of the button that reloads the tab from the reload state"
+  },
+  "platformLinkOpen": {
+    "message": "$1 को नए टैब में खोलें",
+    "description": "Tooltip of a platform link on the unsupported page state"
+  },
+  "rowContentNoSelection": {
+    "message": "कोई सवाल नहीं चुना गया",
+    "description": "Content row label when no Q&A pair is selected"
+  },
+  "rowContentChoosePairs": {
+    "message": "सवाल चुनें",
+    "description": "Content row action when no Q&A pair is selected"
+  },
+  "exportWarningTitle": {
+    "message": "सेव हो गया, लेकिन अधूरा",
+    "description": "Title of the card shown after an export that came back degraded"
+  },
+  "exportWarningRetry": {
+    "message": "फिर से कोशिश करें",
+    "description": "Link that runs the degraded export again"
+  },
+  "warningArtifactsIdsMissing": {
+    "message": "इस पेज की बातचीत की जानकारी नहीं मिली, इसलिए आर्टिफ़ैक्ट की सामग्री और Claude के हर संदेश का समय इस एक्सपोर्ट में शामिल नहीं किया गया। पेज रीलोड करें, पक्का करें कि आप claude.ai में साइन इन हैं, फिर दोबारा एक्सपोर्ट करें।",
+    "description": "Warning shown when the Claude conversation or organization id can't be read from the page — reloading is the fix, not retrying"
+  },
+  "warningArtifactsFetchFailed": {
+    "message": "Claude की बातचीत का डेटा नहीं मिल सका, इसलिए आर्टिफ़ैक्ट की सामग्री और Claude के हर संदेश का समय इस एक्सपोर्ट में शामिल नहीं किया गया। यह अस्थायी हो सकता है; दोबारा एक्सपोर्ट करके देखें।",
+    "description": "Warning shown when the Claude API request for enrichment data fails or returns nothing — retrying may succeed"
+  },
+  "warningPdfUnsupportedScript": {
+    "message": "इस बातचीत के कुछ अक्षर (चीनी, जापानी, कोरियाई, अरबी, हिब्रू, सिरिलिक या अन्य गैर-लैटिन लिपि) PDF में नहीं दिख सकते और उनकी जगह \"?\" दिखता है। उस टेक्स्ट को बनाए रखने के लिए DOCX या HTML में एक्सपोर्ट करें।",
+    "description": "Warning shown when a PDF export contains a script the embedded fonts can't render — DOCX and HTML render it correctly instead"
+  },
+  "warningParserContentUnreadable": {
+    "message": "इस बातचीत के कुछ हिस्से पेज से पढ़े नहीं जा सके और एक्सपोर्ट में गायब या खाली हो सकते हैं।",
+    "description": "Warning shown when a parser reports it could not fully read some turns of the conversation — the export still completes but some content may be missing"
+  },
+  "exportButtonAgain": {
+    "message": "फिर से सेव करें",
+    "description": "Main button label after a degraded export"
+  },
+  "exportButton": {
+    "message": "सेव करें",
+    "description": "Export button label"
+  },
+  "printButton": {
+    "message": "प्रिंट करें",
+    "description": "Print button label"
+  },
+  "formatPDF": {
+    "message": "PDF दस्तावेज़",
+    "description": "PDF format option"
+  },
+  "formatMarkdown": {
+    "message": "Markdown",
+    "description": "Markdown format option"
+  },
+  "formatHTML": {
+    "message": "HTML दस्तावेज़",
+    "description": "HTML format option"
+  },
+  "formatDOCX": {
+    "message": "Word दस्तावेज़",
+    "description": "Word/DOCX format option"
+  },
+  "formatTXT": {
+    "message": "सादा टेक्स्ट",
+    "description": "Plain text format option"
+  },
+  "formatJSON": {
+    "message": "JSON डेटा",
+    "description": "JSON format option"
+  },
+  "optionShowMetaInfo": {
+    "message": "सबसे ऊपर शीर्षक, तारीख और स्रोत",
+    "description": "Label for the toggle controlling whether exports include the metadata header block and per-message times"
+  },
+  "optionFontScale": {
+    "message": "टेक्स्ट का आकार",
+    "description": "Label for the three-step text-size control in the Options view"
+  },
+  "optionFontScaleCompact": {
+    "message": "छोटा",
+    "description": "Smallest of the three text sizes - fits the export into fewer pages"
+  },
+  "optionFontScaleNormal": {
+    "message": "सामान्य",
+    "description": "Default of the three text sizes"
+  },
+  "optionFontScaleLarge": {
+    "message": "बड़ा",
+    "description": "Largest of the three text sizes - easier to read, more pages"
+  },
+  "optionsFilenameRow": {
+    "message": "फ़ाइल का नाम",
+    "description": "Label of the file-name navigation row in the Options submenu"
+  },
+  "qaSelectionTitle": {
+    "message": "सवाल चुनें",
+    "description": "Title of the Content submenu, the pair chooser"
+  },
+  "qaSelectionSelectAll": {
+    "message": "सभी",
+    "description": "Label for the toggle button when not every Q&A pair is selected"
+  },
+  "qaSelectionDeselectAll": {
+    "message": "कोई नहीं",
+    "description": "Label for the toggle button when every Q&A pair is selected"
+  },
+  "qaSelectionPairFallbackLabel": {
+    "message": "सवाल-जवाब $1",
+    "description": "Checkbox label used when a pair's question has no text. $1 = 1-based pair number",
+    "placeholders": {
+      "index": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "metadataFieldPlatform": {
+    "message": "प्लेटफ़ॉर्म",
+    "description": "Metadata field: Platform"
+  },
+  "metadataFieldModel": {
+    "message": "मॉडल",
+    "description": "Metadata field: Model"
+  },
+  "metadataFieldExported": {
+    "message": "एक्सपोर्ट किया गया",
+    "description": "Metadata field: Exported date"
+  },
+  "metadataFieldURL": {
+    "message": "URL",
+    "description": "Metadata field: URL"
+  },
+  "metadataFieldDateRange": {
+    "message": "तारीख की अवधि",
+    "description": "Metadata field: Date range"
+  },
+  "metadataTableHeaderField": {
+    "message": "फ़ील्ड",
+    "description": "Table header for metadata field column"
+  },
+  "metadataTableHeaderValue": {
+    "message": "मान",
+    "description": "Table header for metadata value column"
+  },
+  "roleUser": {
+    "message": "उपयोगकर्ता",
+    "description": "User role label"
+  },
+  "roleAssistant": {
+    "message": "सहायक",
+    "description": "Assistant role label (generic)"
+  },
+  "roleChatGPT": {
+    "message": "ChatGPT",
+    "description": "ChatGPT assistant name"
+  },
+  "roleClaude": {
+    "message": "Claude",
+    "description": "Claude assistant name"
+  },
+  "roleGemini": {
+    "message": "Gemini",
+    "description": "Gemini assistant name"
+  },
+  "platformChatGPT": {
+    "message": "ChatGPT",
+    "description": "ChatGPT platform name"
+  },
+  "platformClaude": {
+    "message": "Claude",
+    "description": "Claude platform name"
+  },
+  "platformGemini": {
+    "message": "Gemini",
+    "description": "Gemini platform name"
+  },
+  "platformMistral": {
+    "message": "Mistral",
+    "description": "Mistral platform name"
+  },
+  "platformGrok": {
+    "message": "Grok",
+    "description": "Grok platform name"
+  },
+  "pageNumberFormat": {
+    "message": "पेज $1 / $2",
+    "description": "Page number format for PDF exports. $1 = current page, $2 = total pages",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "1"
+      },
+      "total": {
+        "content": "$2",
+        "example": "10"
+      }
+    }
+  },
+  "exportedWithChatExporter": {
+    "message": "AI Chats Exporter and Printer से एक्सपोर्ट किया गया",
+    "description": "Footer message in HTML exports"
+  },
+  "footerPrivacy": {
+    "message": "निजता",
+    "description": "Privacy policy link in the Options submenu footer"
+  },
+  "footerGitHub": {
+    "message": "GitHub",
+    "description": "GitHub footer link"
+  },
+  "metaPairsSingular": {
+    "message": "$1 सवाल",
+    "description": "Conversation meta line, one pair. $1 = pair count",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "metaPairsPlural": {
+    "message": "$1 सवाल",
+    "description": "Conversation meta line, pair count. $1 = pair count",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "14"
+      }
+    }
+  },
+  "rowContent": {
+    "message": "सवाल",
+    "description": "Label of the Content navigation row in the popup"
+  },
+  "rowContentAll": {
+    "message": "सभी",
+    "description": "Content row value when every pair is selected"
+  },
+  "rowContentPartial": {
+    "message": "$2 में से $1",
+    "description": "Content row value with a partial selection. $1 = selected, $2 = total",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "14"
+      }
+    }
+  },
+  "settingsButtonLabel": {
+    "message": "सेटिंग",
+    "description": "Accessible name of the header's gear icon button"
+  },
+  "settingsTitle": {
+    "message": "सेटिंग",
+    "description": "Title of the gear submenu (theme + About)"
+  },
+  "settingsThemeLabel": {
+    "message": "रूप",
+    "description": "Label of the three-step theme control in the gear submenu"
+  },
+  "settingsThemeLight": {
+    "message": "हल्का",
+    "description": "Theme option: always use the light palette"
+  },
+  "settingsThemeDark": {
+    "message": "गहरा",
+    "description": "Theme option: always use the dark palette"
+  },
+  "settingsThemeAuto": {
+    "message": "अपने-आप",
+    "description": "Theme option: follow the OS light/dark setting"
+  },
+  "settingsLanguageLabel": {
+    "message": "भाषा",
+    "description": "Label of the language picker in the settings (gear) view"
+  },
+  "settingsLanguageAuto": {
+    "message": "ब्राउज़र की भाषा",
+    "description": "Language picker option that follows the browser UI language"
+  },
+  "exportButtonFormat": {
+    "message": "$1 के रूप में सेव करें",
+    "description": "Main export button label. $1 = format name",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "Markdown"
+      }
+    }
+  },
+  "printButtonFormat": {
+    "message": "$1 प्रिंट करें",
+    "description": "Print button tooltip. $1 = format name",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "Markdown"
+      }
+    }
+  },
+  "printUnavailableFormat": {
+    "message": "$1 प्रिंट नहीं किया जा सकता",
+    "description": "Print button tooltip when the format cannot be printed. $1 = format name",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "Word"
+      }
+    }
+  },
+  "privacyNotice": {
+    "message": "कुछ भी आपके कंप्यूटर से बाहर नहीं जाता",
+    "description": "Privacy line under the action bar"
+  },
+  "formatMenuLabel": {
+    "message": "फ़ॉर्मैट",
+    "description": "Heading of the export-format menu"
+  },
+  "formatNameMD": {
+    "message": "Markdown",
+    "description": "Short name of the Markdown format"
+  },
+  "formatNamePDF": {
+    "message": "PDF",
+    "description": "Short name of the PDF format"
+  },
+  "formatNameHTML": {
+    "message": "वेब पेज",
+    "description": "Short name of the HTML format"
+  },
+  "formatNameDOCX": {
+    "message": "Word",
+    "description": "Short name of the Word format"
+  },
+  "formatNameTXT": {
+    "message": "टेक्स्ट",
+    "description": "Short name of the plain-text format"
+  },
+  "formatNameJSON": {
+    "message": "JSON",
+    "description": "Short name of the JSON format"
+  },
+  "submenuBack": {
+    "message": "वापस",
+    "description": "Accessible name of the back button in every popup submenu"
+  },
+  "pairChooserMore": {
+    "message": "और",
+    "description": "Link that expands a clamped question in the pair chooser"
+  },
+  "pairChooserLess": {
+    "message": "कम",
+    "description": "Link that collapses an expanded question in the pair chooser"
+  },
+  "pairChooserSummary": {
+    "message": "$2 में से $1 · $3 शब्द",
+    "description": "Pair chooser footer. $1 = selected pairs, $2 = total pairs, $3 = words in the selection",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "14"
+      },
+      "words": {
+        "content": "$3",
+        "example": "4,120"
+      }
+    }
+  },
+  "filenameRestoreDefault": {
+    "message": "डिफ़ॉल्ट",
+    "description": "Link in the file-name submenu header that restores the default piece list"
+  },
+  "filenameDragHint": {
+    "message": "क्रम बदलने के लिए हिस्सों को खींचें।",
+    "description": "Help line under the file-name pieces field"
+  },
+  "filenameAddPiece": {
+    "message": "+ $1",
+    "description": "Chip that appends a piece to the file name. $1 = piece name",
+    "placeholders": {
+      "piece": {
+        "content": "$1",
+        "example": "Title"
+      }
+    }
+  },
+  "filenameRemovePiece": {
+    "message": "हिस्सा हटाएँ",
+    "description": "Accessible name of the button that removes a piece from the file name"
+  },
+  "filenameChipPosition": {
+    "message": "$1, $3 में से स्थान $2",
+    "description": "Accessible name of a reorderable file-name chip. $1 = piece name, $2 = its position, $3 = total pieces",
+    "placeholders": {
+      "piece": {
+        "content": "$1",
+        "example": "Title"
+      },
+      "position": {
+        "content": "$2",
+        "example": "1"
+      },
+      "total": {
+        "content": "$3",
+        "example": "3"
+      }
+    }
+  },
+  "filenamePiecePlatform": {
+    "message": "प्लेटफ़ॉर्म",
+    "description": "File-name piece: the chatbot name"
+  },
+  "filenamePieceModel": {
+    "message": "मॉडल",
+    "description": "File-name piece: the model name"
+  },
+  "filenamePieceTitle": {
+    "message": "शीर्षक",
+    "description": "File-name piece: the conversation title"
+  },
+  "filenamePieceDate": {
+    "message": "तारीख",
+    "description": "File-name piece: the conversation date"
+  },
+  "filenamePieceTime": {
+    "message": "समय",
+    "description": "File-name piece: the conversation time"
+  },
+  "filenamePiecePairCount": {
+    "message": "सवालों की संख्या",
+    "description": "File-name piece: how many question/answer pairs the conversation has"
+  },
+  "filenamePieceLiteral": {
+    "message": "अपना टेक्स्ट",
+    "description": "File-name piece: text the user types"
+  },
+  "driftRowTitle": {
+    "message": "यह पेज बदल गया हो सकता है",
+    "description": "Title of the amber row shown on the main view when selector drift is detected"
+  },
+  "driftRowDetail": {
+    "message": "आपका एक्सपोर्ट अधूरा हो सकता है।",
+    "description": "Detail line under the drift row title"
+  },
+  "driftRowAction": {
+    "message": "देखें क्या हुआ",
+    "description": "Call-to-action text in the drift row; opens the drift report view"
+  },
+  "driftReportTitle": {
+    "message": "पेज संरचना रिपोर्ट",
+    "description": "Title of the drift report submenu"
+  },
+  "driftReportIntro": {
+    "message": "यह पूरी रिपोर्ट है। इसमें आपकी बातचीत का कोई हिस्सा नहीं है: टेक्स्ट के हर टुकड़े की जगह उसके अक्षरों की गिनती है। जब तक आप साझा करना न चुनें, कुछ भी कहीं नहीं भेजा जाता।",
+    "description": "Privacy guarantee text shown above the drift report preview"
+  },
+  "driftReportCopy": {
+    "message": "रिपोर्ट कॉपी करें",
+    "description": "Button that copies the drift report text to the clipboard"
+  },
+  "driftReportCopyAndReport": {
+    "message": "कॉपी करें और रिपोर्ट करें",
+    "description": "Button that copies the drift report and opens a place to report it"
+  },
+  "driftReportCopied": {
+    "message": "कॉपी हो गया",
+    "description": "Inline confirmation shown after a successful drift report copy"
+  },
+  "driftReportCopyFailed": {
+    "message": "कॉपी नहीं हो सका; ऊपर का टेक्स्ट चुनें",
+    "description": "Shown when writing the drift report to the clipboard fails"
+  },
+  "driftReportLoading": {
+    "message": "पेज की संरचना पढ़ी जा रही है…",
+    "description": "Shown while the content script builds the drift report skeleton"
+  },
+  "exportSectionArtifacts": {
+    "message": "आर्टिफ़ैक्ट",
+    "description": "Section heading for artifacts in exported documents"
+  },
+  "exportArtifactType": {
+    "message": "प्रकार",
+    "description": "Field label for an artifact's type, e.g. 'Type: Document'"
+  },
+  "exportSectionSources": {
+    "message": "स्रोत",
+    "description": "Section heading for cited web-search sources, e.g. 'Sources — query'"
+  },
+  "exportSectionWebSearchResults": {
+    "message": "वेब खोज के नतीजे",
+    "description": "Section heading for web search results in exported documents"
+  },
+  "exportSearchResultCount": {
+    "message": "$1 नतीजे मिले",
+    "description": "Count of web search results found. $1 = number of results",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "exportSourcesFallback": {
+    "message": "संदर्भ",
+    "description": "Fallback heading for a web search with no query text"
+  },
+  "exportViewSvgCode": {
+    "message": "SVG कोड देखें",
+    "description": "Collapsible-section label for viewing raw SVG source in a Markdown export"
+  },
+  "mediaKindVideo": {
+    "message": "वीडियो",
+    "description": "Label for a video media block"
+  },
+  "mediaKindAudio": {
+    "message": "ऑडियो",
+    "description": "Label for an audio media block"
+  },
+  "commandExportConversation": {
+    "message": "मौजूदा बातचीत एक्सपोर्ट करें",
+    "description": "Keyboard-shortcut description for the export-conversation command"
+  },
+  "artifactTypeImage": {
+    "message": "चित्र",
+    "description": "Artifact type label: image"
+  },
+  "artifactTypeReact": {
+    "message": "इंटरैक्टिव आर्टिफ़ैक्ट",
+    "description": "Artifact type label: interactive (React) artifact"
+  },
+  "artifactTypeDocument": {
+    "message": "दस्तावेज़",
+    "description": "Artifact type label: document"
+  },
+  "artifactTypeDiagram": {
+    "message": "आरेख",
+    "description": "Artifact type label: diagram"
+  },
+  "artifactTypeCode": {
+    "message": "कोड",
+    "description": "Artifact type label: code"
+  },
+  "artifactTypeGeneric": {
+    "message": "आर्टिफ़ैक्ट",
+    "description": "Artifact type label: generic fallback"
+  },
+  "errorNoExporterForFormat": {
+    "message": "इस फ़ॉर्मैट के लिए कोई एक्सपोर्टर उपलब्ध नहीं है।",
+    "description": "Error shown when no exporter is registered for the requested format (should not normally be reachable from the UI)"
+  },
+  "imageEmbedFailedOne": {
+    "message": "1 चित्र एक्सपोर्ट में नहीं जोड़ा जा सका और उसकी जगह टेक्स्ट रखा गया।",
+    "description": "Toast shown on the host page when one image could not be embedded in the export"
+  },
+  "imageEmbedFailedMany": {
+    "message": "$1 चित्र एक्सपोर्ट में नहीं जोड़े जा सके और उनकी जगह टेक्स्ट रखा गया।",
+    "description": "Toast shown on the host page when several images could not be embedded. $1 = number of images",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "warningArtifactsPairMismatch": {
+    "message": "आर्टिफ़ैक्ट की सामग्री और संदेशों का समय इस एक्सपोर्ट में शामिल नहीं किया गया: पेज पर संदेशों की संख्या Claude की बताई संख्या से मेल नहीं खाती, इसलिए उन्हें सही बारी से नहीं जोड़ा जा सका।",
+    "description": "Warning shown when the Claude API message counts do not match the conversation parsed from the page"
+  },
+  "printPreparing": {
+    "message": "प्रिंट के लिए दस्तावेज़ तैयार हो रहा है…",
+    "description": "Placeholder text shown in the print window while the document is generated"
+  },
+  "ratePrompt": {
+    "message": "काम का लगा? रेटिंग से दूसरों को इसे ढूँढने में मदद मिलती है।",
+    "description": "Rating ask shown after a few exports, in place of the privacy line"
+  },
+  "rateAction": {
+    "message": "रेटिंग दें",
+    "description": "Link to the store review page in the rating ask"
+  },
+  "rateDismiss": {
+    "message": "बंद करें",
+    "description": "Accessible label of the button that dismisses the rating ask for good"
+  },
+  "footerRate": {
+    "message": "हमें रेटिंग दें",
+    "description": "Footer link to the store review page"
+  },
+  "popupHeaderTitle": {
+    "message": "AI Chat Exporter",
+    "description": "Short product name in the popup header"
+  },
+  "savedTitle": {
+    "message": "सेव हो गया",
+    "description": "Heading of the screen shown after a file is saved"
+  },
+  "savedPath": {
+    "message": "डाउनलोड में $1 नाम से सेव हुआ",
+    "description": "Where the file went. $1 = file name",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Planning-a-trip.md"
+      }
+    }
+  },
+  "savedShowDownloads": {
+    "message": "डाउनलोड दिखाएँ",
+    "description": "Button that opens the browser downloads list"
+  },
+  "savedSaveAnother": {
+    "message": "दूसरे फ़ॉर्मैट में सेव करें",
+    "description": "Button back to the main screen after saving"
+  },
+  "settingsSectionGeneral": {
+    "message": "सामान्य",
+    "description": "Settings section heading"
+  },
+  "settingsSectionFiles": {
+    "message": "सेव की गई फ़ाइलें",
+    "description": "Settings section heading"
+  },
+  "settingsSectionPage": {
+    "message": "पेज का रूप (PDF, Word, वेब पेज, प्रिंट)",
+    "description": "Settings section heading: look of PDF, Word, web page and print"
+  },
+  "settingsSectionAbout": {
+    "message": "जानकारी",
+    "description": "Settings section heading"
+  },
+  "settingsDownloadsNote": {
+    "message": "फ़ाइलें आपके डाउनलोड फ़ोल्डर में सेव होती हैं।",
+    "description": "Note under the file name setting"
+  }
+}
