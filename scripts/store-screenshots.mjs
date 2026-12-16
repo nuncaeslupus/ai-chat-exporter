@@ -33,10 +33,10 @@ const H = 800;
 const COPY = {
   en: {
     shots: [
-      ['Save any AI chat in one click', 'ChatGPT, Claude and Gemini. Pick a format, press Save.'],
+      ['Save any AI chat in one click', 'Pick a format, press Save. That’s it.'],
       ['Saved straight to Downloads', 'No dialogs, no folders to choose. Open it right away.'],
-      ['Set it once, in plain sections', 'File names, text size, theme and 19 languages.'],
-      ['Only the parts you need', 'Choose which questions go into the file.'],
+      ['Make it yours', '19 languages, file names, text size, light or dark.'],
+      ['Export just the questions you want', 'Leave out what you don’t need.'],
     ],
     title: 'Planning a week in Lisbon',
     qa: [
@@ -54,16 +54,10 @@ const COPY = {
   },
   es: {
     shots: [
-      [
-        'Guarda cualquier chat de IA en un clic',
-        'ChatGPT, Claude y Gemini. Elige un formato y pulsa Guardar.',
-      ],
+      ['Guarda cualquier chat de IA en un clic', 'Elige un formato y pulsa Guardar. Así de fácil.'],
       ['Guardado directo en Descargas', 'Sin diálogos ni carpetas que elegir. Ábrelo al momento.'],
-      [
-        'Se configura una vez, por secciones',
-        'Nombre de archivo, tamaño de texto, tema y 19 idiomas.',
-      ],
-      ['Solo las partes que necesitas', 'Elige qué preguntas van en el archivo.'],
+      ['A tu manera', '19 idiomas, nombre de archivo, tamaño de texto, claro u oscuro.'],
+      ['Exporta solo las preguntas que quieras', 'Deja fuera lo que no necesites.'],
     ],
     title: 'Una semana en Lisboa',
     qa: [
@@ -81,13 +75,10 @@ const COPY = {
   },
   de: {
     shots: [
-      [
-        'Jeden KI-Chat mit einem Klick sichern',
-        'ChatGPT, Claude und Gemini. Format wählen, Speichern drücken.',
-      ],
+      ['Jeden KI-Chat mit einem Klick sichern', 'Format wählen, Speichern drücken. Fertig.'],
       ['Direkt in Downloads gespeichert', 'Keine Dialoge, keine Ordnerwahl. Sofort öffnen.'],
-      ['Einmal einstellen, klar gegliedert', 'Dateiname, Textgröße, Design und 19 Sprachen.'],
-      ['Nur die Teile, die du brauchst', 'Wähle, welche Fragen in die Datei kommen.'],
+      ['Ganz nach deinem Geschmack', '19 Sprachen, Dateiname, Textgröße, hell oder dunkel.'],
+      ['Nur die Fragen exportieren, die du willst', 'Lass weg, was du nicht brauchst.'],
     ],
     title: 'Eine Woche in Lissabon',
     qa: [
@@ -107,17 +98,17 @@ const COPY = {
     shots: [
       [
         'Enregistrez un chat IA en un clic',
-        'ChatGPT, Claude et Gemini. Choisissez un format, puis Enregistrer.',
+        'Choisissez un format, cliquez sur Enregistrer. C’est tout.',
       ],
       [
         'Enregistré directement dans Téléchargements',
         'Ni boîte de dialogue ni dossier à choisir. Ouvrez-le tout de suite.',
       ],
+      ['À votre façon', '19 langues, nom de fichier, taille du texte, clair ou sombre.'],
       [
-        'Réglé une fois, par sections claires',
-        'Nom de fichier, taille du texte, thème et 19 langues.',
+        'Exportez seulement les questions voulues',
+        'Laissez de côté ce dont vous n’avez pas besoin.',
       ],
-      ['Seulement ce dont vous avez besoin', 'Choisissez les questions à inclure dans le fichier.'],
     ],
     title: 'Une semaine à Lisbonne',
     qa: [
@@ -135,13 +126,10 @@ const COPY = {
   },
   ja: {
     shots: [
-      [
-        'AIチャットを\nワンクリックで保存',
-        'ChatGPT、Claude、Gemini に対応。形式を選んで保存するだけ。',
-      ],
+      ['AIチャットを\nワンクリックで保存', '形式を選んで保存を押すだけ。'],
       ['ダウンロードにそのまま保存', 'ダイアログもフォルダ選択もなし。すぐに開けます。'],
-      ['設定は一度だけ、\nわかりやすく', 'ファイル名、文字サイズ、テーマ、19言語。'],
-      ['必要な部分だけを', 'ファイルに入れる質問を選べます。'],
+      ['自分好みに', '19言語、ファイル名、文字サイズ、ライト／ダーク。'],
+      ['必要な質問だけを\nエクスポート', '不要な部分は外せます。'],
     ],
     title: 'リスボン1週間の旅の計画',
     qa: [
@@ -156,10 +144,10 @@ const COPY = {
   },
   zh_CN: {
     shots: [
-      ['一键保存任何 AI 对话', '支持 ChatGPT、Claude 和 Gemini。选好格式，点击保存。'],
+      ['一键保存任何 AI 对话', '选好格式，点击保存，就这么简单。'],
       ['直接保存到“下载”文件夹', '无需对话框，无需选择文件夹。保存后立即打开。'],
-      ['一次设置，分区清晰', '文件名、文字大小、主题和 19 种语言。'],
-      ['只导出你需要的部分', '选择哪些问题写入文件。'],
+      ['按你的习惯来', '19 种语言、文件名、文字大小、浅色或深色。'],
+      ['只导出你想要的问题', '不需要的部分可以去掉。'],
     ],
     title: '里斯本一周旅行计划',
     qa: [
@@ -169,6 +157,16 @@ const COPY = {
       ['去哪里吃饭？', 'Time Out 市场选择多，也可以去莫拉里亚的小餐馆。'],
     ],
   },
+};
+
+/** "Works with", per locale, before the platform names on every shot. */
+const WORKS_WITH = {
+  en: 'Works with',
+  es: 'Funciona con',
+  de: 'Funktioniert mit',
+  fr: 'Compatible avec',
+  ja: '対応サービス',
+  zh_CN: '支持',
 };
 
 const SHOTS = [
@@ -268,7 +266,10 @@ function stage(copy, shot, index) {
 body{width:${W}px;height:${H}px;overflow:hidden;font-family:'Source Sans 3',${copy.font};
  background:${dark ? 'radial-gradient(circle at 20% 15%,#14453a,#08201a 70%)' : 'radial-gradient(circle at 20% 15%,#e3f6ef,#bfe8da 75%)'};
  color:${dark ? '#eef5f1' : '#0c2f26'}}
-.copy{position:absolute;left:64px;top:0;bottom:0;width:430px;display:flex;flex-direction:column;justify-content:center;gap:22px}
+.copy{position:absolute;left:64px;top:0;bottom:0;width:430px;display:flex;flex-direction:column;gap:22px;padding-top:200px}
+.works{position:absolute;left:64px;bottom:64px;display:flex;align-items:center;gap:10px;font-size:18px}
+.works span{opacity:.75}
+.works b{padding:6px 14px;border-radius:16px;font-weight:700;background:${dark ? 'rgba(127,217,190,.14)' : 'rgba(10,107,84,.1)'}}
 .logo{width:64px;height:64px}
 h1{font-size:46px;line-height:1.12;font-weight:700;letter-spacing:-.01em}
 p{font-size:23px;line-height:1.4;opacity:.8}
@@ -287,6 +288,7 @@ iframe{position:absolute;right:40px;top:96px;width:436px;border:0;border-radius:
  box-shadow:0 18px 50px rgba(0,30,20,.35);background:transparent;transform:scale(1.08);transform-origin:top right}
 </style></head><body>
 <div class="copy"><img class="logo" src="/assets/icons/icon-128.png"><h1>${headline.replaceAll('\n', '<br>')}</h1><p>${sub}</p></div>
+<div class="works"><span>${copy.worksWith}</span><b>ChatGPT</b><b>Claude</b><b>Gemini</b></div>
 <div class="win"><div class="bar"><b></b><b></b><b></b><div class="url">chatgpt.com/c/lisbon</div></div>
 <div class="chat"><h2>${copy.title}</h2>${bubbles}</div></div>
 <iframe src="/popup/popup.html" scrolling="no"></iframe>
@@ -302,7 +304,11 @@ async function main() {
   const locales = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(COPY);
   const browser = await chromium.launch();
   for (const locale of locales) {
-    const copy = { ...COPY[locale], font: FONT_STACK[locale] ?? 'sans-serif' };
+    const copy = {
+      ...COPY[locale],
+      worksWith: WORKS_WITH[locale],
+      font: FONT_STACK[locale] ?? 'sans-serif',
+    };
     if (!copy.shots) throw new Error(`no copy for ${locale}`);
     const messages = JSON.parse(readFileSync(join(DIST, '_locales/en/messages.json'), 'utf-8'));
     const conversation = {

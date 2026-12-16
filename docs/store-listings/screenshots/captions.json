@@ -2,37 +2,32 @@
   "en": [
     "Save any AI chat in one click",
     "Saved straight to Downloads",
-    "Set it once, in plain sections",
-    "Only the parts you need"
+    "Make it yours",
+    "Export just the questions you want"
   ],
   "es": [
     "Guarda cualquier chat de IA en un clic",
     "Guardado directo en Descargas",
-    "Se configura una vez, por secciones",
-    "Solo las partes que necesitas"
+    "A tu manera",
+    "Exporta solo las preguntas que quieras"
   ],
   "de": [
     "Jeden KI-Chat mit einem Klick sichern",
     "Direkt in Downloads gespeichert",
-    "Einmal einstellen, klar gegliedert",
-    "Nur die Teile, die du brauchst"
+    "Ganz nach deinem Geschmack",
+    "Nur die Fragen exportieren, die du willst"
   ],
   "fr": [
     "Enregistrez un chat IA en un clic",
     "Enregistré directement dans Téléchargements",
-    "Réglé une fois, par sections claires",
-    "Seulement ce dont vous avez besoin"
+    "À votre façon",
+    "Exportez seulement les questions voulues"
   ],
   "ja": [
     "AIチャットをワンクリックで保存",
     "ダウンロードにそのまま保存",
-    "設定は一度だけ、わかりやすく",
-    "必要な部分だけを"
+    "自分好みに",
+    "必要な質問だけをエクスポート"
   ],
-  "zh_CN": [
-    "一键保存任何 AI 对话",
-    "直接保存到“下载”文件夹",
-    "一次设置，分区清晰",
-    "只导出你需要的部分"
-  ]
+  "zh_CN": ["一键保存任何 AI 对话", "直接保存到“下载”文件夹", "按你的习惯来", "只导出你想要的问题"]
 }
