@@ -64,6 +64,7 @@ Keep one synthetic fixture per type. Missing types are work to do.
 | Gemini   | image generation (2026-12)                                                                | yes     |
 | Gemini   | canvas (2026-12; content only when left in Code view)                                     | yes     |
 | Gemini   | Skills (formerly Gems), Notebooks, file upload, shared link                               | **no**  |
+| Gemini   | Gemini Live voice turns inside a chat (2026-12)                                           | **no**  |
 
 ## Live routine (monthly, or when a provider ships a redesign)
 
