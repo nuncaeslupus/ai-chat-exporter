@@ -218,6 +218,40 @@ describe('GeminiParser', () => {
       expect(result.drift?.sanityFindings?.map((f) => f.rule)).toContain('content-shortfall');
     });
 
+    it('a long prompt with a short reply is no shortfall', () => {
+      const result = parserFor(`
+        <chat-window>
+          <div class="conversation-container">
+            <user-query-content>${'Q'.repeat(4000)}</user-query-content>
+            <model-response>
+              <message-content><div class="markdown"><p>Sure.</p></div></message-content>
+            </model-response>
+          </div>
+        </chat-window>
+      `).parse();
+      expect(result.drift).toBeUndefined();
+    });
+
+    it('an image-only reply is neither empty nor drift (issue #365)', () => {
+      // Live 2026-12-16: the only text in the reply is the image's Edit button.
+      const result = parserFor(`
+        <chat-window>
+          <div class="conversation-container">
+            <user-query-content>${'Draw a pixel-art tavern. '.repeat(40)}</user-query-content>
+            <model-response>
+              <message-content><div class="markdown"><generated-image><single-image>
+                <button class="image-button"><img class="image loaded" src="blob:x" alt="Tavern"></button>
+                <edit-button><button><span>Edit</span></button></edit-button>
+              </single-image></generated-image></div></message-content>
+            </model-response>
+          </div>
+        </chat-window>
+      `).parse();
+      expect(result.conversation?.pairs[0]?.answer.htmlContent).toContain('<img');
+      expect(result.warnings).toBeUndefined();
+      expect(result.drift).toBeUndefined();
+    });
+
     it('returns no pairs for a document without a conversation', () => {
       const result = parserFor('<main></main>').parse();
       expect(result.conversation?.pairs).toHaveLength(0);

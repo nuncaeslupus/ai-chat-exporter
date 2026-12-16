@@ -207,3 +207,32 @@ describe('checkOutputSanity', () => {
     expect(findings.map((f) => f.rule)).not.toContain('content-shortfall');
   });
 });
+
+describe('non-text answers (issue #365)', () => {
+  const run = (p: QAPair) =>
+    checkOutputSanity({ pairs: [p], turnCount: 1, turnTextLengths: [1000], chromeStrings: [] }).map(
+      (f) => f.rule
+    );
+  const withAnswer = (extra: Partial<QAPair['answer']>): QAPair => {
+    const p = pair('Draw a cat', '');
+    p.answer = { ...p.answer, ...extra };
+    return p;
+  };
+
+  it('an empty answer with only an inline <img> still trips the rules', () => {
+    expect(run(withAnswer({ htmlContent: '<p><img src="icon.png"></p>' }))).toEqual(
+      expect.arrayContaining(['empty-answer', 'content-shortfall', 'no-question'])
+    );
+  });
+
+  it.each([
+    [
+      'a Gemini generated image',
+      { htmlContent: '<generated-image><img src="x"></generated-image>' },
+    ],
+    ['metadata.images', { metadata: { images: [{ src: 'x' }] } }],
+    ['metadata.media', { metadata: { media: [{ kind: 'video' as const, src: 'x' }] } }],
+  ])('%s counts as an answer', (_label, extra) => {
+    expect(run(withAnswer(extra))).toEqual([]);
+  });
+});

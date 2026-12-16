@@ -14,6 +14,23 @@ export const CONTENT_SHORTFALL_RATIO = 0.05;
 /** ...but only when the turn itself held more than this much text. */
 export const CONTENT_SHORTFALL_MIN_TURN_CHARS = 200;
 
+/**
+ * True when a message carries something besides prose: a generated image or
+ * clip. An image-only reply (Gemini, live 2026-12-16) has no text at all, yet
+ * nothing was lost, so the text-length rules must not count it as empty.
+ */
+export function hasNonTextContent(message: QAPair['answer'] | undefined): boolean {
+  if (!message) return false;
+  const { metadata, htmlContent } = message;
+  return (
+    (metadata?.media?.length ?? 0) > 0 ||
+    (metadata?.images?.length ?? 0) > 0 ||
+    // Gemini keeps its generated image in the answer HTML only. Match that
+    // element, not any <img>: an inline icon must not switch the rules off.
+    /<generated-image\b/i.test(htmlContent ?? '')
+  );
+}
+
 export interface SanityInput {
   pairs: QAPair[];
   /** Turn containers present in the DOM, however many pairs came out. */
@@ -72,8 +89,10 @@ export function checkOutputSanity(input: SanityInput): SanityFinding[] {
   pairs.forEach((pair, i) => {
     const answer = pair.answer?.content?.trim() ?? '';
     const question = pair.question?.content?.trim() ?? '';
+    // An image or clip is the answer, so it is not empty and its prose may be short.
+    const nonText = hasNonTextContent(pair.answer);
 
-    if (answer.length === 0) {
+    if (answer.length === 0 && !nonText) {
       findings.push({ rule: 'empty-answer', detail: `pair ${i}: answer is empty` });
     }
 
@@ -86,6 +105,7 @@ export function checkOutputSanity(input: SanityInput): SanityFinding[] {
 
     const turnChars = turnTextLengths[i] ?? -1;
     if (
+      !nonText &&
       turnChars > CONTENT_SHORTFALL_MIN_TURN_CHARS &&
       answer.length < turnChars * CONTENT_SHORTFALL_RATIO
     ) {
@@ -95,7 +115,7 @@ export function checkOutputSanity(input: SanityInput): SanityFinding[] {
       });
     }
 
-    if ((answer.length === 0) !== (question.length === 0)) {
+    if ((answer.length === 0 && !nonText) !== (question.length === 0)) {
       // The allowance covers this pair's question and nothing else: an empty
       // answer never spends it, and neither does another pair's missing
       // question.
