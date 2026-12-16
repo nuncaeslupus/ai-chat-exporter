@@ -250,6 +250,15 @@ SETTINGS: dict[str, Setting] = {
         BASELINE,
         "What /init did about branch protection on the default branch (recorded, not chosen).",
     ),
+    # Whether `showcase` keeps an auto-recorded README demo GIF: "on" makes its
+    # audit require .github/workflows/demo.yml, a `make demo` target and the
+    # README embed of the `demo` branch GIF; "off" silences the suggestion.
+    # Empty = not decided, and the audit suggests it once as a NOTE.
+    "demo": Setting(
+        "",
+        "5.55.0",
+        'README demo GIF re-recorded on every release by showcase\'s demo.yml: "on", "off" or "".',
+    ),
     # The label an issue must carry before `issue_import.py` turns it into a
     # task. Opt-in on purpose: every open issue becoming claimable work means a
     # worker opens a PR against a question someone asked.
@@ -526,6 +535,7 @@ READERS = {
     "bot-unavailable-notices": "plugins/core/skills/init/assets/scripts/review_sources.py",
     "listing-budget": "plugins/skill-workshop/skills/skill-workshop/scripts/audit_library.py",
     "queue-automation": "plugins/core/skills/init/scripts/init.py",
+    "demo": "plugins/core/skills/showcase/scripts/audit_showcase.py",
     "branch-protection": "plugins/core/skills/init/scripts/init.py",
     "attribution": "plugins/core/skills/init/scripts/init.py",
     "import-label": "plugins/core/skills/init/assets/scripts/issue_import.py",

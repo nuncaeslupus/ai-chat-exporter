@@ -86,7 +86,7 @@
         },
         {
           "name": "showcase",
-          "description": "Audits and scaffolds a public repo's visible craft — badges, Scorecard, pinned actions, community files, llms.txt, CITATION.cff, a why-this README section, a demo image. Use when the user wants a repo to look well built or be found. Not for security settings (public-ready)."
+          "description": "Audits and scaffolds a public repo's visible craft — badges, Scorecard, pinned actions, community files, llms.txt, CITATION.cff, a why-this README section, a promo video GIF kept current. Use when the user wants a repo to look well built or be found. Not for security settings (public-ready)."
         }
       ]
     },
@@ -106,7 +106,7 @@
         },
         {
           "name": "mutmut-report",
-          "description": "Triages surviving mutmut mutants and reports the test fixes worth making. Use when the user asks which mutants survived. Not for running mutmut or coverage (coverage-gaps)."
+          "description": "Runs and reads mutmut mutation testing, giving the mutation score, a badge, and which surviving mutants are real test gaps. Use when the user asks about mutation testing, the mutation score, to run mutmut, or which mutants survived. Not for line coverage (coverage-gaps)."
         },
         {
           "name": "pin-check",
