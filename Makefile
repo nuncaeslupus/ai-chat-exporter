@@ -12,7 +12,7 @@ CDP_PORT        ?= 9333
 # manifest.base.json agree, so all three move together or the tag refuses.
 VERSION         := $(shell node -p "require('./package.json').version")
 
-.PHONY: help install dev build test lint typecheck validate package release-check tag tag-push clean chrome update-skills update-arsenal hero demo
+.PHONY: help install dev build test lint typecheck validate package release-check tag tag-push clean chrome update-skills update-arsenal hero demo store-assets
 
 help:
 	@grep -E '^[a-z-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -74,11 +74,16 @@ chrome: ## Launch headless Chrome with the unpacked extension (CDP on $(CDP_PORT
 hero: ## Redraw the README banner, docs/hero.svg and docs/hero.png (needs Chromium)
 	uv run --with pillow python scripts/hero.py
 
-demo: ## Record the README demo GIF, demo/demo.gif (needs ffmpeg, openssl)
+demo: ## Render the README promo video (demo/demo.gif + demo.mp4) and the store art (needs ffmpeg, openssl, poppler, libreoffice)
 	pnpm install --frozen-lockfile
 	pnpm build:chrome
-	npx playwright install --with-deps chromium
-	node demo/record.mjs
+	node demo/prep.mjs
+	node demo/promo.cjs demo/storyboard.json --out demo/demo --gif-width 720 --gif-fps 8
+	bash demo/store.sh
+
+store-assets: ## Store screenshots (5 x 1280x800), small promo tile (440x280), marquee (1400x560) in demo/build/store/
+	@test -f demo/build/chat.png || { pnpm build:chrome && node demo/prep.mjs; }
+	bash demo/store.sh
 
 clean: ## Remove build output
 	rm -rf dist build/.vite

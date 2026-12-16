@@ -1,0 +1,133 @@
+{
+  "size": [
+    1280,
+    800
+  ],
+  "fps": 15,
+  "theme": {
+    "bg": "#0c1d18",
+    "panel": "#132a22",
+    "ink": "#eef5f1",
+    "dim": "#8fb3a5",
+    "accent": "#4fd1a1",
+    "accent2": "#9ff0cf",
+    "userBubble": "#0a6b54",
+    "k": "#7fd9be",
+    "s": "#c5f26b",
+    "n": "#ffb86c"
+  },
+  "css": "h2{font-size:38px}.cap{font-size:30px}",
+  "scenes": [
+    {
+      "type": "screens",
+      "dur": 8,
+      "w": 900,
+      "h": 560,
+      "title": "Export any AI chat in one click",
+      "items": [
+        {
+          "result": "../build/chat-popup.png",
+          "caption": "ChatGPT, Claude and Gemini. Press <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>E</kbd>"
+        }
+      ]
+    },
+    {
+      "type": "gallery",
+      "dur": 8,
+      "title": "PDF, Word, Markdown, web page, text, JSON",
+      "cols": 3,
+      "ratio": 0.64,
+      "caption": "Pick a format. The file is saved on your computer.",
+      "items": [
+        {
+          "result": "../build/pdf-1-top.png",
+          "label": "PDF"
+        },
+        {
+          "result": "../build/docx-1-top.png",
+          "label": "Word"
+        },
+        {
+          "result": "../build/md-top.png",
+          "label": "Markdown"
+        },
+        {
+          "result": "../build/html-top.png",
+          "label": "Web page"
+        },
+        {
+          "result": "../build/txt-top.png",
+          "label": "Text"
+        },
+        {
+          "result": "../build/json-top.png",
+          "label": "JSON"
+        }
+      ]
+    },
+    {
+      "type": "split",
+      "dur": 8,
+      "title": "Code, tables and math stay intact",
+      "file": "export.md",
+      "lang": "md",
+      "code": "../build/show-excerpt.md",
+      "codeW": 600,
+      "fontSize": 17,
+      "result": "../build/showdocx-1.png",
+      "resultW": 520,
+      "typeDur": 1.2,
+      "caption": "The same chat as Markdown and as a <b>Word</b> document."
+    },
+    {
+      "type": "stack",
+      "dur": 8,
+      "title": "Your conversations, saved properly",
+      "cardW": 340,
+      "cardH": 440,
+      "every": 0.5,
+      "items": [
+        {
+          "result": "../build/pdf-1.png"
+        },
+        {
+          "result": "../build/docx-1.png"
+        },
+        {
+          "result": "../build/showpdf-1.png"
+        },
+        {
+          "result": "../build/md.png"
+        },
+        {
+          "result": "../build/html.png"
+        },
+        {
+          "result": "../build/showdocx-1.png"
+        }
+      ]
+    },
+    {
+      "type": "gallery",
+      "dur": 8,
+      "title": "Works with ChatGPT, Claude and Gemini",
+      "cols": 3,
+      "ratio": 0.7,
+      "caption": "Everything runs <b>locally</b>. Nothing is uploaded.",
+      "items": [
+        {
+          "result": "../build/chatgpt-logo.svg",
+          "label": "ChatGPT"
+        },
+        {
+          "result": "../build/claude-logo.svg",
+          "label": "Claude"
+        },
+        {
+          "result": "../build/gemini-spark.svg",
+          "label": "Gemini"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "size": [
+    440,
+    280
+  ],
+  "fps": 15,
+  "theme": {
+    "bg": "#0c1d18",
+    "panel": "#132a22",
+    "ink": "#eef5f1",
+    "dim": "#8fb3a5",
+    "accent": "#4fd1a1",
+    "accent2": "#9ff0cf",
+    "userBubble": "#0a6b54",
+    "k": "#7fd9be",
+    "s": "#c5f26b",
+    "n": "#ffb86c"
+  },
+  "css": "h1{font-size:38px;letter-spacing:-1px}.sub{font-size:17px;margin-top:12px}.scene{padding:16px}",
+  "scenes": [
+    {
+      "type": "title",
+      "dur": 3,
+      "text": "<img src=\"{{data:../build/icon.svg}}\" style=\"height:.9em;vertical-align:-.12em;margin-right:10px\"><span class=\"hl\">AI Chat</span> Exporter",
+      "sub": "ChatGPT, Claude, Gemini<br>to PDF, Word, Markdown"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
-# Records the README demo GIF and publishes it to the `demo` branch.
-# Contract: `make demo` writes demo/demo.gif (a VHS tape for a CLI, a
-# Playwright script for a web app). The README embeds
+# Records the README demo video and publishes it to the `demo` branch.
+# Contract: `make demo` writes demo/demo.gif, demo/demo.mp4 and demo/build/store/*.png, usually by
+# rendering demo/storyboard.json with demo/promo.cjs (Playwright + ffmpeg).
+# The README embeds
 # https://raw.githubusercontent.com/<owner>/<repo>/demo/demo.gif, so every
 # release refreshes the GIF without a commit on the default branch.
 # Shipped by claude-arsenal's showcase skill (`demo = "on"` in arsenal/config.toml).
@@ -22,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
-      contents: write # push demo/demo.gif to the `demo` branch
+      contents: write # push demo/demo.gif, demo.mp4 and store/*.png to the `demo` branch
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,17 +35,18 @@ jobs:
         if: hashFiles('pnpm-lock.yaml') != ''
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - name: Set up Node
-        if: hashFiles('package.json') != ''
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - name: Install VHS, ttyd and ffmpeg
-        uses: charmbracelet/vhs-action@0aaf74bab0f8f2acdeb31659800925cce8923073 # v3.0.0
-        with:
-          version: v0.12.2
+      - name: Install Playwright, ffmpeg and fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg poppler-utils libreoffice-writer openssl fonts-inter fonts-jetbrains-mono fonts-dejavu-core
+          npm install --silent --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
       - name: Record
         env:
-          VHS_NO_SANDBOX: "1" # ubuntu-latest blocks Chrome's user-namespace sandbox
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: make demo
       - name: Publish to the demo branch
         env:
@@ -57,8 +59,11 @@ jobs:
           test -s demo/demo.gif
           tmp="$(mktemp -d)"
           cp demo/demo.gif "$tmp/demo.gif"
+          if [ -s demo/demo.mp4 ]; then cp demo/demo.mp4 "$tmp/demo.mp4"; fi
+          # Store art (screenshots, small promo tile, marquee), for the store listings.
+          if ls demo/build/store/*.png >/dev/null 2>&1; then mkdir "$tmp/store"; cp demo/build/store/*.png "$tmp/store/"; fi
           cd "$tmp"
           git init -q -b demo
-          git add demo.gif
+          git add .
           git commit -q -m "demo: ${GITHUB_REF_NAME} (${GITHUB_SHA::7})"
           git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" demo
