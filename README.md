@@ -25,6 +25,7 @@ Edge and Firefox extension that reads the open conversation, keeps its structure
 and writes a clean file. Everything runs locally in your browser; there is no backend.
 
 <p align="center"><img src="https://raw.githubusercontent.com/nuncaeslupus/ai-chat-exporter/demo/demo.gif" alt="Promo video: a ChatGPT conversation, the extension popup choosing a format, the real exported PDF, Word, Markdown, web page, text and JSON files piling up, code blocks, tables and math kept, and the ChatGPT, Claude and Gemini logos" width="820"></p>
+<p align="center"><sub><a href="https://raw.githubusercontent.com/nuncaeslupus/ai-chat-exporter/demo/demo.mp4">Full-quality video (MP4)</a></sub></p>
 
 ## Quick start
 

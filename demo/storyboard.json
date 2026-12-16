@@ -26,8 +26,8 @@
     {
       "type": "screens",
       "dur": 7,
-      "w": 900,
-      "h": 560,
+      "w": 960,
+      "h": 600,
       "title": "Open a chat. Export it.",
       "items": [
         {
@@ -35,7 +35,7 @@
           "caption": "A ChatGPT conversation, code and all."
         },
         {
-          "result": "build/chat-popup.png",
+          "result": "build/chat-popup-zoom.png",
           "caption": "Click the icon or press <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>E</kbd>"
         }
       ]

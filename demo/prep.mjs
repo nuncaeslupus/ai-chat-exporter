@@ -16,6 +16,8 @@ const root = resolve(import.meta.dirname, "..");
 const ext = join(root, "dist/chrome");
 const build = join(root, "demo/build");
 const port = 8443;
+/** How much larger the popup close-up in the video is drawn. */
+const ZOOM = 1.6;
 const tmp = mkdtempSync(join(tmpdir(), "demo-prep-"));
 mkdirSync(build, { recursive: true });
 
@@ -87,7 +89,16 @@ try {
     await popup.waitForTimeout(1500);
     await popup.locator(`#format-grid [data-format="${fmt}"]`).click();
     await popup.waitForTimeout(500);
-    if (snap) await popup.locator("body").screenshot({ path: join(build, "popup.png") });
+    if (snap) {
+      await popup.locator("body").screenshot({ path: join(build, "popup.png") });
+      // The same popup laid out at 1.6x, so the close-up in the video stays sharp.
+      await popup.setViewportSize({ width: Math.round(436 * ZOOM), height: Math.round(620 * ZOOM) });
+      const zoomStyle = await popup.addStyleTag({ content: `html{zoom:${ZOOM}}` });
+      await popup.waitForTimeout(300);
+      await popup.locator("body").screenshot({ path: join(build, "popup-zoom.png") });
+      await zoomStyle.evaluate((el) => el.remove());
+      await popup.setViewportSize({ width: 436, height: 620 });
+    }
     const download = chat.waitForEvent("download");
     await popup.getByRole("button", { name: /^Save as/ }).click();
     const d = await download;
@@ -157,6 +168,11 @@ try {
     <img src="data:image/png;base64,${b64("chat.png")}" style="position:absolute;left:0;top:0;width:1280px">
     <img src="data:image/png;base64,${b64("popup.png")}" style="position:absolute;right:34px;top:28px;width:436px;border-radius:12px;box-shadow:0 14px 50px rgba(0,0,0,.45)">`,
     join(build, "chat-popup.png"), 1280, 800);
+  // Close-up: the chat dimmed, the popup large enough to read in the video.
+  await shot(`<body style="margin:0;position:relative;width:1280px;height:800px;overflow:hidden;background:#000">
+    <img src="data:image/png;base64,${b64("chat.png")}" style="position:absolute;left:0;top:0;width:1280px;opacity:.45;filter:blur(1.5px)">
+    <img src="data:image/png;base64,${b64("popup-zoom.png")}" style="position:absolute;left:50%;top:24px;transform:translateX(-50%);max-height:752px;border-radius:16px;box-shadow:0 18px 60px rgba(0,0,0,.55)">`,
+    join(build, "chat-popup-zoom.png"), 1280, 800);
   console.log(`prepared ${readdirSync(build).length} files in ${build}`);
 } finally {
   server.close();
