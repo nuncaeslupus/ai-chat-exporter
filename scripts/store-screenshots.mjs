@@ -286,7 +286,7 @@ p{font-size:23px;line-height:1.4;opacity:.8}
 iframe{position:absolute;right:40px;top:96px;width:436px;border:0;border-radius:12px;
  box-shadow:0 18px 50px rgba(0,30,20,.35);background:transparent;transform:scale(1.08);transform-origin:top right}
 </style></head><body>
-<div class="copy"><img class="logo" src="/assets/icons/icon-128.png"><h1>${headline.replace('\n', '<br>')}</h1><p>${sub}</p></div>
+<div class="copy"><img class="logo" src="/assets/icons/icon-128.png"><h1>${headline.replaceAll('\n', '<br>')}</h1><p>${sub}</p></div>
 <div class="win"><div class="bar"><b></b><b></b><b></b><div class="url">chatgpt.com/c/lisbon</div></div>
 <div class="chat"><h2>${copy.title}</h2>${bubbles}</div></div>
 <iframe src="/popup/popup.html" scrolling="no"></iframe>
@@ -379,7 +379,7 @@ async function main() {
   const captions = Object.fromEntries(
     Object.entries(COPY).map(([locale, { shots }]) => [
       locale,
-      shots.map(([h]) => h.replace('\n', '')),
+      shots.map(([h]) => h.replaceAll('\n', '')),
     ])
   );
   writeFileSync(join(OUT, 'captions.json'), `${JSON.stringify(captions, null, 2)}\n`);
