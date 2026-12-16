@@ -81,7 +81,11 @@ async function main() {
   console.log(`publish: ${publish.state ?? JSON.stringify(publish)}`);
 }
 
-main().catch((err) => {
-  console.error(err.message);
-  process.exit(1);
-});
+module.exports = { API, ITEM, accessToken, call };
+
+if (require.main === module) {
+  main().catch((err) => {
+    console.error(err.message);
+    process.exit(1);
+  });
+}
