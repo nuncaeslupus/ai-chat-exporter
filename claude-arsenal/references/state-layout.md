@@ -37,6 +37,7 @@ deps: [t-aaaa1111, t-bbbb2222]
 requires: [surface:cli]
 tags: [CLI]
 workspace: BACKEND
+touches: [src/registry.py, docs/api/]
 max-attempts: 3
 ---
 
@@ -48,6 +49,8 @@ bash tests/surface_probe_test.sh
 
 `priority` encodes **task size** — S=10, M=5, L=1, larger runs sooner — and nothing
 else. Build order belongs in `deps`. Only `id` and `title` are required.
+`touches` (files, directories or globs the task edits) is not order: the selector
+never runs two overlapping tasks at once, nor one beside a `claimed` task it overlaps.
 
 **Ids are random** (`t-` plus eight hex characters). Random ids need no coordination,
 which is what lets several agents add tasks at once.

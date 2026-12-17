@@ -2,7 +2,7 @@
 name: queue-add
 description: Adds a task to the claude-arsenal queue. Use when the user wants a new task queued. Not for editing existing tasks.
 user-invocable: true
-argument-hint: "--title TITLE [--label WORDS] [--size S|M|L | --priority N] [--workspace NAME] [--tag TAG] [--requires surface:X] [--deps t-XXXXXXXX] [--max-attempts N] [--body TEXT]"
+argument-hint: "--title TITLE [--label WORDS] [--size S|M|L | --priority N] [--workspace NAME] [--tag TAG] [--requires surface:X] [--deps t-XXXXXXXX] [--touches PATH] [--max-attempts N] [--body TEXT]"
 ---
 
 # queue-add
@@ -89,5 +89,8 @@ do the task. Tags scope a working session (`FRONTEND`, `DOCS`, `INFRA`,
   queue, so copy them from the table.
 - **`--tag`, `--requires` and `--workspace` are independent**; the first two
   are repeatable.
+- **`--touches PATH` (repeatable: file, directory or glob) keeps overlapping
+  tasks from running at once.** List the shared files a task edits (registries,
+  entry points, generated schemas, docs listings).
 - **`--max-attempts N` (default 3) caps retries**; past it the task needs a person.
 - **The task counts once merged to the default branch**, like any other change.

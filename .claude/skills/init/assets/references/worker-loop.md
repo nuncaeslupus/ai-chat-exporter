@@ -83,7 +83,12 @@ dispatches that many workers at once. Run when the queue has open tasks:
 
    → up to N task JSON lines (JSONL), best first. Add `--tag` per `LOOP_TAGS`
    entry to narrow further.
-   - Empty → loop done; report summary and write `handover.md`.
+   - Empty → loop done; report summary and write `handover.md`. Unless stderr
+     says a task is `held back`: that work waits on a claimed task's files, so
+     re-select after that task merges rather than ending the loop. Each wait is
+     a round under step 2's cap, so a claim that never merges still ends it.
+   - **No two tasks in the batch share a file.** Overlapping `touches:` run
+     one after the other (§ Per-task PRs, *Shared files*).
    - **No task in the batch can block another in it.** A task whose dep is not
      yet `done` is not eligible at all, so a blocked dependent cannot be
      selected alongside the dep it waits on. This needs no separate rule.
@@ -294,6 +299,21 @@ The host gate still runs over the whole working tree, unselected edits included.
 When those edits differ from the commit, no receipt is written and the merge gate
 runs again on the commit itself, so a gate that passed only because of them is
 never reused.
+
+**Shared files — conflict-free merges.** Parallel tasks that edit one file
+conflict on every merge after the first. `task_select.py` never batches tasks
+whose `touches:` overlap, nor one overlapping a claimed task, so declare
+`touches:` for registries, entry points and generated files. Beyond that:
+
+- An append-only log (a plan's Evidence log) is written by the orchestrator at
+  merge, not by workers. A listing every task appends to (an index, an
+  `AGENTS.md` table) stays in `touches:`: `merge=union` helps a local merge or
+  rebase, but a PR merged on GitHub ignores it.
+- A generated file (a schema) is regenerated after a merge, never hand-merged;
+  better, CI checks it is current and it stays out of PR diffs.
+- When a merge leaves the rest of a batch conflicting, merge the PR touching the
+  most shared files first, then re-dispatch the others on the new default branch
+  rather than merging it back into each one.
 
 **The PR body must carry `Closes #<issue>`.** That is the entire completion
 mechanism: GitHub closes the issue when the PR merges into the default branch, so
