@@ -161,12 +161,27 @@ counts is `[review] reviewer-identity`:
 |---|---|
 | `distinct-login` | never counts — the marker must come from another login |
 | `distinct-session` (default) | counts when its `session=` is none of the `Claude-Session:` trailers on the PR's commits; no session, a match, or no trailer to compare against is `unresolvable`, never clear, and the reason says the head was cleared via distinct-session |
+| `cold-subagent` | counts when the marker names a session. For a solo repo where no bot or second session is reliably available. The implementer posts it, but only after a cold reviewer **subagent** wrote `verdict.md` from the `emit` packet. Never write or edit that reply yourself, because then the CLEAR is self-approval (and an auto-mode permission check refuses it). Weaker than `distinct-session`: nothing can prove a subagent wrote it. |
 
 Every commit must carry a `Claude-Session: <id>` trailer (`open_task_pr.sh` writes it from `ARSENAL_SESSION`, else `CLAUDE_CODE_REMOTE_SESSION_ID`/`CLAUDE_CODE_SESSION_ID`); a PR whose commits have none can never clear on a same-login marker under `distinct-session` (an approval or another login's marker still can), and the audit's `review: absent` says so. Add it by hand to commits made outside the helper.
 
 Known gap: a subagent reports its parent's session id, so a reviewer spawned as a
 subagent of the implementing session is refused. Run the reviewer as its own
 session (claim the head with `claim_review.sh`).
+
+**The implementer never posts its own CLEAR** (except under `cold-subagent`, above, and then only a subagent's verdict). When no bot can review the head
+(skipped, rate-limited, a private repo on a free plan) and no human review on it
+already satisfies the policy, the review half needs a second session. Under
+`distinct-session` the gate refuses the implementer's marker whenever its commits
+carry its `Claude-Session:` trailer, and an auto-mode permission check refuses
+the post as self-approval in any case. So do not retry it. When the agent posts
+with the human's login, the human cannot approve on GitHub either: GitHub refuses
+an approval from the PR's author. Instead, in this order: (1) if the surface can start or message another
+session (a fleet, an orchestrator, a project coordinator), ask for a reviewer
+session on `<pr> <head-sha>`, and have it run `claim_review.sh`, `emit`, its own
+read, `verdict` and `marker --post`; (2) otherwise say the review half is unmet
+and ask the human to review it (with a non-author login), start a reviewer
+session, or merge. The merge then proceeds under the existing policy.
 
 **Who fixes, and who merges.** The findings are the session's work: verify each
 against the code, fix the real ones, and reply with what changed and what was

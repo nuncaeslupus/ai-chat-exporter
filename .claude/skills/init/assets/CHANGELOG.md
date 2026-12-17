@@ -18,6 +18,12 @@ being a changelog nobody reads.
 
 Format: `## [X.Y.Z] - YYYY-MM-DD`, newest first, plain bullets below.
 
+## [5.56.0] - 2026-12-17
+
+- **Install and update PRs stay reviewable by CodeRabbit.** When `review-bots` includes `coderabbitai[bot]`, `/init` writes a managed `.coderabbit.yaml` whose `reviews.path_filters` exclude `claude-arsenal/**` and each vendored skill. The vendored bundle no longer counts toward CodeRabbit's per-PR file limit, so a PR that re-vendors it is no longer skipped as "Too many files". A `.coderabbit.yaml` of your own is never edited: `/init` prints the lines to add. Drop the managed header line to take the file over.
+- **New `[review] reviewer-identity = "cold-subagent"`** for solo repos where the bot often can't review (rate limit, file limit, private plan). The implementing session's own CLEAR marker counts, provided a cold reviewer subagent wrote the verdict from the `emit` packet. It is weaker than `distinct-session` (the default, unchanged), because nothing can prove who wrote the verdict. The pre-PR review step now says to spawn that subagent even on surfaces that otherwise discourage subagents, and never to write `verdict.md` yourself.
+- **No self-approval fallback.** `github-automation.md` and `pre-pr-review.md` now say what to do when no bot can review: the implementing session never posts its own CLEAR marker: auto mode refuses it as self-approval, and so does the gate whenever the commits carry the session's trailer. It asks for a reviewer session instead (fleet, orchestrator or project coordinator), and otherwise asks you to start one or merge.
+
 ## [5.55.0] - 2026-12-16
 
 ### Added
