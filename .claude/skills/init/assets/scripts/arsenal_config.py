@@ -364,6 +364,9 @@ SETTINGS: dict[str, Setting] = {
     #   distinct-login    the marker must be written by a login other than the
     #                     PR author's. Right for a repo whose second reader is a
     #                     human or a bot account on another login.
+    #   cold-subagent     the implementer's own marker counts, after a cold
+    #                     reviewer subagent wrote the verdict. For a solo repo
+    #                     with no bot or second session to hand; weaker.
     "review.reviewer-identity": Setting(
         "distinct-session",
         "5.7.0",
@@ -500,7 +503,7 @@ ENUMS: dict[str, set[str]] = {
     "verification": {"fast", "balanced", "strict"},
     "autonomy": {"ask-often", "ask-when-blocked", "autonomous"},
     "branch-protection": {"", "applied", "existing", "unavailable", "off"},
-    "review.reviewer-identity": {"distinct-login", "distinct-session"},
+    "review.reviewer-identity": {"distinct-login", "distinct-session", "cold-subagent"},
     "review.preset": {"", "solo-trust", "solo-gated", "team", "manual"},
     "digest-delivery": {"file", "chat", "both"},
     "proofsheet-repo-media": {"auto", "always", "never"},

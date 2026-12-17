@@ -2642,6 +2642,21 @@ def uninstall(repo_path: Path, bundle_override: Path | None = None, apply: bool 
         else:
             keep.append(f"{rel(workflow)} (differs from what init wrote)")
 
+    # 6. The review-bot config, only while it still carries init's managed header.
+    for name in (".coderabbit.yaml", ".coderabbit.yml"):
+        bot_cfg = repo_path / name
+        if bot_cfg.is_file():
+            try:
+                managed = bot_cfg.read_text(encoding="utf-8").startswith(_CODERABBIT_HEADER)
+            except OSError:
+                managed = False
+            if managed:
+                remove.append((rel(bot_cfg), bot_cfg.unlink))
+            else:
+                keep.append(
+                    f"{rel(bot_cfg)} (yours — drop any claude-arsenal path filters by hand)"
+                )
+
     home = _home(repo_path)
     if home.is_dir():
         keep.append(
@@ -2694,6 +2709,7 @@ def _stage_command(repo_path: Path) -> str:
         ".github",
         "CLAUDE.md",
         ".gitignore",
+        ".coderabbit.yaml",
     ]
     readme = repo_path / "README.md"
     if readme.is_file() and ATTRIBUTION_OPEN in readme.read_text(encoding="utf-8"):
@@ -2990,6 +3006,68 @@ def suggest_bot_triggers(repo_path: Path) -> int:
     return 0
 
 
+# Written by init and rewritten on every run while this header is its first line;
+# a repo that edits the file should drop the header so init leaves it alone.
+_CODERABBIT_HEADER = "# managed by claude-arsenal init: keeps the vendored bundle out of review"
+
+
+def _vendored_review_globs(repo_path: Path) -> list[str]:
+    """Path globs covering what init vendored: the bundle and each marked skill."""
+    globs = ["claude-arsenal/**"]
+    skills = repo_path / ".claude" / "skills"
+    if skills.is_dir():
+        globs += [
+            f".claude/skills/{d.name}/**"
+            for d in sorted(skills.iterdir())
+            if (d / _VENDOR_MARKER).is_file()
+        ]
+    return globs
+
+
+def _filter_vendored_from_review_bot(repo_path: Path, silent: bool = False) -> None:
+    """Keep the vendored bundle out of CodeRabbit's file count.
+
+    An install or update PR re-vendors a few hundred files that were reviewed
+    upstream. CodeRabbit counts them against its per-PR file limit and skips
+    the whole PR ("Too many files"), so the host's own changes in it get no bot
+    review and the merge falls back to a reviewer the implementer cannot be.
+    Its limit counts only the files left after `path_filters`, so excluding the
+    vendored paths keeps those PRs reviewable. Only when the host configured
+    that bot; an existing unmanaged config is never edited, only advised.
+    """
+    bots = _config_value(_home(repo_path) / "config.toml", "review-bots")
+    if not isinstance(bots, list) or "coderabbitai[bot]" not in bots:
+        return
+    globs = _vendored_review_globs(repo_path)
+    rules = [f'    - "!{g}"' for g in globs]
+    target = repo_path / ".coderabbit.yaml"
+    for existing in (target, repo_path / ".coderabbit.yml"):
+        if existing.exists():
+            try:
+                text = existing.read_text(encoding="utf-8")
+            except OSError:
+                return
+            if text.startswith(_CODERABBIT_HEADER):
+                target = existing
+                break
+            active = "\n".join(ln.split("#", 1)[0] for ln in text.splitlines())
+            missing = [r for g, r in zip(globs, rules, strict=True) if f"!{g}" not in active]
+            if missing and not silent:
+                print(
+                    f"  review bot: add these under reviews.path_filters in {existing.name} so "
+                    "CodeRabbit does not skip install/update PRs for too many files:\n"
+                    + "\n".join(missing)
+                )
+            return
+    body = "\n".join([_CODERABBIT_HEADER, "reviews:", "  path_filters:", *rules]) + "\n"
+    with contextlib.suppress(OSError):
+        if target.exists() and target.read_text(encoding="utf-8") == body:
+            return
+        target.write_text(body, encoding="utf-8")
+        if not silent:
+            print(f"  review bot: wrote {target.name} (vendored bundle excluded from review)")
+
+
 def _parse_sections(raw: str | None) -> list[str] | None:
     """`--sections a,b` -> ["a", "b"]. An unknown name is fatal, not ignored.
 
@@ -3218,6 +3296,8 @@ def main() -> None:
     if installed and interview:
         _record_interview(repo_path, interview)
     if installed:
+        # After the interview is saved, so a fresh `--review-bots` is what it reads.
+        _filter_vendored_from_review_bot(repo_path, silent=args.silent)
         _report_interview_pending(repo_path)
 
 

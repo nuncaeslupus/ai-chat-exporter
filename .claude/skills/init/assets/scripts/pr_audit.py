@@ -334,9 +334,14 @@ def tier_state(
 #                     a reviewer spawned as a subagent of the implementing
 #                     session is indistinguishable from it and is (correctly)
 #                     refused. The reviewer has to run as its own session.
+#   cold-subagent     always, when the marker names a session. For a solo repo
+#                     where no second session or bot is reliably available: the
+#                     implementer posts the marker after a cold reviewer
+#                     SUBAGENT wrote the verdict from the emit packet. Weaker:
+#                     nothing here can prove a subagent, not the author, wrote it.
 # A BLOCK needs no independence to count: an objection from anyone trusted
 # blocks the head it names, whichever rule is set.
-IDENTITIES = {"distinct-login", "distinct-session"}
+IDENTITIES = {"distinct-login", "distinct-session", "cold-subagent"}
 TRUSTED_ASSOCIATIONS = {"OWNER", "MEMBER", "COLLABORATOR"}
 _MARKER_RX = re.compile(r"<!--\s*arsenal-review:\s*(.*?)\s*-->", re.DOTALL)
 _TRAILER_RX = re.compile(r"^Claude-Session:[ \t]*(\S+)[ \t]*$", re.MULTILINE)
@@ -429,6 +434,11 @@ def marker_state(pr: dict[str, Any], head: str, identity: str) -> tuple[str, str
             )
             continue
         session = marker["session"]
+        if identity == "cold-subagent" and session:
+            return "clear", (
+                f"adversarial review CLEAR on {_short(head)}, cleared via reviewer-identity "
+                f"cold-subagent (session {session})"
+            )
         if implementers is None:
             why = "the PR's commits could not be read for Claude-Session trailers"
         elif not implementers:
