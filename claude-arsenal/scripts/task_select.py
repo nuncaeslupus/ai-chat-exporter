@@ -31,7 +31,10 @@ since every byte lands in a model's context:
 task that depends on another task in it, because a dep that is not yet `done`
 disqualifies its dependent outright — and it is capped at one task when the
 worktree-isolation sentinel reads `unavailable`, since workers without separate
-worktrees share one tree and clobber each other.
+worktrees share one tree and clobber each other. Nor can it hold two tasks whose
+`touches:` (paths, directories or globs a task edits) overlap, or a task that
+overlaps one already `claimed`: logically independent tasks editing the same file
+conflict on every merge after the first, so they run one after the other.
 
 Exit: 0 always (an empty selection is an answer, not an error).
 """
@@ -39,6 +42,7 @@ Exit: 0 always (an empty selection is an answer, not an error).
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import html
 import json
 import os
@@ -555,6 +559,9 @@ def load_tasks(tasks_dir: Path) -> tuple[list[dict[str, Any]], list[str]]:
                 "requires": _as_list(meta.get("requires")),
                 "workspace": meta.get("workspace"),
                 "tags": _as_list(meta.get("tags")),
+                # `—` is the plan template's "none"; seeded verbatim it would
+                # overlap every other `—` and serialize the whole board.
+                "touches": [p for p in _as_list(meta.get("touches")) if p.strip().strip("`—- ")],
                 "gate": bool(GATE_BLOCK_RE.search(text)),
                 # A status in the file is a fact about finished work, recorded
                 # where it cannot drift: the issue may be long gone.
@@ -648,7 +655,52 @@ def select(
     # always rank it identically — ties resolved by luck would have them race
     # for the same task more often than necessary.
     eligible.sort(key=lambda t: (-int(t["priority"]), t["id"]))
-    return eligible[:limit], warnings
+
+    # Work in flight holds its files: a claimed task, then each one chosen here.
+    held = [(t["id"], t["touches"]) for t in tasks if state.get(t["id"]) == "claimed"]
+    chosen: list[dict[str, Any]] = []
+    for task in eligible:
+        if len(chosen) >= limit:
+            break
+        clash = next(
+            (
+                (other, path)
+                for other, paths in held
+                for path in task["touches"]
+                if any(_overlaps(path, p) for p in paths)
+            ),
+            None,
+        )
+        if clash:
+            warnings.append(
+                f"{task['id']}: touches {clash[1]}, as {clash[0]} does — held back so "
+                "the two do not run at once"
+            )
+            continue
+        chosen.append(task)
+        held.append((task["id"], task["touches"]))
+    return chosen, warnings
+
+
+def _overlaps(a: str, b: str) -> bool:
+    """Could the two paths name a common file? Errs toward yes: a false overlap only
+    serializes two tasks, a missed one costs a merge conflict.
+
+    A glob is cut at its first wildcard and compared by that literal prefix, so `*.py`
+    overlaps everything and `src/*.py` overlaps `src/a/*`; `.`, `/` or `./` is the repo."""
+    if not a.strip() or not b.strip():
+        return False
+    a, b = (p.strip().strip("/").removeprefix("./") for p in (a, b))
+    a, b = ("" if p == "." else p for p in (a, b))
+    cut = [min((p.find(c) for c in "*?[" if c in p), default=-1) for p in (a, b)]
+    if -1 not in cut:
+        pa, pb = a[: cut[0]], b[: cut[1]]
+        return pa.startswith(pb) or pb.startswith(pa)
+    if cut[0] != -1 or cut[1] != -1:
+        glob, lit = (a, b) if cut[0] != -1 else (b, a)
+        pre = glob[: min(c for c in cut if c != -1)]
+        return lit.startswith(pre) or pre.startswith(lit) or fnmatch.fnmatchcase(lit, glob)
+    return not a or not b or a == b or a.startswith(b + "/") or b.startswith(a + "/")
 
 
 def _profile_capabilities() -> set[str]:

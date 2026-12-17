@@ -35,7 +35,10 @@ A plan with no `**Status**` line at all predates the review record — ask once
 whether it is approved and record the answer in its header.
 
 Everything below is the same either way. The table columns are:
-`T# | Description | Location | Size | Depends | Gate | Tests`
+`T# | Description | Location | Size | Depends | Touches | Gate | Tests`
+
+Pass each comma-separated Touches entry as `--touches <path>` (repeatable; skip
+`—`) so the selector keeps overlapping tasks out of one batch.
 
 **Steps:**
 
@@ -61,6 +64,7 @@ Everything below is the same either way. The table columns are:
      --size M \
      --workspace FRONTEND \
      --deps t-3f8a91c2 \
+     --touches src/registry.py \
    ```
 
 3. `create_task.py` writes `arsenal/tasks/<id>.md`; fill in its body and replace the

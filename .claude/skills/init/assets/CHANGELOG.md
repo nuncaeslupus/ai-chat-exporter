@@ -18,6 +18,21 @@ being a changelog nobody reads.
 
 Format: `## [X.Y.Z] - YYYY-MM-DD`, newest first, plain bullets below.
 
+## [5.57.0] - 2026-12-17
+
+- **Tasks can declare `touches:`** — the files, directories or globs they edit
+  (`/queue-add --touches PATH`, repeatable). `task_select.py` never puts two
+  overlapping tasks in one parallel batch, nor starts one that overlaps a
+  claimed task; it names the task holding the file. Declare it for registries,
+  entry points and generated files, so logically independent tasks stop
+  conflicting on every merge after the first.
+- **`design` plans get a Touches column.** `validate_plan.py` warns when two
+  tasks with no Depends path between them touch the same file.
+- **Worker loop: shared-file guidance.** The orchestrator, not workers, writes
+  the Evidence log at merge; regenerate
+  generated files instead of hand-merging; re-dispatch on the new default
+  branch instead of merging it back into each PR.
+
 ## [5.56.0] - 2026-12-17
 
 - **Install and update PRs stay reviewable by CodeRabbit.** When `review-bots` includes `coderabbitai[bot]`, `/init` writes a managed `.coderabbit.yaml` whose `reviews.path_filters` exclude `claude-arsenal/**` and each vendored skill. The vendored bundle no longer counts toward CodeRabbit's per-PR file limit, so a PR that re-vendors it is no longer skipped as "Too many files". A `.coderabbit.yaml` of your own is never edited: `/init` prints the lines to add. Drop the managed header line to take the file over.

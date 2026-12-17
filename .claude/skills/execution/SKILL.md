@@ -89,7 +89,8 @@ exact command, commit SHA and environment provenance (`ci`, `local`, or a projec
 tag). The `gate-check` skill's `run_gate.py --id <task> <measured>` reports PASS/FAIL. A task is done when its gate passes and the row is recorded; a
 plan with no Gate column predates the convention, so skip the record there. A queue
 task's own gate (the fenced block in `arsenal/tasks/<id>.md`, run by `gate_run.sh`)
-is a separate mechanism and needs no Evidence-log row.
+is a separate mechanism and needs no Evidence-log row. A worker in a parallel
+batch reports its row instead of writing it; the orchestrator records it at merge.
 
 ### Step 3: Check
 

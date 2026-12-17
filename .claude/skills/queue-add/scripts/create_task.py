@@ -181,6 +181,7 @@ def build(
     workspace: str | None,
     max_attempts: int | None,
     body: str,
+    touches: list[str] | None = None,
 ) -> tuple[str, str]:
     """Return (task_id, file contents). Raises ValueError on a bad dep or title."""
     known = existing_ids(tasks_dir)
@@ -240,6 +241,8 @@ def build(
         extra += f"requires: [{', '.join(requires)}]\n"
     if tags:
         extra += f"tags: [{', '.join(tags)}]\n"
+    if touches:
+        extra += f"touches: [{', '.join(touches)}]\n"
     if workspace:
         extra += f"workspace: {workspace}\n"
     if max_attempts is not None and max_attempts != 3:
@@ -277,6 +280,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--deps", action="append", default=[], help="repeatable task id")
     parser.add_argument("--requires", action="append", default=[], help="e.g. surface:cli")
     parser.add_argument("--tag", action="append", default=[], dest="tags")
+    parser.add_argument(
+        "--touches",
+        action="append",
+        default=[],
+        help="repeatable path, directory or glob the task edits; overlapping tasks run apart",
+    )
     parser.add_argument("--workspace")
     parser.add_argument("--max-attempts", type=int, dest="max_attempts")
     parser.add_argument(
@@ -312,6 +321,7 @@ def main(argv: list[str] | None = None) -> int:
             workspace=args.workspace,
             max_attempts=args.max_attempts,
             body=args.body,
+            touches=args.touches,
         )
     except ValueError as exc:
         print(f"create_task: {exc}", file=sys.stderr)

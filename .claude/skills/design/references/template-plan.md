@@ -53,12 +53,14 @@
 
 The **Gate** column is required: a measurable acceptance condition `<metric> <op> <threshold>` (ops `< <= > >= == !=`), derived from the spec's success criteria — the objective pass/fail for the task, not just "tests pass." The `gate-check` skill defines the grammar.
 
-| T# | Description | Service | Size | Depends | Gate | Tests |
-|----|-------------|---------|------|---------|------|-------|
-| T1 | <description> | <service> | S/M/L | — | `<metric> <op> <threshold>` | `test_<what>_<condition>_<expected_result>` in `<file>` — <one-sentence assertion> |
-| T2 | <description> | <service> | S/M/L | T1 | `<metric> <op> <threshold>` | `test_<what>_<condition>_<expected_result>` in `<file>` — <one-sentence assertion> |
-| T3 | <description> | <service> | S/M/L | T1 | `<metric> <op> <threshold>` | `test_<what>_<condition>_<expected_result>` in `<file>` — <one-sentence assertion> |
-| T4 | <description> | <service> | S/M/L | T2, T3 | `<metric> <op> <threshold>` | `test_<what>_<condition>_<expected_result>` in `<file>` — <one-sentence assertion> |
+**Touches** names the shared files a task edits (registries, entry points, generated files, docs listings); `—` if none. Two tasks with no Depends path between them run in parallel, so one shared file means a conflict on every merge after the first — `validate_plan.py` warns; add a Depends edge. Seed it into each task as `touches:`.
+
+| T# | Description | Service | Size | Depends | Touches | Gate | Tests |
+|----|-------------|---------|------|---------|---------|------|-------|
+| T1 | <description> | <service> | S/M/L | — | — | `<metric> <op> <threshold>` | `test_<what>_<condition>_<expected_result>` in `<file>` — <one-sentence assertion> |
+| T2 | <description> | <service> | S/M/L | T1 | — | `<metric> <op> <threshold>` | `test_<what>_<condition>_<expected_result>` in `<file>` — <one-sentence assertion> |
+| T3 | <description> | <service> | S/M/L | T1 | — | `<metric> <op> <threshold>` | `test_<what>_<condition>_<expected_result>` in `<file>` — <one-sentence assertion> |
+| T4 | <description> | <service> | S/M/L | T2, T3 | — | `<metric> <op> <threshold>` | `test_<what>_<condition>_<expected_result>` in `<file>` — <one-sentence assertion> |
 
 **Status legend**: ☐ not started · ◐ in progress · ☑ merged
 
