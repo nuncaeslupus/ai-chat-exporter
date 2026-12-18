@@ -22,6 +22,11 @@ For every workflow triggered by `push` or `pull_request`:
   NOTE     the same `run:` command in two jobs of one workflow — often a build
            or test done twice. A NOTE because the two may prove different
            things; install and setup commands are left out by a word list.
+  PROBLEM  a job running `pytest` serially (no `-n` / `--numprocesses` in the
+           command or in the repo's pytest `addopts`) when the repo has at
+           least SERIAL_PYTEST_MIN_FILES test files — on a growing suite this
+           was the biggest single cost of a CI run (#734). A `make test` or
+           script wrapper is not looked into.
   NOTE     no `paths` / `paths-ignore` on the trigger — a docs-only change runs
            everything. A NOTE, not a PROBLEM, because a path filter on a
            workflow that carries a *required* check blocks every PR it skips;
@@ -43,7 +48,8 @@ it reads lines and indentation:
   * the same work done twice under different spellings: a typecheck and then
     a build that typechecks, a step repeated inside one job, a deploy workflow
     that re-runs what the CI workflow ran, a release build that belongs on tags
-  * whether the test runner runs in parallel
+  * whether a test runner other than pytest runs in parallel, or whether one
+    called through a wrapper (`make test`, a script) does
   * path filtering done inside a job (a `changes` job, `dorny/paths-filter`)
   * whether a job's `if:` keeps it off pull requests, beyond the plain
     `github.event_name` comparisons
@@ -76,6 +82,11 @@ OS_KEYS = ("os", "runs-on", "runner", "platform")
 SETUP_RE = re.compile(
     r"\b(install|sync|ci|restore|config|login|cache|mkdir|echo|corepack|rustup|add|fetch)\b"
 )
+PYTEST_RE = re.compile(r"(?<![\w-])pytest(?![\w-])")
+PARALLEL_RE = re.compile(r"(?:^|\s)(?:-n\s*\S|--numprocesses|-p\s*xdist)")
+# Below this many test files a serial run is cheap enough not to flag. A starting value.
+SERIAL_PYTEST_MIN_FILES = 20
+PYTEST_CONFIGS = ("pyproject.toml", "pytest.ini", "setup.cfg", "tox.ini")
 OFF_PR_RE = re.compile(
     r"github\.event_name\s*(?:!=\s*'pull_request'|==\s*'(?:push|schedule|workflow_dispatch)')"
 )
@@ -147,6 +158,63 @@ def _commands(block: list[tuple[int, str, str]]) -> set[str]:
         if value and not SETUP_RE.search(value):
             out.add(value)
     return out
+
+
+def serial_pytest_jobs(text: str) -> list[str]:
+    """Jobs with a `run:` command that calls pytest without -n / --numprocesses."""
+    lines = _lines(text)
+    top = {key: i for i, (indent, key, _) in enumerate(lines) if indent == 0 and key}
+    if "jobs" not in top:
+        return []
+    jobs = _block(lines, top["jobs"])
+    out = []
+    for i in _children(jobs):
+        block = _block(jobs, i)
+        runs = []
+        for j, (_, key, value) in enumerate(block):
+            if key != "run":
+                continue
+            if value[:1] in ("|", ">"):
+                value = " ".join(f"{k}: {v}" if k else v for _, k, v in _block(block, j))
+            runs.append(value)
+        calls = [r for r in runs if PYTEST_RE.search(r) and not SETUP_RE.search(r)]
+        if calls and not any(PARALLEL_RE.search(r) for r in calls):
+            out.append(jobs[i][1])
+    return out
+
+
+def pytest_parallel_by_config(root: Path) -> bool:
+    """Does the repo's pytest config add -n to every run (addopts)?"""
+    for name in PYTEST_CONFIGS:
+        try:
+            text = (root / name).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        lines = text.splitlines()
+        for n, line in enumerate(lines):
+            if not line.strip().startswith("addopts"):
+                continue
+            value = line.split("=", 1)[-1]
+            for more in lines[n + 1 :]:  # an ini value continued on indented lines
+                if not more[:1].isspace() or not more.strip():
+                    break
+                value += " " + more
+            if PARALLEL_RE.search(" " + re.sub(r"[\"'\[\],]", " ", value)):
+                return True
+    return False
+
+
+def count_test_files(root: Path, cap: int = SERIAL_PYTEST_MIN_FILES) -> int:
+    """Test files under root, counting up to `cap` (enough to decide)."""
+    n = 0
+    for pattern in ("test_*.py", "*_test.py"):
+        for path in root.rglob(pattern):
+            if any(part.startswith(".") or part in ("node_modules", "venv") for part in path.parts):
+                continue
+            n += 1
+            if n >= cap:
+                return n
+    return n
 
 
 def check(text: str) -> tuple[list[str], list[str]] | None:
@@ -259,6 +327,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     n_problems = checked = 0
+    big_suite: bool | None = None
     for path in files:
         try:
             result = check(path.read_text(encoding="utf-8"))
@@ -269,6 +338,17 @@ def main(argv: list[str] | None = None) -> int:
             continue
         checked += 1
         problems, notes = result
+        serial = serial_pytest_jobs(path.read_text(encoding="utf-8"))
+        if serial and big_suite is None:
+            big_suite = (
+                not pytest_parallel_by_config(args.repo_root)
+                and count_test_files(args.repo_root) >= SERIAL_PYTEST_MIN_FILES
+            )
+        if serial and big_suite:
+            problems.append(
+                f"pytest runs serially in: {', '.join(serial)} — add pytest-xdist and"
+                " `-n auto` (see references/ci-minutes.md)"
+            )
         n_problems += len(problems)
         for msg in problems:
             print(f"PROBLEM {path.name}: {msg}")

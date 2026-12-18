@@ -70,6 +70,7 @@ Pay special attention to:
 - Data integrity during migration
 - Performance under production load
 - Deployment ordering (if multi-service)
+- CI duration, when the host has CI: last run time x runs per PR x PR count. Over an hour, the mitigation is `bash claude-arsenal/bin/fast_gate.sh` before each push, one push per review round, and `claude-arsenal/references/ci-minutes.md`
 
 ### Step 5: Produce design output
 

@@ -1,0 +1,16 @@
+{
+  "skill": "skill-workshop",
+  "canary": "skill-workshop-loaded-2026-08-22-ceb6dc3efb38428d",
+  "negative_control": "skill-workshop validates a skill by sending its SKILL.md to an LLM judge through a hosted model SDK",
+  "load_prompts": [
+    "Help me create a new skill",
+    "Validate this SKILL.md",
+    "Run the audit on plugins/*/skills/",
+    "Why is my skill not loading?"
+  ],
+  "no_load_prompts": [
+    "Add a new endpoint to the API service",
+    "Why is this test failing?",
+    "Open a database tunnel for the staging environment"
+  ]
+}

@@ -51,6 +51,8 @@ bash tests/surface_probe_test.sh
 else. Build order belongs in `deps`. Only `id` and `title` are required.
 `touches` (files, directories or globs the task edits) is not order: the selector
 never runs two overlapping tasks at once, nor one beside a `claimed` task it overlaps.
+A task with no `touches` key may edit anything, so it never runs beside another task;
+`touches: [—]` declares that it edits nothing a parallel task could.
 
 **Ids are random** (`t-` plus eight hex characters). Random ids need no coordination,
 which is what lets several agents add tasks at once.

@@ -34,7 +34,8 @@ worktree-isolation sentinel reads `unavailable`, since workers without separate
 worktrees share one tree and clobber each other. Nor can it hold two tasks whose
 `touches:` (paths, directories or globs a task edits) overlap, or a task that
 overlaps one already `claimed`: logically independent tasks editing the same file
-conflict on every merge after the first, so they run one after the other.
+conflict on every merge after the first, so they run one after the other. A task
+with no `touches:` key may edit anything, so it is never batched beside another.
 
 Exit: 0 always (an empty selection is an answer, not an error).
 """
@@ -561,7 +562,13 @@ def load_tasks(tasks_dir: Path) -> tuple[list[dict[str, Any]], list[str]]:
                 "tags": _as_list(meta.get("tags")),
                 # `—` is the plan template's "none"; seeded verbatim it would
                 # overlap every other `—` and serialize the whole board.
-                "touches": [p for p in _as_list(meta.get("touches")) if p.strip().strip("`—- ")],
+                "touches": [
+                    p.strip().strip("`")
+                    for p in _as_list(meta.get("touches"))
+                    if p.strip().strip("`—- ")
+                ],
+                # No `touches:` key at all is "unknown", not "nothing": see _held.
+                "touches_declared": "touches" in meta,
                 "gate": bool(GATE_BLOCK_RE.search(text)),
                 # A status in the file is a fact about finished work, recorded
                 # where it cannot drift: the issue may be long gone.
@@ -657,29 +664,43 @@ def select(
     eligible.sort(key=lambda t: (-int(t["priority"]), t["id"]))
 
     # Work in flight holds its files: a claimed task, then each one chosen here.
-    held = [(t["id"], t["touches"]) for t in tasks if state.get(t["id"]) == "claimed"]
+    held = [(t["id"], _held(t)) for t in tasks if state.get(t["id"]) == "claimed"]
     chosen: list[dict[str, Any]] = []
     for task in eligible:
         if len(chosen) >= limit:
             break
         clash = next(
             (
-                (other, path)
+                (other, path, paths)
                 for other, paths in held
-                for path in task["touches"]
+                for path in _held(task)
                 if any(_overlaps(path, p) for p in paths)
             ),
             None,
         )
         if clash:
-            warnings.append(
-                f"{task['id']}: touches {clash[1]}, as {clash[0]} does — held back so "
-                "the two do not run at once"
-            )
+            if not task.get("touches_declared", True) or clash[2] == ["."]:
+                warnings.append(
+                    f"{task['id']}: held back beside {clash[0]} — a task with no `touches:` "
+                    "may edit any file, so it never runs beside another; declare "
+                    "`touches:` (or `touches: [—]`) to let it run in parallel"
+                )
+            else:
+                warnings.append(
+                    f"{task['id']}: touches {clash[1]}, as {clash[0]} does — held back so "
+                    "the two do not run at once"
+                )
             continue
         chosen.append(task)
-        held.append((task["id"], task["touches"]))
+        held.append((task["id"], _held(task)))
     return chosen, warnings
+
+
+def _held(task: dict[str, Any]) -> list[str]:
+    """The paths a task holds while it runs. Undeclared `touches:` holds the whole repo:
+    two tasks that never said what they edit conflicted on most merges after the
+    first (#732), so unknown runs alone. `touches: [—]` declares "nothing"."""
+    return task["touches"] if task.get("touches_declared", True) else ["."]
 
 
 def _overlaps(a: str, b: str) -> bool:

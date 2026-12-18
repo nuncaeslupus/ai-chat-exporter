@@ -36,6 +36,9 @@
 # With no preflight-gate declared, the default level runs host-gate instead and
 # says so: slower, never weaker. With neither, it prints `gate: none`.
 #
+# Either way, a host-authored skill in the change is checked by skill_rubric.sh
+# (skill-workshop's validator); a failure fails the gate and writes no receipt.
+#
 # SECURITY: both commands run verbatim, like host-gate in open_task_pr.sh. They
 # come from arsenal/config.toml, which is host-owned and reviewed like any other
 # file in the repo — but they are code, not data.
@@ -57,7 +60,7 @@ while (( $# )); do
         --full) FULL=1; shift ;;
         --as-committed) AS_COMMITTED=1; shift ;;
         --base) BASE_REF="${2:?--base needs a ref}"; shift 2 ;;
-        -h|--help) sed -n '2,43p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,46p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "fast_gate: unknown argument '$1'" >&2; exit 2 ;;
     esac
 done
@@ -90,11 +93,8 @@ if (( ! FULL )); then
         echo "fast_gate: no preflight-gate declared — running the full host-gate instead. Declare a change-scoped one in arsenal/config.toml so review rounds stop paying for the whole suite." >&2
     fi
 fi
-if [[ -z "${gate}" ]]; then
-    echo "gate: none"
-    echo "fast_gate: neither preflight-gate nor host-gate is declared — nothing ran" >&2
-    exit 0
-fi
+NO_GATE=0
+[[ -z "${gate}" ]] && NO_GATE=1
 
 # The tree this run certifies, or empty when there is none to name.
 gate_tree() {
@@ -131,7 +131,7 @@ receipt_dir() {  # the main checkout's, so a worker worktree's receipt counts at
     printf '%s/tmp/arsenal-gate/receipts\n' "${root}"
 }
 tree=""
-if (( FULL )); then
+if (( FULL && ! NO_GATE )); then
     tree="$(gate_tree)"
     receipt="$(receipt_dir)/${tree}"
     if [[ -n "${tree}" && -f "${receipt}" ]] \
@@ -158,12 +158,23 @@ else
 fi
 export ARSENAL_GATE_BASE ARSENAL_CHANGED_FILES="${changed}"
 
+# Host-authored skills in the change must pass skill-workshop's rubric, gate or
+# no gate: the skill-edit hook only makes a session load it, this runs it.
+skill_rc=0
+bash "${SCRIPT_DIR}/skill_rubric.sh" <<<"${changed}" || skill_rc=$?
+if (( NO_GATE )); then
+    echo "gate: none"
+    echo "fast_gate: neither preflight-gate nor host-gate is declared — nothing ran" >&2
+    exit "${skill_rc}"
+fi
+
 n=0
 [[ -n "${changed}" ]] && n="$(grep -c . <<<"${changed}")"
 echo "fast_gate: running ${level} over ${n} changed file(s) since ${BASE_REF}: ${gate}" >&2
 rc=0
 # Through quiet_run.sh: a long log stays on disk and the session gets a summary.
 bash "$(dirname "${BASH_SOURCE[0]}")/quiet_run.sh" "gate-${level}" -- bash -c "${gate}" || rc=$?
+(( rc == 0 )) && rc="${skill_rc}"
 if (( rc == 0 )) && [[ -n "${tree}" && "$(gate_tree)" == "${tree}" ]]; then
     dir="$(receipt_dir)"
     if mkdir -p "${dir}" 2>/dev/null; then

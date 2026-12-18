@@ -88,7 +88,8 @@ dispatches that many workers at once. Run when the queue has open tasks:
      re-select after that task merges rather than ending the loop. Each wait is
      a round under step 2's cap, so a claim that never merges still ends it.
    - **No two tasks in the batch share a file.** Overlapping `touches:` run
-     one after the other (§ Per-task PRs, *Shared files*).
+     one after the other, and a task with no `touches:` runs alone
+     (§ Per-task PRs, *Shared files*).
    - **No task in the batch can block another in it.** A task whose dep is not
      yet `done` is not eligible at all, so a blocked dependent cannot be
      selected alongside the dep it waits on. This needs no separate rule.
