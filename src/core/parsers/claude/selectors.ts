@@ -73,7 +73,11 @@ export const CLAUDE_SELECTORS: SelectorSet = {
     // pass picks the first candidate that is actually taller than its
     // viewport, so this does not have to name the exact utility-class chain
     // `conversationContainer` does -- the chain that has gone stale twice.
-    scrollContainer: 'div.overflow-y-auto, div.overflow-y-scroll',
+    // `[data-autoscroll-container]` is the live scroller since the 2026-12
+    // rebuild (probed 2026-12-18): it carries no overflow class at all, so
+    // without it the pass found nothing to scroll and exported only the turns
+    // on screen.
+    scrollContainer: '[data-autoscroll-container], div.overflow-y-auto, div.overflow-y-scroll',
     // A response still being written. The scroll-to-load pass skips the whole
     // conversation while one is live rather than scrolling a streaming turn
     // out from under the user.
@@ -114,12 +118,19 @@ export const CLAUDE_SELECTORS: SelectorSet = {
       'div[data-test-render-count], div[data-testid="user-message"], [data-user-message-bubble], div[data-is-streaming], div.standard-markdown, div.progressive-markdown, div.font-claude-response',
 
     // User message specific selectors
-    userMessageContent: 'div[data-testid="user-message"] p.whitespace-pre-wrap',
+    // Project transcripts (claude.ai/code/project, probed 2026-12-18) hold the
+    // user's text in `[data-prose-font]`, with no `p.whitespace-pre-wrap`.
+    userMessageContent:
+      'div[data-testid="user-message"] p.whitespace-pre-wrap, div[data-testid="user-message"] [data-prose-font]',
     userUploadedImages: 'div.relative.group\\/thumbnail img',
     userImageContainer: 'div.relative.group\\/thumbnail',
 
     // Assistant message specific selectors
-    assistantMessageContent: 'div.standard-markdown, div.progressive-markdown',
+    // Project transcripts drop the `standard-markdown` class; the reply body
+    // is the `[data-alluvium]` element (which on /chat/ pages is the same
+    // node as `div.standard-markdown`, so nothing is read twice).
+    assistantMessageContent:
+      'div.standard-markdown, div.progressive-markdown, [data-testid="assistant-message"] [data-alluvium]',
 
     // Artifacts/Canvases selectors.
     // The cell is matched on its own, NOT via a wrapper class: claude.ai's

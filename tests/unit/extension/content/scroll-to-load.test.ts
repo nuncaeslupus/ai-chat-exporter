@@ -74,9 +74,10 @@ function chatgptUnitHtml(index: number): string {
  */
 function buildScroller(
   options: { contentHeight: number; mount: (scrollTop: number) => string },
-  url = 'https://claude.ai/chat/abc123'
+  url = 'https://claude.ai/chat/abc123',
+  page = PAGE
 ): { doc: Document; scroller: HTMLElement } {
-  const dom = new JSDOM(PAGE, { url });
+  const dom = new JSDOM(page, { url });
   const doc = dom.window.document;
   const scroller = doc.getElementById('scroller')!;
   const inner = doc.getElementById('inner')!;
@@ -106,7 +107,8 @@ function buildScroller(
 function buildVirtualized(
   total: number,
   html: (index: number) => string = turnHtml,
-  url?: string
+  url?: string,
+  page?: string
 ): { doc: Document; scroller: HTMLElement } {
   return buildScroller(
     {
@@ -120,7 +122,8 @@ function buildVirtualized(
           .join('');
       },
     },
-    url
+    url,
+    page
   );
 }
 
@@ -231,6 +234,137 @@ describe('scroll-to-load', () => {
 
     expect(result.conversation?.pairs).toHaveLength(0);
     expect(result.drift).toEqual(drift);
+  });
+
+  it('finds the 2026-12 Claude scroller, which carries no overflow class', async () => {
+    vi.useFakeTimers();
+    // Probed live on claude.ai 2026-12-18: the only scrollable element is
+    // `div[data-autoscroll-container]` with no `overflow-*` utility class, and
+    // turns are `#transcript-row > article > #assistant-message` /
+    // `#user-message` -- no `data-test-render-count`. The class-only selector
+    // found no scroller, so the pass never ran and the export held only the
+    // turns on screen.
+    const page = `<!DOCTYPE html><html><body>
+      <div data-autoscroll-container="" id="scroller">
+        <div data-testid="transcript-list" role="feed"><div id="inner"></div></div>
+      </div>
+    </body></html>`;
+    const html = (index: number): string => {
+      const n = Math.floor(index / 2);
+      return index % 2 === 0
+        ? `<div data-testid="transcript-row"><article><div data-testid="user-message">
+             <p class="whitespace-pre-wrap">question ${n}</p></div></article></div>`
+        : `<div data-testid="transcript-row"><article>
+             <div data-testid="assistant-message" data-is-streaming="false">
+             <div class="standard-markdown"><p>answer ${n}</p></div></div></article></div>`;
+    };
+    const { doc } = buildVirtualized(6, html, undefined, page);
+    const parser = new ClaudeParser(doc);
+    expect(parser.parse().conversation?.pairs.length).toBeLessThan(3);
+
+    const result = await run(parser, doc);
+
+    expect(result.conversation?.pairs.map((pair) => pair.question.content)).toEqual([
+      'question 0',
+      'question 1',
+      'question 2',
+    ]);
+    expect(result.conversation?.pairs.map((pair) => pair.answer.content)).toEqual([
+      'answer 0',
+      'answer 1',
+      'answer 2',
+    ]);
+  });
+
+  it('stitches project transcripts whose answers span several messages', async () => {
+    vi.useFakeTimers();
+    // A project transcript answers each question with two assistant messages
+    // (probed live 2026-12-18), so a window often holds only the first half of
+    // an answer. Without a stable pair id the half and the whole read as two
+    // different exchanges and the export printed both.
+    const page = `<!DOCTYPE html><html><body>
+      <div data-autoscroll-container="" id="scroller"><div id="inner"></div></div>
+    </body></html>`;
+    const html = (index: number): string => {
+      const n = Math.floor(index / 3);
+      if (index % 3 === 0) {
+        return `<div data-turn-key="u${n}"><div data-testid="user-message">
+          <div data-prose-font=""><p>question ${n}</p></div></div></div>`;
+      }
+      return `<div data-testid="assistant-message" data-turn-key="a${index}" data-is-streaming="false">
+        <div data-alluvium=""><p>answer ${n} part ${index % 3}</p></div></div>`;
+    };
+    const { doc } = buildVirtualized(9, html, 'https://claude.ai/code/project/chan_TEST', page);
+    const parser = new ClaudeParser(doc);
+
+    const result = await run(parser, doc);
+
+    expect(result.conversation?.pairs.map((pair) => pair.question.content)).toEqual([
+      'question 0',
+      'question 1',
+      'question 2',
+    ]);
+    expect(result.conversation?.pairs.map((pair) => pair.answer.content)).toEqual([
+      'answer 0 part 1\n\nanswer 0 part 2',
+      'answer 1 part 1\n\nanswer 1 part 2',
+      'answer 2 part 1\n\nanswer 2 part 2',
+    ]);
+  });
+
+  it('joins a window whose answer misses a not-yet-rendered middle message', async () => {
+    vi.useFakeTimers();
+    // A project transcript mounts a message as an empty placeholder until it
+    // is measured, so the window at rest reads parts 1 + 3 of an answer and the
+    // next one up reads 1 + 2 + 3. The shorter is not a substring of the
+    // longer, which is what used to stop the join (live 2026-12-18).
+    const page = `<!DOCTYPE html><html><body>
+      <div data-autoscroll-container="" id="scroller"><div id="inner"></div></div>
+    </body></html>`;
+    const row = (index: number, scrollTop: number, max: number): string => {
+      const n = Math.floor(index / 4);
+      const part = index % 4;
+      if (part === 0) {
+        return `<div data-turn-key="u${n}"><div data-testid="user-message">
+          <div data-prose-font=""><p>question ${n}</p></div></div></div>`;
+      }
+      const placeholder = n === 2 && part === 2 && scrollTop === max;
+      return `<div data-testid="assistant-message" data-turn-key="a${index}" data-is-streaming="false">
+        ${placeholder ? '' : `<div data-alluvium=""><p>answer ${n} part ${part}</p></div>`}</div>`;
+    };
+    // Rows a tenth of the viewport and 18 of them, so the window at rest and
+    // the next one up both hold exchange 2 whole (as the live list does): its
+    // middle part is a placeholder in the first and rendered in the second.
+    const ROW = VIEWPORT / 10;
+    const total = 18;
+    const max = total * ROW - VIEWPORT;
+    const { doc } = buildScroller(
+      {
+        contentHeight: total * ROW,
+        mount: (scrollTop) => {
+          const first = Math.floor(scrollTop / ROW);
+          const last = Math.floor((scrollTop + VIEWPORT - 1) / ROW);
+          return Array.from({ length: total }, (_, index) => index)
+            .filter((index) => index >= first && index <= last)
+            .map((index) => row(index, scrollTop, max))
+            .join('');
+        },
+      },
+      'https://claude.ai/code/project/chan_TEST',
+      page
+    );
+
+    const result = await run(new ClaudeParser(doc), doc);
+
+    expect(result.conversation?.pairs.map((pair) => pair.question.content)).toEqual([
+      'question 0',
+      'question 1',
+      'question 2',
+      'question 3',
+      'question 4',
+    ]);
+    expect(result.conversation?.pairs[2]?.answer.content).toBe(
+      'answer 2 part 1\n\nanswer 2 part 2\n\nanswer 2 part 3'
+    );
   });
 
   it('restores the scroll position the user was at', async () => {

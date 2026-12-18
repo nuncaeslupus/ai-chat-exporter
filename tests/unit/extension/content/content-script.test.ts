@@ -210,6 +210,28 @@ describe('content-script degraded-export reporting (lo-872a)', () => {
     });
   });
 
+  it('warns about nothing on a Claude project transcript, which has no chat to enrich', async () => {
+    const pairs = [createTestQAPair(0, 'Q', 'A')];
+    const conversation = {
+      ...createTestConversation(pairs),
+      platform: 'claude' as const,
+      url: 'https://claude.ai/code/project/chan_TEST',
+    };
+    mockParse.mockReturnValue({ success: true, conversation });
+    mockExport.mockResolvedValue({ success: true, blob: new Blob(['# hi']) });
+    mockExtractIds.mockReturnValue(null);
+
+    const listener = await loadMessageListener();
+    const sendResponse = vi.fn();
+    listener({ type: 'export_conversation', format: 'md' }, {}, sendResponse);
+
+    await vi.waitFor(() => {
+      expect(sendResponse).toHaveBeenCalled();
+    });
+    expect(mockFetchApiData).not.toHaveBeenCalled();
+    expect(sendResponse).toHaveBeenCalledWith({ success: true });
+  });
+
   it('reports the fetch-failed warning key (not prose) when the Claude API returns nothing (D-26)', async () => {
     const pairs = [createTestQAPair(0, 'Q', 'A')];
     const conversation = { ...createTestConversation(pairs), platform: 'claude' as const };

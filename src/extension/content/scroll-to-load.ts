@@ -156,13 +156,19 @@ function overlapLength(incoming: QAPair[], collected: QAPair[]): number {
  * the one with less of its answer would be the copy thrown away. A parser that
  * leaves the id regenerated per parse never subsumes, which costs it only the
  * duplicate this fold removes.
+ *
+ * The longer answer need not *contain* the shorter one: a Claude project
+ * transcript renders a message as an empty placeholder until it is measured,
+ * so one window reads `A1 + A3` and the next `A1 + A2 + A3`. With the id
+ * already proving it is the same turn, requiring a substring made every such
+ * window fail to join and the export printed the conversation once per
+ * window (192 pairs for 22 questions, measured live 2026-12-18).
  */
 function subsumes(whole: QAPair, part: QAPair): boolean {
   return (
     whole.id === part.id &&
     whole.question.content === part.question.content &&
-    whole.answer.content.length > part.answer.content.length &&
-    whole.answer.content.includes(part.answer.content)
+    whole.answer.content.length > part.answer.content.length
   );
 }
 
