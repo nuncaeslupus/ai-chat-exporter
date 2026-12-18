@@ -55,7 +55,8 @@ Keep one synthetic fixture per type. Missing types are work to do.
 | ChatGPT  | scheduled task, 2026-11 app shell                                                         | yes     |
 | ChatGPT  | image generation, image-only reply (2026-12)                                              | yes     |
 | ChatGPT  | project chat (same DOM as a normal chat, /g/g-p-…/c/… URL)                                | yes     |
-| ChatGPT  | Space pages, file upload, branched/edited message, shared link                            | **no**  |
+| ChatGPT  | edited question (2026-12: "See versions" button, only the current version in the DOM)     | yes     |
+| ChatGPT  | Space pages, file upload, shared link                                                     | **no**  |
 | ChatGPT  | built-in browser and cloud-file edits in chat (Chat + Work merged, 2026-12-14)            | **no**  |
 | Claude   | plain chat, artifact panel                                                                | yes     |
 | Claude   | project chat, research, file/image upload, extended thinking, edited message, shared link | **no**  |
@@ -67,6 +68,15 @@ Keep one synthetic fixture per type. Missing types are work to do.
 | Gemini   | Skills (formerly Gems), Notebooks, file upload, shared link                               | **no**  |
 | Gemini   | Gemini Live voice turns inside a chat (2026-12)                                           | **no**  |
 | Gemini   | Tasks handed off from a chat (Spark merged into chat, Chat/Task switch, 2026-12)          | **no**  |
+
+## Daily run: close one gap
+
+Every daily health-check run, after the checks, picks one type marked **no**
+above (ChatGPT or Gemini first, since Claude can't be scripted from the
+browser), opens or creates an "ACE test" chat of that type, and ships a
+synthetic fixture + test (and the parser fix if needed) that flips the row to
+yes. If a type can't be done (not on the account, needs the user), note why in
+its row and pick another.
 
 ## Live routine (monthly, or when a provider ships a redesign)
 
