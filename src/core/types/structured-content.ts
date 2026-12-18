@@ -165,6 +165,8 @@ export interface StructuredQAPair {
   question: StructuredMessage;
   answer: StructuredMessage;
   selected: boolean;
+  /** See `QAPair.section`. */
+  section?: string;
 }
 
 /**

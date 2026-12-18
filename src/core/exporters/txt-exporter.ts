@@ -97,6 +97,13 @@ export class TextExporter extends BaseExporter {
     const assistantName = this.getRoleName('assistant', conversation.platform);
     const daySeparator = this.daySeparator(options.showMetaInfo);
     for (const [i, pair] of conversation.pairs.entries()) {
+      if (pair.section) {
+        lines.push(
+          pair.section.toUpperCase(),
+          '='.repeat(Math.min(pair.section.length, TXT_WIDTH)),
+          ''
+        );
+      }
       lines.push(...this.formatPair(pair, assistantName, options, daySeparator));
       if (i < conversation.pairs.length - 1) {
         lines.push('');
@@ -207,7 +214,9 @@ export class TextExporter extends BaseExporter {
 
     // Assistant message
     pushDaySeparator(pair.answer.timestamp);
-    lines.push(...this.roleLabel(assistantName, pair.answer.timestamp, options.showMetaInfo));
+    if (pair.answer.role !== 'system') {
+      lines.push(...this.roleLabel(assistantName, pair.answer.timestamp, options.showMetaInfo));
+    }
     lines.push(...this.renderBlocks(pair.answer.blocks));
 
     // Add artifacts if present

@@ -2172,3 +2172,12 @@ kbd {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Whole Claude project loading: progress line and Stop, under the skeletons. */
+.project-progress:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0 16px 12px;
+}

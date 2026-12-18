@@ -142,6 +142,12 @@ export interface QAPair {
   answer: Message;
   /** Whether this pair is selected for export */
   selected: boolean;
+  /**
+   * Heading that opens a new section at this pair: set on the first pair of
+   * each chat when several chats are exported as one document (a Claude
+   * project). Unset for an ordinary single-chat export.
+   */
+  section?: string;
 }
 
 /**

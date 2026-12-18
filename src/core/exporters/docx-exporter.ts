@@ -310,6 +310,20 @@ export class DocxExporter extends BaseExporter {
       ConversationStructureService.collectHeadingLevels(conversation)
     );
     for (const pair of conversation.pairs) {
+      if (pair.section) {
+        sections.push(
+          new Paragraph({
+            children: [
+              safeTextRun({
+                text: pair.section,
+                bold: true,
+                size: ptToHalfPt(this.docxSizes.title),
+              }),
+            ],
+            spacing: { before: 400, after: 200 },
+          })
+        );
+      }
       sections.push(
         ...this.formatPair(pair, options, assistantName, assistantColor, daySeparator, levelMap)
       );
@@ -522,13 +536,15 @@ export class DocxExporter extends BaseExporter {
 
     // Assistant heading
     pushDaySeparator(pair.answer.timestamp);
-    paragraphs.push(
-      this.renderRoleLabel(
-        assistantName,
-        this.formatTimestampSuffix(pair.answer.timestamp, options.showMetaInfo),
-        assistantColor
-      )
-    );
+    if (pair.answer.role !== 'system') {
+      paragraphs.push(
+        this.renderRoleLabel(
+          assistantName,
+          this.formatTimestampSuffix(pair.answer.timestamp, options.showMetaInfo),
+          assistantColor
+        )
+      );
+    }
 
     // Assistant content
     paragraphs.push(...this.renderBlocks(pair.answer.blocks, levelMap));

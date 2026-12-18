@@ -17,6 +17,7 @@ import { isArtifactContent } from '../types';
 import type { MessageResponse } from '../../shared/messages';
 import { WARNING_KEYS } from '../../shared/constants';
 import { getMessage } from '../../shared/i18n';
+import type { ClaudeProjectSummary } from './claude-project-service';
 
 /** The slice of Claude's `__NEXT_DATA__` blob this service reads. */
 interface NextData {
@@ -358,6 +359,61 @@ export class ClaudeApiService {
     }
   }
 
+  /** The organization id for API calls from this page, however it resolves. */
+  static async organizationIdFor(document: Document): Promise<string | null> {
+    return (await this.resolveOrganizationId(document)) ?? this.extractOrganizationId(document);
+  }
+
+  /**
+   * Every pair of a conversation, straight from its API response, on the
+   * branch the user last viewed. Used where there is no DOM to scrape at all
+   * (a chat exported from its project page).
+   */
+  static pairsFromApi(fullApiData: ClaudeApiConversationResponse): QAPair[] {
+    const apiData = this.activeBranch(fullApiData);
+    return this.buildPairsFromApiMessages(apiData, this.extractArtifacts(apiData));
+  }
+
+  /**
+   * One read of a new-style project (channel): its name, or a page of its
+   * main timeline, thread roots or one thread. See `handleClaudeChannelFetch`.
+   */
+  static async fetchChannel(request: {
+    channelId: string;
+    threadId?: string;
+    cursor?: string;
+    name?: boolean;
+    roots?: boolean;
+  }): Promise<unknown> {
+    try {
+      const response = await chrome.runtime.sendMessage<unknown, MessageResponse>({
+        type: 'fetch_claude_channel',
+        data: request,
+      });
+      return response.success ? response.data : null;
+    } catch (error) {
+      console.error('[Claude API Service] Error fetching channel:', error);
+      return null;
+    }
+  }
+
+  /** A classic project's name, instructions, chat list and file names. */
+  static async fetchProject(request: {
+    organizationId: string;
+    projectId: string;
+  }): Promise<ClaudeProjectSummary | null> {
+    try {
+      const response = await chrome.runtime.sendMessage<
+        unknown,
+        MessageResponse<ClaudeProjectSummary>
+      >({ type: 'fetch_claude_project', data: request });
+      return response.success && response.data ? response.data : null;
+    } catch (error) {
+      console.error('[Claude API Service] Error fetching project:', error);
+      return null;
+    }
+  }
+
   /**
    * Fetch conversation data from Claude API via background script
    */
@@ -541,9 +597,21 @@ export class ClaudeApiService {
     return {
       id: apiMessage.uuid,
       role,
-      content: this.extractApiMessageText(apiMessage),
+      content: this.extractApiMessageText(apiMessage) || this.attachedFilesNote(apiMessage),
       ...(timestamp && { timestamp }),
     };
+  }
+
+  /**
+   * "Attached: a.png, b.pdf" for a message that is only files -- otherwise
+   * its question exported blank (12 of 23 empty questions in one live
+   * project, 2026-12-18). Names only: file contents never enter an export.
+   */
+  private static attachedFilesNote(apiMessage: ClaudeApiChatMessage): string {
+    const names = [...(apiMessage.files ?? []), ...(apiMessage.attachments ?? [])]
+      .map((file) => file.file_name)
+      .filter(Boolean);
+    return names.length > 0 ? getMessage('attachedFiles', names.join(', ')) : '';
   }
 
   /**

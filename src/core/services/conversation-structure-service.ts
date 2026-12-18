@@ -73,6 +73,7 @@ export class ConversationStructureService {
       question: this.convertMessage(pair.question),
       answer: this.convertMessage(pair.answer),
       selected: pair.selected,
+      ...(pair.section && { section: pair.section }),
     };
   }
 

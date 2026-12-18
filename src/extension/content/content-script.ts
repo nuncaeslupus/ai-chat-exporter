@@ -7,7 +7,7 @@ import { detectParser } from '../../core/parsers';
 import { getExporter } from '../../core/exporters';
 import { FilenameService } from '../../core/services/filename-service';
 import { ClaudeApiService, type EnrichmentResult } from '../../core/services/claude-api-service';
-import { EXTENSION_NAME, WARNING_KEYS, ERROR_KEYS } from '../../shared/constants';
+import { EXTENSION_NAME, WARNING_KEYS, ERROR_KEYS, MESSAGE_TYPES } from '../../shared/constants';
 import { applyLanguagePreference, getMessage, getUILanguage } from '../../shared/i18n';
 import { SelectionService } from '../../core/services/selection-service';
 import { StorageService } from '../../shared/storage';
@@ -31,6 +31,26 @@ import {
   EMBEDDED_FRAME_REPORT_HTML_ATTR,
 } from '../../core/parsers/chatgpt/selectors';
 import { parseAllTurns } from './scroll-to-load';
+import {
+  buildProjectConversation,
+  extractProjectId,
+  type ClaudeProjectChat,
+} from '../../core/services/claude-project-service';
+import {
+  buildChannelConversation,
+  extractChannelId,
+  pairsFromChannelMessages,
+  threadTitle,
+  type ChannelMessage,
+  type ChannelPage,
+  type ClaudeChannelThread,
+} from '../../core/services/claude-channel-service';
+
+/** How long a fetched project is reused, so preview + export fetch it once. */
+const PROJECT_CACHE_MS = 60_000;
+
+/** claude.ai/code/... pages: Claude Code sessions and project transcripts. */
+const CLAUDE_CODE_PAGE = 'https://claude.ai/code/';
 
 /** How often to check whether the print document has finished loading. */
 const PRINT_POLL_INTERVAL_MS = 100;
@@ -75,8 +95,19 @@ function applySelection(conversation: Conversation, selectedPairIds?: string[]):
  */
 class ContentScript {
   private conversation: Conversation | null = null;
+  private projectCache: {
+    url: string;
+    at: number;
+    result: Promise<{ conversation: Conversation; warnings?: string[] } | null>;
+  } | null = null;
   /** Drift from the most recent parse. Content-free; see `src/core/drift`. */
   private drift: DriftReport | undefined;
+  /** Set by the popup's Stop: the project load keeps the chats it already has. */
+  private projectLoadCancelled = false;
+
+  cancelProjectLoad(): void {
+    this.projectLoadCancelled = true;
+  }
 
   /**
    * Parse on demand (GET_CONVERSATION from the popup). Nothing parses at page
@@ -112,6 +143,24 @@ class ContentScript {
     conversation: Conversation;
     warnings?: string[] | undefined;
   } | null> {
+    const projectId = extractProjectId(window.location.href);
+    const channelId = extractChannelId(window.location.href);
+    if (projectId || channelId) {
+      this.drift = undefined;
+      const url = window.location.href;
+      if (this.projectCache?.url !== url || Date.now() - this.projectCache.at > PROJECT_CACHE_MS) {
+        const result = projectId
+          ? this.parseClaudeProject(projectId, url)
+          : this.parseClaudeChannel(channelId ?? '', url);
+        this.projectCache = { url, at: Date.now(), result };
+        // A failed fetch must not be served from the cache on the next try.
+        void result.then((value) => {
+          if (!value && this.projectCache?.result === result) this.projectCache = null;
+        });
+      }
+      return this.projectCache.result;
+    }
+
     const parser = detectParser();
     if (!parser) {
       this.drift = undefined;
@@ -131,6 +180,137 @@ class ContentScript {
         pairs: SelectionService.assignStableIds(parseResult.conversation.pairs),
       },
       warnings: parseResult.warnings,
+    };
+  }
+
+  /**
+   * A whole classic Claude project as one conversation, read from the API:
+   * the project page itself holds no turns to parse. A chat that fails to
+   * load is left out and reported as a warning rather than failing the rest.
+   */
+  private async parseClaudeProject(
+    projectId: string,
+    url: string
+  ): Promise<{ conversation: Conversation; warnings?: string[] } | null> {
+    const organizationId = await ClaudeApiService.organizationIdFor(document);
+    if (!organizationId) return null;
+    const summary = await ClaudeApiService.fetchProject({ organizationId, projectId });
+    if (!summary) return null;
+
+    const chats: ClaudeProjectChat[] = [];
+    const warnings: string[] = [];
+    this.projectLoadCancelled = false;
+    // ponytail: one chat at a time, to stay a polite client of claude.ai; a
+    // small concurrency pool is the upgrade if large projects feel slow.
+    for (const [done, chat] of summary.chats.entries()) {
+      if (this.projectLoadCancelled) {
+        // Kept in the cache like a full load, so Export uses what is loaded
+        // instead of fetching everything again; the warning marks it partial.
+        warnings.push(`Stopped after ${done} of ${summary.chats.length} chats`);
+        break;
+      }
+      // The popup shows "chat N of M"; nobody listening (popup closed) is fine.
+      chrome.runtime
+        .sendMessage({ type: MESSAGE_TYPES.PROJECT_PROGRESS, done, total: summary.chats.length })
+        ?.catch(() => undefined);
+      const data = await ClaudeApiService.fetchConversationData({
+        organizationId,
+        conversationId: chat.uuid,
+      });
+      const pairs = data ? ClaudeApiService.pairsFromApi(data) : [];
+      if (pairs.length > 0) {
+        chats.push({ name: chat.name, pairs });
+      } else {
+        // A failed fetch, or a chat the API returns without its questions
+        // (seen live 2026-12-18 on chats created after the hub rebuild).
+        warnings.push(`A chat in this project could not be read`);
+      }
+    }
+
+    const conversation = buildProjectConversation(summary, chats, url);
+    return {
+      conversation: {
+        ...conversation,
+        pairs: SelectionService.assignStableIds(conversation.pairs),
+      },
+      ...(warnings.length > 0 && { warnings }),
+    };
+  }
+
+  /**
+   * A new-style project (claude.ai/code/project/chan_...): its main chat, then
+   * every thread, read from the API one thread at a time with the same
+   * progress and Stop as a classic project.
+   */
+  private async parseClaudeChannel(
+    channelId: string,
+    url: string
+  ): Promise<{ conversation: Conversation; warnings?: string[] } | null> {
+    // Every page of one list; null when any page fails.
+    const readAll = async (
+      request: Omit<Parameters<typeof ClaudeApiService.fetchChannel>[0], 'channelId'>
+    ): Promise<ChannelMessage[] | null> => {
+      const messages: ChannelMessage[] = [];
+      let cursor: string | undefined;
+      // ponytail: 50 pages of 200 is 10,000 messages; past that the list is cut.
+      for (let page = 0; page < 50; page += 1) {
+        const result = (await ClaudeApiService.fetchChannel({
+          channelId,
+          ...request,
+          ...(cursor && { cursor }),
+        })) as ChannelPage | null;
+        if (!result) return null;
+        messages.push(...result.messages);
+        cursor = result.nextCursor;
+        if (!cursor) break;
+      }
+      return messages;
+    };
+
+    const [info, main, roots, toHtml] = await Promise.all([
+      ClaudeApiService.fetchChannel({ channelId, name: true }) as Promise<{ name: string } | null>,
+      readAll({}),
+      readAll({ roots: true }),
+      markdownToSafeHtml(),
+    ]);
+    if (!main) return null;
+
+    const warnings: string[] = [];
+    const threads: ClaudeChannelThread[] = [];
+    const ordered = [...(roots ?? [])].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    if (!roots) warnings.push('The threads of this project could not be read');
+    this.projectLoadCancelled = false;
+    for (const [done, root] of ordered.entries()) {
+      if (this.projectLoadCancelled) {
+        warnings.push(`Stopped after ${done} of ${ordered.length} threads`);
+        break;
+      }
+      chrome.runtime
+        .sendMessage({ type: MESSAGE_TYPES.PROJECT_PROGRESS, done, total: ordered.length })
+        ?.catch(() => undefined);
+      const messages = await readAll({ threadId: root.id });
+      if (messages) {
+        threads.push({
+          title: threadTitle(root, done),
+          pairs: pairsFromChannelMessages(messages, toHtml),
+        });
+      } else {
+        warnings.push('A thread in this project could not be read');
+      }
+    }
+
+    const conversation = buildChannelConversation(
+      info?.name ?? '',
+      pairsFromChannelMessages(main, toHtml),
+      threads,
+      url
+    );
+    return {
+      conversation: {
+        ...conversation,
+        pairs: SelectionService.assignStableIds(conversation.pairs),
+      },
+      ...(warnings.length > 0 && { warnings }),
     };
   }
 
@@ -220,7 +400,7 @@ class ContentScript {
     }
 
     // Enrich Claude conversations with API data (artifacts content)
-    if (conversation.platform === 'claude') {
+    if (conversation.platform === 'claude' && !extractProjectId(conversation.url)) {
       const enrichment = await this.enrichClaudeConversation(conversation);
       conversation = enrichment.conversation;
       warning = enrichment.warning ?? warning;
@@ -278,6 +458,12 @@ class ContentScript {
    * Retry can help from the key itself (see `RETRYABLE_WARNING_KEYS`).
    */
   private async enrichClaudeConversation(conversation: Conversation): Promise<EnrichmentResult> {
+    if (conversation.url.startsWith(CLAUDE_CODE_PAGE)) {
+      // A project transcript (claude.ai/code/...) is not a chat-API
+      // conversation: there is nothing to enrich, so nothing was left out.
+      // Saying "artifacts were left out, reload" here was simply untrue.
+      return { conversation };
+    }
     try {
       const ids = await ClaudeApiService.extractIdsFromPage(conversation.url, document);
 
@@ -603,6 +789,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           skeleton: buildSkeleton(root),
           origin: window.location.origin,
         });
+      } else if (
+        (message as { type?: unknown } | null)?.type === MESSAGE_TYPES.CANCEL_PROJECT_LOAD
+      ) {
+        contentScript.cancelProjectLoad();
+        sendResponse({ success: true });
       } else if (isExportConversationMessage(message)) {
         const warning = await contentScript.handleExport(message.format, message.selectedPairIds);
         sendResponse({
@@ -632,3 +823,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   // Return true to indicate we'll send a response asynchronously
   return true;
 });
+
+/** The project API sends markdown; exporters read sanitized HTML. */
+async function markdownToSafeHtml(): Promise<(markdown: string) => string> {
+  const [{ Marked }, { requireDoubleTildeStrikethrough }, { sanitizeHtml }] = await Promise.all([
+    import('marked'),
+    import('../../core/utils/markdown-options'),
+    import('../../core/utils/sanitize-html'),
+  ]);
+  const marked = new Marked({ gfm: true, breaks: false, async: false });
+  requireDoubleTildeStrikethrough(marked);
+  return (markdown) => sanitizeHtml(marked.parse(markdown) as string);
+}

@@ -46,6 +46,7 @@ export interface JsonExport {
 
 interface JsonPair {
   index: number;
+  section?: string;
   question: JsonMessage;
   answer: JsonMessage;
 }
@@ -157,6 +158,10 @@ export class JsonExporter extends BaseExporter {
         content: pair.answer.content,
       },
     };
+
+    if (pair.section) {
+      jsonPair.section = pair.section;
+    }
 
     // Include HTML content if available for proper parsing later
     if (pair.question.htmlContent) {

@@ -195,6 +195,38 @@ describe('popup secondary states — the state switch', () => {
   });
 });
 
+describe('popup while a whole Claude project loads', () => {
+  beforeEach(baseChrome);
+
+  it('shows which chat is loading and sends Stop to the tab', async () => {
+    // get_conversation never answers: the project is still loading.
+    mockTabsQuery.mockResolvedValue([{ id: 1, url: 'https://claude.ai/project/p' }]);
+    mockTabsSendMessage.mockReturnValue(new Promise(() => undefined));
+    const addListener = vi.fn();
+    Object.assign(chrome.runtime, { onMessage: { addListener } });
+    EN_MESSAGES.projectLoadProgress = 'Reading chat $1 of $2';
+    await loadPopup();
+    await vi.waitFor(() => {
+      expect(addListener).toHaveBeenCalled();
+    });
+    const onMessage = addListener.mock.calls[0]![0] as (m: unknown, s: unknown) => void;
+
+    onMessage({ type: 'project_progress', done: 2, total: 27 }, { tab: { id: 99 } });
+    expect(document.getElementById('project-progress')?.hidden).toBe(true);
+    await vi.waitFor(() => {
+      expect(mockTabsSendMessage).toHaveBeenCalled();
+    });
+    onMessage({ type: 'project_progress', done: 2, total: 27 }, { tab: { id: 1 } });
+
+    expect(document.getElementById('project-progress')?.hidden).toBe(false);
+    expect(document.getElementById('project-progress-text')?.textContent).toBe(
+      'Reading chat 3 of 27'
+    );
+    document.getElementById('project-cancel')?.click();
+    expect(mockTabsSendMessage).toHaveBeenLastCalledWith(1, { type: 'cancel_project_load' });
+  });
+});
+
 describe('popup secondary states — unsupported page', () => {
   beforeEach(baseChrome);
 

@@ -89,8 +89,10 @@ export interface ClaudeApiChatMessage {
   updated_at: string;
   /** Content blocks (text, tool use, etc.) */
   content: ClaudeApiContent[];
-  /** Attachments */
-  attachments?: unknown[];
+  /** Attachments: pasted text documents (`file_name`, `extracted_content`, ...) */
+  attachments?: { file_name?: string }[];
+  /** Uploaded files, images included (`file_name`, `file_kind`, ...) */
+  files?: { file_name?: string }[];
 }
 
 /**

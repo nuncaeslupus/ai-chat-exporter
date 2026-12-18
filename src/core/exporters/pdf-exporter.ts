@@ -366,6 +366,20 @@ export class PdfExporter extends BaseExporter {
       // Check if we need a new page
       y = this.ensureSpace(doc, y, lineHeight * 10, margins, pageHeight);
 
+      if (pair.section) {
+        doc.setFontSize(this.pdfSizes.title);
+        doc.setFont(this.fonts.body, 'bold');
+        doc.setTextColor(...hexToRgbTuple(COLOR.textPrimary));
+        const sectionLines = doc.splitTextToSize(
+          this.sanitize(pair.section),
+          contentWidth
+        ) as string[];
+        doc.text(sectionLines, margins.left, y + lineHeight);
+        y += lineHeight * (sectionLines.length + 1.5);
+        doc.setFontSize(this.sizes.body);
+        doc.setFont(this.fonts.body, 'normal');
+      }
+
       // User message (blue). isQuestion=true: the design fills the
       // QUESTION's box (R-6 moved the turn fill off the answer, onto the
       // question, so the background says who is asking).
@@ -393,7 +407,10 @@ export class PdfExporter extends BaseExporter {
       // Assistant message (platform-specific color and name)
       y = this.renderMessage(
         doc,
-        `${assistantInfo.name}${this.formatTimestampSuffix(pair.answer.timestamp, options.showMetaInfo)}`,
+        // '' draws no label: a 'system' answer (project instructions) is nobody's turn.
+        pair.answer.role === 'system'
+          ? ''
+          : `${assistantInfo.name}${this.formatTimestampSuffix(pair.answer.timestamp, options.showMetaInfo)}`,
         pair.answer.blocks,
         y,
         margins,
@@ -616,6 +633,9 @@ export class PdfExporter extends BaseExporter {
     roleColor: [number, number, number]
   ): number {
     let y = startY;
+    if (!role) {
+      return this.renderBlocks(doc, blocks, y, margins, contentWidth, lineHeight, pageHeight);
+    }
 
     // Role label — a label, not a heading (R-1), so its size comes from the
     // shared token table rather than pdf's body-heading ramp.

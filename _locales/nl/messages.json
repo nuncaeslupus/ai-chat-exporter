@@ -746,5 +746,33 @@
   "settingsDownloadsNote": {
     "message": "Bestanden worden opgeslagen in je map Downloads.",
     "description": "Note under the file name setting"
+  },
+  "projectLoadProgress": {
+    "message": "Chat $1 van $2 lezen…",
+    "description": "Popup line while a whole Claude project loads chat by chat. $1 = chat being read, $2 = number of chats",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "27"
+      }
+    }
+  },
+  "projectLoadStop": {
+    "message": "Stoppen en geladen deel gebruiken",
+    "description": "Button that stops loading a Claude project and exports the chats loaded so far"
+  },
+  "attachedFiles": {
+    "message": "Bijlage: $1",
+    "description": "Stands in for a Claude question that is only files. $1 = comma-separated file names",
+    "placeholders": {
+      "names": {
+        "content": "$1",
+        "example": "plan.pdf, photo.png"
+      }
+    }
   }
 }
