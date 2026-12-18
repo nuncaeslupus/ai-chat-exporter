@@ -259,6 +259,14 @@ SETTINGS: dict[str, Setting] = {
         "5.55.0",
         'README demo GIF re-recorded on every release by showcase\'s demo.yml: "on", "off" or "".',
     ),
+    # Whether `/init` vendors skill-workshop (the skill rubric and validator) so
+    # the skill-edit gate and fast_gate.sh's rubric check have something to run.
+    # "auto" vendors it when the repo has a skill of its own.
+    "skill-authoring": Setting(
+        "auto",
+        "5.58.0",
+        'Vendor skill-workshop so your own skills are gated by its rubric: "auto", "on" or "off".',
+    ),
     # The label an issue must carry before `issue_import.py` turns it into a
     # task. Opt-in on purpose: every open issue becoming claimable work means a
     # worker opens a PR against a question someone asked.
@@ -506,6 +514,7 @@ ENUMS: dict[str, set[str]] = {
     "review.reviewer-identity": {"distinct-login", "distinct-session", "cold-subagent"},
     "review.preset": {"", "solo-trust", "solo-gated", "team", "manual"},
     "digest-delivery": {"file", "chat", "both"},
+    "skill-authoring": {"auto", "on", "off"},
     "proofsheet-repo-media": {"auto", "always", "never"},
 }
 
@@ -539,6 +548,7 @@ READERS = {
     "listing-budget": "plugins/skill-workshop/skills/skill-workshop/scripts/audit_library.py",
     "queue-automation": "plugins/core/skills/init/scripts/init.py",
     "demo": "plugins/core/skills/showcase/scripts/audit_showcase.py",
+    "skill-authoring": "plugins/core/skills/init/scripts/init.py",
     "branch-protection": "plugins/core/skills/init/scripts/init.py",
     "attribution": "plugins/core/skills/init/scripts/init.py",
     "import-label": "plugins/core/skills/init/assets/scripts/issue_import.py",

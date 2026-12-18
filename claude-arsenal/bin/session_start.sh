@@ -70,6 +70,13 @@ if [[ "$MODE" != "--board" ]]; then
         python3 "$INIT" --list-sections 2>&1 || fail "init.py --list-sections exited $?"
     fi
 
+    # 0d. CI shape (#734): silent when clean. A PROBLEM is minutes lost on every push.
+    if [[ -f "$B/scripts/ci_shape.py" ]]; then
+        ci="$(python3 "$B/scripts/ci_shape.py" --repo-root . 2>/dev/null | grep '^PROBLEM')"
+        [[ -n "$ci" ]] && printf '%s\nci-shape: fix these before CI waits pile up -> %s\n' \
+            "$ci" "$B/references/ci-minutes.md"
+    fi
+
     channel="$(bash "$B/bin/github_channel.sh" --detect 2>/dev/null)" || channel=none
     echo "channel: ${channel:-none}"
     if [[ "$channel" == "gh" ]]; then

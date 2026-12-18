@@ -18,6 +18,35 @@ being a changelog nobody reads.
 
 Format: `## [X.Y.Z] - YYYY-MM-DD`, newest first, plain bullets below.
 
+## [5.58.0] - 2026-12-18
+
+What a re-vendor now enforces on its own, without anyone remembering to run it:
+
+- **Your own skills go through the skill rubric.** When the repo has a skill of
+  its own (`.claude/skills/<name>/` not vendored by arsenal, or
+  `plugins/*/skills/*`), `/init` now vendors `skill-workshop` too, so the
+  skill-edit hook blocks until it is loaded instead of waving edits through.
+  `fast_gate.sh` (preflight and the pre-PR gate) runs its `validate.py` on every
+  host skill the change touches and fails the gate on a finding, even with no
+  gate declared (a shallow clone with no merge-base checks every host skill).
+  The marketplace's own `evals/` checks are reported as advisory only. New
+  setting `skill-authoring`: `auto` (default), `on`, `off` (no vendoring, no
+  rubric). Needs `uv` or PyYAML. **Heads-up:** an existing host skill that
+  fails the rubric now fails the gate the next time it is edited.
+- **A task with no `touches:` runs alone.** It may edit any file, so the
+  selector never batches it beside another task or starts it beside a claimed
+  one, and says why. Declare `touches:` (or `touches: [—]` for "nothing
+  shared") to run it in parallel. Existing queues with no `touches:` now run one
+  task at a time until they declare them.
+- **Session start flags a slow CI shape.** `session_start.sh` runs
+  `ci_shape.py` and prints its PROBLEM lines (nothing when clean), pointing at
+  `references/ci-minutes.md`.
+- **`ci_shape.py` flags a serial pytest** on a suite of 20+ test files with no
+  `-n` in the command or in pytest's `addopts` — the biggest single CI cost on a
+  growing suite.
+- **`ci-minutes.md` is also for slow CI** (a run over ~5 min, or more than one
+  run per PR), not only short Actions minutes; `design` adds a CI-duration risk.
+
 ## [5.57.0] - 2026-12-17
 
 - **Tasks can declare `touches:`** — the files, directories or globs they edit

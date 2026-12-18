@@ -1,6 +1,6 @@
 # Claude Arsenal
 
-<!-- claude-arsenal v5.57.0 — imported via @claude-arsenal/AGENTS.md -->
+<!-- claude-arsenal v5.58.0 — imported via @claude-arsenal/AGENTS.md -->
 
 This file is in context on every turn, so it holds only what a session needs before it
 knows what kind of session it is. The rest lives in `claude-arsenal/references/`: plain
@@ -86,7 +86,7 @@ Paths under `claude-arsenal/`:
 - `references/queue-seeding.md`: empty queue or filed issues to import
 - `references/evidence-gates.md`: writing or trusting a gate
 - `references/claiming-internals.md`: a claim misbehaves
-- `references/github-automation.md`: completing work, ending a session (`references/ci-minutes.md` when Actions minutes are short)
+- `references/github-automation.md`: completing work, ending a session (`references/ci-minutes.md` when Actions minutes are short or CI is slow: a run over ~5 min, or more than one run per PR)
 - `references/quota-governance.md`: the loop stopped before dispatch
 - `references/pre-pr-review.md`: about to open a PR
 - `references/lean-code.md`: implementing or reviewing a diff

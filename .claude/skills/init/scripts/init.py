@@ -1396,6 +1396,8 @@ def _vendor_skills(
         return
 
     shipped = {d.name: _skill_section(d) for d in source.iterdir() if (d / "SKILL.md").is_file()}
+    # Sources outside core's own skills/ folder, by name. Only skill-workshop today.
+    extra = _skill_workshop_extra(repo_path, dest, silent)
     by_section: dict[str, set[str]] = {}
     for name, section in shipped.items():
         by_section.setdefault(section, set()).add(name)
@@ -1404,6 +1406,7 @@ def _vendor_skills(
         _home(repo_path) / "config.toml", dest, by_section, profile, sections
     )
     available = {name for name, section in shipped.items() if section in enabled}
+    available |= set(extra)
     dest.mkdir(parents=True, exist_ok=True)
 
     for name in sorted(available):
@@ -1411,16 +1414,17 @@ def _vendor_skills(
         if target.exists() and not (target / _VENDOR_MARKER).is_file():
             print(f"  skills: {name} exists and is not arsenal-vendored — left alone")
             continue
-        if target.exists() and _same_tree(source / name, target):
+        src = extra.get(name, source / name)
+        if src is None:  # wanted, already vendored, no source to refresh it from
+            continue
+        if target.exists() and _same_tree(src, target):
             continue
         if target.exists() and _locally_modified(target):
             _keep_local(f"{dest.name}/{name}/")
             continue
         if target.exists():
             shutil.rmtree(target)
-        shutil.copytree(
-            source / name, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo")
-        )
+        shutil.copytree(src, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo"))
         (target / _VENDOR_MARKER).write_text("", encoding="utf-8")
 
     # Prune skills a previous version vendored that this one no longer ships,
@@ -1446,6 +1450,51 @@ def _vendor_skills(
         print(f"  skills: vendored {len(available)} into .claude/skills/{suffix}")
     for name in removed:
         print(f"  skills: pruned {name} (not shipped, or its section is off)")
+
+
+_SKILL_WORKSHOP = "skill-workshop"
+
+
+def _authors_skills(dest: Path) -> bool:
+    """Does this repo write skills of its own (not ones arsenal vendored)?"""
+    repo = dest.parent.parent
+    own = [
+        d
+        for d in (dest.iterdir() if dest.is_dir() else [])
+        if d.name != _SKILL_WORKSHOP
+        and (d / "SKILL.md").is_file()
+        and not (d / _VENDOR_MARKER).is_file()
+    ]
+    return bool(own) or any(repo.glob("plugins/*/skills/*/SKILL.md"))
+
+
+def _skill_workshop_extra(repo_path: Path, dest: Path, silent: bool) -> dict[str, Path | None]:
+    """{"skill-workshop": source} when this repo should have the skill rubric vendored.
+
+    The skill-edit gate (check_skill_workshop_loaded.sh) is registered in every
+    consumer, but it is advisory until skill-workshop is reachable, and `/init`
+    vendored core's skills only. So a repo that wrote its own skills got them
+    through no rubric at all, with a gate that waved every edit through. Setting
+    `skill-authoring`: `auto` (default) vendors it when the repo has a skill of its
+    own, `on` always, `off` never. The source is the sibling plugin in the same
+    marketplace checkout; a value of None means "keep the vendored copy as is".
+    """
+    setting = str(_config_value(_home(repo_path) / "config.toml", "skill-authoring") or "auto")
+    wanted = setting == "on" or (setting == "auto" and _authors_skills(dest))
+    if not wanted:
+        return {}
+    source = Path(__file__).resolve().parents[4] / _SKILL_WORKSHOP / "skills" / _SKILL_WORKSHOP
+    if (source / "SKILL.md").is_file():
+        return {_SKILL_WORKSHOP: source}
+    if (dest / _SKILL_WORKSHOP / _VENDOR_MARKER).is_file():
+        return {_SKILL_WORKSHOP: None}
+    if not silent:
+        print(
+            "  skills: this repo authors skills, but the skill-workshop plugin is not "
+            "beside this init — install it (or run init from a marketplace clone) so "
+            "skill edits are gated by the rubric"
+        )
+    return {}
 
 
 # Every hook init writes into .claude/settings.json: (event, matcher, script).
