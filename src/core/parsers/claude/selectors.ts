@@ -73,7 +73,11 @@ export const CLAUDE_SELECTORS: SelectorSet = {
     // pass picks the first candidate that is actually taller than its
     // viewport, so this does not have to name the exact utility-class chain
     // `conversationContainer` does -- the chain that has gone stale twice.
-    scrollContainer: 'div.overflow-y-auto, div.overflow-y-scroll',
+    // `[data-autoscroll-container]` is the live scroller since the 2026-12
+    // rebuild (probed 2026-12-18): it carries no overflow class at all, so
+    // without it the pass found nothing to scroll and exported only the turns
+    // on screen.
+    scrollContainer: '[data-autoscroll-container], div.overflow-y-auto, div.overflow-y-scroll',
     // A response still being written. The scroll-to-load pass skips the whole
     // conversation while one is live rather than scrolling a streaming turn
     // out from under the user.
