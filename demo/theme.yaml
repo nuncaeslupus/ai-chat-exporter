@@ -8,3 +8,5 @@ palette:
   ink: '#e9f0ed'
   dim: '#9fb3ad'
   accent: '#6fd3b5'
+  accent2: '#9ff0cf'
+  userBubble: '#0a6b54'
