@@ -74,11 +74,14 @@ chrome: ## Launch headless Chrome with the unpacked extension (CDP on $(CDP_PORT
 hero: ## Redraw the README banner, docs/hero.svg and docs/hero.png (needs Chromium)
 	uv run --with pillow python scripts/hero.py
 
-demo: ## Render the README promo video (demo/demo.gif + demo.mp4) and the store art (needs ffmpeg, openssl, poppler, libreoffice)
+REELSPEC ?= git+https://github.com/nuncaeslupus/reelspec
+
+demo: ## Render the README promo video (demo/demo.gif + demo.mp4, reelspec) and the store art (needs uv, ffmpeg, openssl, poppler, libreoffice)
+	uvx --from $(REELSPEC) reelspec render demo/board.yaml --format gif -o demo/demo
+	uvx --from $(REELSPEC) reelspec render demo/board.yaml --preset youtube --format mp4 -o demo/demo
 	pnpm install --frozen-lockfile
 	pnpm build:chrome
 	node demo/prep.mjs
-	node demo/promo.cjs demo/storyboard.json --out demo/demo --gif-width 720 --gif-fps 8
 	bash demo/store.sh
 
 store-assets: ## Store screenshots (5 x 1280x800), small promo tile (440x280), marquee (1400x560) in demo/build/store/

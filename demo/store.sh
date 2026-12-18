@@ -1,6 +1,6 @@
 #!/bin/bash
 # Store art for the Chrome Web Store, Edge Add-ons and Firefox AMO, rendered with the promo engine
-# from the same demo/build/ inputs as the video: five 1280x800 screenshots, a 440x280 small promo
+# (demo/promo.cjs) from the demo/build/ inputs: five 1280x800 screenshots, a 440x280 small promo
 # tile and a 1400x560 marquee, in demo/build/store/. Run after demo/prep.mjs (see `make store-assets`).
 set -euo pipefail
 cd "$(dirname "$0")/.."
