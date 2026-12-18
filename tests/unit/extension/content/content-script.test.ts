@@ -13,8 +13,6 @@ import {
   EMBEDDED_FRAME_REPORT_ATTR,
 } from '../../../../src/core/parsers/chatgpt/selectors';
 import { WARNING_KEYS, ERROR_KEYS } from '../../../../src/shared/constants';
-import { FilenameService } from '../../../../src/core/services/filename-service';
-import { DEFAULT_PREFERENCES } from '../../../../src/shared/constants';
 import { SelectionService } from '../../../../src/core/services/selection-service';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
@@ -570,12 +568,8 @@ describe('content-script print failure reporting (lo-f854)', () => {
     });
 
     const html = await printedBlob!.text();
-    const expected = FilenameService.buildStem(
-      DEFAULT_PREFERENCES,
-      FilenameService.getVariablesFromConversation(conv)
-    );
-    expect(expected).toContain('My-Chat');
-    expect(html).toContain(`<title>${expected}</title>`);
+    // Named at print time (the date and time of the print), so match the shape.
+    expect(html).toMatch(/<title>My-Chat_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}<\/title>/);
   });
 
   // TYPE-1 (high): a null parseConversation() result used to `return
@@ -826,8 +820,14 @@ describe('content-script concurrent export/print isolation (lo-08b0)', () => {
     const exportedConversations = mockExport.mock.calls.map((call) => call[0] as unknown);
     // Each export call must see its OWN parsed conversation — never the
     // other call's, and never both calls exporting the same (wrong) one.
-    expect(exportedConversations).toContainEqual(withStableIds(conversationA));
-    expect(exportedConversations).toContainEqual(withStableIds(conversationB));
+    expect(exportedConversations).toContainEqual({
+      ...withStableIds(conversationA),
+      exportedAt: expect.any(Date) as Date,
+    });
+    expect(exportedConversations).toContainEqual({
+      ...withStableIds(conversationB),
+      exportedAt: expect.any(Date) as Date,
+    });
   });
 
   it('does not let a concurrent export corrupt an in-flight print', async () => {
@@ -859,8 +859,14 @@ describe('content-script concurrent export/print isolation (lo-08b0)', () => {
 
     expect(mockExport).toHaveBeenCalledTimes(2);
     const exportedConversations = mockExport.mock.calls.map((call) => call[0] as unknown);
-    expect(exportedConversations).toContainEqual(withStableIds(conversationPrint));
-    expect(exportedConversations).toContainEqual(withStableIds(conversationExport));
+    expect(exportedConversations).toContainEqual({
+      ...withStableIds(conversationPrint),
+      exportedAt: expect.any(Date) as Date,
+    });
+    expect(exportedConversations).toContainEqual({
+      ...withStableIds(conversationExport),
+      exportedAt: expect.any(Date) as Date,
+    });
   });
 });
 

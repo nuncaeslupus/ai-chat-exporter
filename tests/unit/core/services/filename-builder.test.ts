@@ -46,7 +46,7 @@ describe('an absent template reproduces today’s filename', () => {
     );
 
     expect(FilenameService.buildFilename(prefs(), VARIABLES, 'md')).toBe(legacy);
-    expect(legacy).toBe('My-Chat_2026-07-29.md');
+    expect(legacy).toBe('My-Chat_2026-07-29_14-30.md');
   });
 
   it('keeps a stored legacy template that has no pieces beside it', () => {

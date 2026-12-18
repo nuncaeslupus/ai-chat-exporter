@@ -1558,7 +1558,12 @@ class PopupController {
       const prefs = await StorageService.getUserPreferences();
       const name = FilenameService.buildFilename(
         { ...prefs, filenamePieces: this.filenamePieces },
-        FilenameService.getVariablesFromConversation(this.conversation),
+        // The export just ran: name it with now, as the content script did.
+        // ponytail: a minute boundary between the two can show HH-MM one off.
+        FilenameService.getVariablesFromConversation({
+          ...this.conversation,
+          exportedAt: new Date(),
+        }),
         format
       );
       path.textContent = getMessageWithValues('savedPath', name);

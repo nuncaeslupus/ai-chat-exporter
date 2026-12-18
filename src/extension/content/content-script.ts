@@ -384,7 +384,12 @@ class ContentScript {
       throw new Error(ERROR_KEYS.NO_CONVERSATION);
     }
 
-    let conversation = applySelection(parsed.conversation, selectedPairIds);
+    // Stamped now, not at parse time: the file name carries the time, and a
+    // cached project parse would otherwise name two exports alike.
+    let conversation = {
+      ...applySelection(parsed.conversation, selectedPairIds),
+      exportedAt: new Date(),
+    };
 
     // D-39: a parser-reported read failure is the lowest-priority warning —
     // enrichment and the format-level warning below describe the file more

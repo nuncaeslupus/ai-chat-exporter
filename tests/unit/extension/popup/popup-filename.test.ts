@@ -157,13 +157,13 @@ describe('file name submenu — the starting point', () => {
     await loadPopup();
 
     expect(chipLabels()).toEqual(DEFAULT_FILENAME_PIECES.map((piece) => piece.type));
-    await expectName('Test-conversation_2026-07-29.md');
+    await expectName('Test-conversation_2026-07-29_12-00.md');
     expect(await storedPieces()).toBeUndefined();
   });
 
   it('shows the same name in the footer as in the Settings row', async () => {
     await loadPopup();
-    await expectName('Test-conversation_2026-07-29.md');
+    await expectName('Test-conversation_2026-07-29_12-00.md');
 
     expect(document.getElementById('options-filename-preview')?.textContent).toBe(previewName());
   });
@@ -171,21 +171,15 @@ describe('file name submenu — the starting point', () => {
   it('offers an add-chip for every piece not already in the name', async () => {
     await loadPopup();
 
-    // Title and Date are already in the name; free text is always on offer.
-    expect(addChipLabels()).toEqual([
-      '+ Platform',
-      '+ Model',
-      '+ Time',
-      '+ Free text',
-      '+ No. of pairs',
-    ]);
+    // Title, Date and Time are already in the name; free text is always on offer.
+    expect(addChipLabels()).toEqual(['+ Platform', '+ Model', '+ Free text', '+ No. of pairs']);
   });
 
   it('puts a literal `_` between the pieces, the one the renderer emits', async () => {
     await loadPopup();
 
     const separators = document.querySelectorAll('#filename-pieces .filename-separator');
-    expect(Array.from(separators).map((node) => node.textContent)).toEqual(['_']);
+    expect(Array.from(separators).map((node) => node.textContent)).toEqual(['_', '_']);
   });
 });
 
@@ -195,12 +189,13 @@ describe('file name submenu — editing the pieces', () => {
 
     addPiece('platform');
 
-    await expectName('Test-conversation_2026-07-29_Claude.md');
-    expect(chipLabels()).toEqual(['title', 'date', 'platform']);
+    await expectName('Test-conversation_2026-07-29_12-00_Claude.md');
+    expect(chipLabels()).toEqual(['title', 'date', 'time', 'platform']);
     await vi.waitFor(async () => {
       expect(await storedPieces()).toEqual([
         { type: 'title' },
         { type: 'date' },
+        { type: 'time' },
         { type: 'platform' },
       ]);
     });
@@ -211,25 +206,25 @@ describe('file name submenu — editing the pieces', () => {
 
     document.querySelectorAll<HTMLButtonElement>('.filename-chip-remove')[1]!.click();
 
-    expect(chipLabels()).toEqual(['title']);
-    await expectName('Test-conversation.md');
+    expect(chipLabels()).toEqual(['title', 'time']);
+    await expectName('Test-conversation_12-00.md');
   });
 
   it('reorders the output when a chip is dragged onto another', async () => {
     await loadPopup();
-    await expectName('Test-conversation_2026-07-29.md');
+    await expectName('Test-conversation_2026-07-29_12-00.md');
 
     const chips = document.querySelectorAll<HTMLElement>('#filename-pieces .filename-chip');
     chips[1]!.dispatchEvent(new Event('dragstart', { bubbles: true }));
     chips[0]!.dispatchEvent(new Event('drop', { bubbles: true }));
 
-    expect(chipLabels()).toEqual(['date', 'title']);
-    await expectName('2026-07-29_Test-conversation.md');
+    expect(chipLabels()).toEqual(['date', 'title', 'time']);
+    await expectName('2026-07-29_Test-conversation_12-00.md');
   });
 
   it('reorders a chip with Ctrl+ArrowRight and keeps focus on the moved chip (WCAG 2.1.1: dragging alone has no keyboard path)', async () => {
     await loadPopup();
-    await expectName('Test-conversation_2026-07-29.md');
+    await expectName('Test-conversation_2026-07-29_12-00.md');
     // Open the submenu: an element inside a `hidden` view is not focusable.
     document.querySelector<HTMLButtonElement>('#view-settings [data-nav="filename"]')!.click();
 
@@ -240,8 +235,8 @@ describe('file name submenu — editing the pieces', () => {
       new KeyboardEvent('keydown', { key: 'ArrowRight', ctrlKey: true, bubbles: true })
     );
 
-    expect(chipLabels()).toEqual(['date', 'title']);
-    await expectName('2026-07-29_Test-conversation.md');
+    expect(chipLabels()).toEqual(['date', 'title', 'time']);
+    await expectName('2026-07-29_Test-conversation_12-00.md');
     expect(document.activeElement).toBe(chips()[1]);
   });
 
@@ -254,7 +249,7 @@ describe('file name submenu — editing the pieces', () => {
       new KeyboardEvent('keydown', { key: 'ArrowLeft', ctrlKey: true, bubbles: true })
     );
 
-    expect(chipLabels()).toEqual(['title', 'date']);
+    expect(chipLabels()).toEqual(['title', 'date', 'time']);
   });
 
   it('ignores Ctrl+Arrow typed inside a free-text chip, so word-navigation in the input still works', async () => {
@@ -267,9 +262,9 @@ describe('file name submenu — editing the pieces', () => {
       new KeyboardEvent('keydown', { key: 'ArrowLeft', ctrlKey: true, bubbles: true })
     );
 
-    // Three pieces stayed in place -- the chip-level reorder handler must not
+    // Four pieces stayed in place -- the chip-level reorder handler must not
     // have fired for a keydown whose target was the input, not the chip.
-    expect(chipLabels()).toEqual(['title', 'date', 'literal']);
+    expect(chipLabels()).toEqual(['title', 'date', 'time', 'literal']);
   });
 
   it('renders free text into the name and keeps it out of the variables', async () => {
@@ -281,18 +276,18 @@ describe('file name submenu — editing the pieces', () => {
     input.dispatchEvent(new Event('input'));
 
     // Braces are stripped: a literal can never smuggle in a variable.
-    await expectName('Test-conversation_2026-07-29_date-notes.md');
+    await expectName('Test-conversation_2026-07-29_12-00_date-notes.md');
   });
 
   it('restores the default list from the header link', async () => {
     await loadPopup();
     addPiece('model');
-    await expectName('Test-conversation_2026-07-29_claude-opus-4.md');
+    await expectName('Test-conversation_2026-07-29_12-00_claude-opus-4.md');
 
     document.getElementById('filename-restore-default')!.click();
 
-    expect(chipLabels()).toEqual(['title', 'date']);
-    await expectName('Test-conversation_2026-07-29.md');
+    expect(chipLabels()).toEqual(['title', 'date', 'time']);
+    await expectName('Test-conversation_2026-07-29_12-00.md');
   });
 
   it('never produces an extension-only name, however much is removed', async () => {
@@ -304,17 +299,17 @@ describe('file name submenu — editing the pieces', () => {
     }
 
     expect(chipLabels()).toEqual([]);
-    await expectName('Test-conversation_2026-07-29.md');
+    await expectName('Test-conversation_2026-07-29_12-00.md');
   });
 
   it('survives a re-open, reading the piece list back from storage', async () => {
     await loadPopup();
     addPiece('pairCount');
-    await expectName('Test-conversation_2026-07-29_3.md');
+    await expectName('Test-conversation_2026-07-29_12-00_3.md');
 
     await loadPopup();
 
-    expect(chipLabels()).toEqual(['title', 'date', 'pairCount']);
-    await expectName('Test-conversation_2026-07-29_3.md');
+    expect(chipLabels()).toEqual(['title', 'date', 'time', 'pairCount']);
+    await expectName('Test-conversation_2026-07-29_12-00_3.md');
   });
 });

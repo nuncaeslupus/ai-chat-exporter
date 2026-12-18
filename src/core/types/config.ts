@@ -54,9 +54,13 @@ export interface FilenamePreferences {
 
 /**
  * The piece list the builder starts from and `Default` restores. Renders to
- * `{title}_{date}`.
+ * `{title}_{date}_{time}`.
  */
-export const DEFAULT_FILENAME_PIECES: FilenamePiece[] = [{ type: 'title' }, { type: 'date' }];
+export const DEFAULT_FILENAME_PIECES: FilenamePiece[] = [
+  { type: 'title' },
+  { type: 'date' },
+  { type: 'time' },
+];
 
 /**
  * Popup-only theme preference. `auto` follows the OS via

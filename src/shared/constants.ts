@@ -39,7 +39,7 @@ export const MESSAGE_TYPES = {
 export const DEFAULT_PREFERENCES: UserPreferences = {
   showMetaInfo: true,
   fontScale: 'normal',
-  filenameTemplate: '{title}_{date}',
+  filenameTemplate: '{title}_{date}_{time}',
 };
 
 /**
