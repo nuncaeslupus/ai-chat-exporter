@@ -1611,6 +1611,29 @@ def _add_gitignore_entry(repo_path: Path, entry: str) -> None:
     print(f"  .gitignore: added {entry}")
 
 
+def _add_union_attributes(repo_path: Path, config: Path) -> None:
+    """Give each `queue.append-only` file a `merge=union` line in .gitattributes.
+
+    Only a local merge or rebase reads it (a PR merged on GitHub does not), which is
+    why it pays off with `queue.integration = "batch"`: the batch merges locally."""
+    try:
+        queue = tomllib.loads(config.read_text(encoding="utf-8")).get("queue", {})
+    except (OSError, tomllib.TOMLDecodeError):
+        return
+    paths = queue.get("append-only", []) if isinstance(queue, dict) else []
+    if not isinstance(paths, list) or not paths:
+        return
+    attrs = repo_path / ".gitattributes"
+    text = attrs.read_text(encoding="utf-8") if attrs.exists() else ""
+    have = {line.split()[0] for line in text.splitlines() if line.strip() and "merge=union" in line}
+    new = [p for p in dict.fromkeys(str(p).strip() for p in paths) if p and p not in have]
+    if not new:
+        return
+    sep = "" if not text or text.endswith("\n") else "\n"
+    attrs.write_text(text + sep + "".join(f"{p} merge=union\n" for p in new), encoding="utf-8")
+    print(f"  .gitattributes: merge=union for {', '.join(new)}")
+
+
 def _replace_managed_block(content: str, block: str) -> str | None:
     """Return content with the managed block replaced, or None if there is none.
 
@@ -2490,6 +2513,7 @@ def init_base(
 
     # GitHub-side queue upkeep (see the function's docstring for why by default)
     _install_queue_workflow(repo_path, arsenal, silent=silent)
+    _add_union_attributes(repo_path, _home(repo_path) / "config.toml")
 
     # statusLine command feeding budget_check.sh (token-budget stop)
     _register_statusline(repo_path, enabled=statusline)

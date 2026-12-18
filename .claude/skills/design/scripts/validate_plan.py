@@ -16,7 +16,9 @@ refuse to draw. A graph that is not a drawspec fence (the ASCII art earlier
 templates seeded), or one fence past drawspec's one-flow budget, is a warning —
 printed as a `  ! ` line with the fix, exit code unaffected. So is an optional
 Touches column naming one file for two tasks with no Depends path between them:
-they would run in parallel and conflict at merge.
+they would run in parallel and conflict at merge. A literal path in HOTSPOT_MIN or
+more tasks' Touches is reported once as a registry hotspot instead of pairwise: the
+fix there is a layout change (one file per element, auto-discovered), not more edges.
 
 It is otherwise deliberately shallow: gate values and evidence completeness are
 checked by the `gate-check` skill (run_gate.py), not here. This script only verifies the
@@ -47,6 +49,9 @@ REQUIRED_SECTIONS = ("Technical solution", "Implementation tasks", "Evidence log
 TASK_COLUMNS = ("t#", "description", "gate", "tests")
 EVIDENCE_COLUMNS = ("measured", "command", "sha", "env")
 DELIM_CELL = re.compile(r"^:?-+:?$")
+# A starting value: five tasks on one file is where serializing them costs more than
+# the refactor that removes the shared file.
+HOTSPOT_MIN = 5
 
 
 def headings(text: str) -> list[str]:
@@ -100,8 +105,13 @@ def _overlaps(a: str, b: str) -> bool:
     return not a or not b or a == b or a.startswith(b + "/") or b.startswith(a + "/")
 
 
-def touch_warnings(text: str) -> list[str]:
-    """Pairs of tasks free to run in parallel (no Depends path) whose Touches overlap."""
+def _norm(path: str) -> str:
+    return path.strip().strip("/").removeprefix("./")
+
+
+def touch_warnings(text: str, hotspot_min: int = HOTSPOT_MIN) -> list[str]:
+    """Pairs of tasks free to run in parallel (no Depends path) whose Touches overlap,
+    and registry hotspots: one literal path in `hotspot_min`+ tasks, reported once."""
     rows = plan_graph.task_table(text)
     col = next((k for k in rows[0] if k.startswith("touch")), None) if rows else None
     parsed = plan_graph.task_edges(text)
@@ -114,12 +124,33 @@ def touch_warnings(text: str) -> list[str]:
         if m:
             paths = [p.strip().strip("`") for p in row.get(col, "").split(",")]
             touched.append((m.group(0), [p for p in paths if p.strip("—- ")]))
-    out: list[str] = []
+    by_path: dict[str, list[str]] = {}
+    for t, paths in touched:
+        # Only a literal file: a glob or a directory (`src/`) names no one registry.
+        for p in dict.fromkeys(_norm(x) for x in paths if not x.strip().endswith("/")):
+            if not any(c in p for c in "*?[") and p not in ("", "."):
+                by_path.setdefault(p, []).append(t)
+    hot = {p: ts for p, ts in by_path.items() if len(ts) >= max(2, hotspot_min)}
+    out = [
+        f"registry hotspot: {p} is in {len(ts)} tasks' Touches ({', '.join(ts)}) — they "
+        "can only run one at a time; split it into one file per element, auto-discovered "
+        "(generate the schema, lists and docs tables from them), as a first task they all "
+        "depend on"
+        for p, ts in hot.items()
+    ]
     for i, (a, pa) in enumerate(touched):
         for b, pb in touched[i + 1 :]:
             if b in reach.get(a, ()) or a in reach.get(b, ()):
                 continue
-            hit = next((x for x in pa for y in pb if _overlaps(x, y)), None)
+            hit = next(
+                (
+                    x
+                    for x in pa
+                    for y in pb
+                    if _overlaps(x, y) and not (_norm(x) == _norm(y) and _norm(x) in hot)
+                ),
+                None,
+            )
             if hit:
                 out.append(
                     f"{a} and {b} both touch {hit} with no Depends path between them — "

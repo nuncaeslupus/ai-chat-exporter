@@ -60,6 +60,7 @@ scripts/apply_decisions.py
 scripts/arsenal_config.py
 scripts/arsenal_migrate.py
 scripts/arsenal_timings.py
+scripts/batch_integrate.py
 scripts/branch_protection.py
 scripts/ci_shape.py
 scripts/create_reader.py

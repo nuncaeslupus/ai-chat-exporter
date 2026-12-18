@@ -1,4 +1,4 @@
-config-acknowledged = "5.58.0"
+config-acknowledged = "5.60.1"
 # claude-arsenal host configuration — yours; upstream never rewrites this file.
 
 # How far must a task PR get before an agent may merge it?

@@ -36,6 +36,8 @@ worktrees share one tree and clobber each other. Nor can it hold two tasks whose
 overlaps one already `claimed`: logically independent tasks editing the same file
 conflict on every merge after the first, so they run one after the other. A task
 with no `touches:` key may edit anything, so it is never batched beside another.
+Under `queue.integration = "batch"`, a path listed in `queue.append-only` is not
+shared: the batch is merged locally, where its `merge=union` attribute applies.
 
 Exit: 0 always (an empty selection is an answer, not an error).
 """
@@ -597,8 +599,11 @@ def select(
     workspace: str | None = None,
     tags: set[str] | None = None,
     limit: int = 1,
+    append_only: list[str] | None = None,
 ) -> tuple[list[dict[str, Any]], list[str]]:
-    """Choose eligible tasks, best first. Returns (selection, warnings)."""
+    """Choose eligible tasks, best first. Returns (selection, warnings).
+
+    `append_only` paths never clash: pass them only when the batch merges locally."""
     warnings: list[str] = []
     known = {t["id"] for t in tasks}
     state = effective_state(tasks, state)
@@ -664,7 +669,13 @@ def select(
     eligible.sort(key=lambda t: (-int(t["priority"]), t["id"]))
 
     # Work in flight holds its files: a claimed task, then each one chosen here.
-    held = [(t["id"], _held(t)) for t in tasks if state.get(t["id"]) == "claimed"]
+    union = [p.strip().strip("/").removeprefix("./") for p in append_only or []]
+
+    def holds(t: dict[str, Any]) -> list[str]:
+        paths = _held(t)
+        return [p for p in paths if p.strip().strip("/").removeprefix("./") not in union]
+
+    held = [(t["id"], holds(t)) for t in tasks if state.get(t["id"]) == "claimed"]
     chosen: list[dict[str, Any]] = []
     for task in eligible:
         if len(chosen) >= limit:
@@ -673,7 +684,7 @@ def select(
             (
                 (other, path, paths)
                 for other, paths in held
-                for path in _held(task)
+                for path in holds(task)
                 if any(_overlaps(path, p) for p in paths)
             ),
             None,
@@ -692,7 +703,7 @@ def select(
                 )
             continue
         chosen.append(task)
-        held.append((task["id"], _held(task)))
+        held.append((task["id"], holds(task)))
     return chosen, warnings
 
 
@@ -722,6 +733,20 @@ def _overlaps(a: str, b: str) -> bool:
         pre = glob[: min(c for c in cut if c != -1)]
         return lit.startswith(pre) or pre.startswith(lit) or fnmatch.fnmatchcase(lit, glob)
     return not a or not b or a == b or a.startswith(b + "/") or b.startswith(a + "/")
+
+
+def _append_only() -> list[str]:
+    """`queue.append-only`, but only in batch mode: a PR merged on GitHub ignores
+    `merge=union`, so per-task PRs still conflict on those files."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import arsenal_config
+
+        if arsenal_config.setting("queue.integration") != "batch":
+            return []
+        return list(arsenal_config.setting("queue.append-only"))
+    except ImportError:
+        return []
 
 
 def _profile_capabilities() -> set[str]:
@@ -886,6 +911,7 @@ def main(argv: list[str] | None = None) -> int:
             workspace=args.workspace,
             tags=set(args.tag) or None,
             limit=limit,
+            append_only=_append_only(),
         )
         warnings += sel_warnings
         for task in selection:

@@ -226,6 +226,23 @@ SETTINGS: dict[str, Setting] = {
         "5.19.0",
         "Review bots the PR loop waits on; empty (default since 5.19.0) means CI-only.",
     ),
+    # How finished tasks reach the default branch. "pr" is one PR and one CI run
+    # per task. "batch" has workers push branches only; the orchestrator merges a
+    # round's branches into one integration branch, runs the full gate once, and
+    # opens one PR for the batch (worker-loop.md § Batch integration, #738).
+    "queue.integration": Setting(
+        "pr",
+        "5.60.0",
+        'How finished tasks merge: "pr" (one PR per task) or "batch" (one PR per round).',
+    ),
+    # Files every task appends to (a docs listing, an index). /init gives each a
+    # `merge=union` line in .gitattributes, and in batch mode the selector stops
+    # counting them as shared, since the local batch merge unions them.
+    "queue.append-only": Setting(
+        [],
+        "5.60.0",
+        "Append-only files: merge=union in .gitattributes, and not shared in batch mode.",
+    ),
     # The skills-listing character budget the auditor enforces. It is a real
     # constraint, but its value differs by surface and has changed over time,
     # so a consumer whose budget differs can set it here instead of being
@@ -516,6 +533,7 @@ ENUMS: dict[str, set[str]] = {
     "digest-delivery": {"file", "chat", "both"},
     "skill-authoring": {"auto", "on", "off"},
     "proofsheet-repo-media": {"auto", "always", "never"},
+    "queue.integration": {"pr", "batch"},
 }
 
 APPROVAL_REGEX = re.compile(r"^(|auto|agent|human-after|human:[1-9])$")
@@ -554,6 +572,8 @@ READERS = {
     "import-label": "plugins/core/skills/init/assets/scripts/issue_import.py",
     "task-label": "plugins/core/skills/init/assets/scripts/queue_hooks.py",
     "claim-prefix": "plugins/core/skills/init/assets/scripts/queue_hooks.py",
+    "queue.integration": "plugins/core/skills/init/assets/bin/open_task_pr.sh",
+    "queue.append-only": "plugins/core/skills/init/assets/scripts/task_select.py",
     # `[skills]` is read as a table, so init.py never names a section: the names
     # are data, and sections.json is where one is declared.
     "skills.workflow": "plugins/core/skills/init/assets/sections.json",
@@ -740,6 +760,7 @@ def load(repo_root: Path | None = None) -> tuple[dict[str, Any], dict[str, str]]
         "bot-unavailable-notices",
         "review.always-human-paths",
         "review.low-paths",
+        "queue.append-only",
     ):
         if not isinstance(values[key], list) or not all(isinstance(v, str) for v in values[key]):
             raise ConfigError(
