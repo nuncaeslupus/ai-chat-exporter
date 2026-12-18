@@ -188,12 +188,18 @@ export abstract class BaseExporter implements IExporter {
    * Day-separator emitter, one per export.
    *
    * Returns a function that yields "— 29 jul 2026 —" the first time a message
-   * lands on a new day and '' otherwise (including for the very first day —
-   * a single-day conversation gets no separator at all). Feed it every message
-   * in render order; each exporter then only decides how to draw the line, not
-   * when to draw it.
+   * lands on a new day and '' otherwise. The very first day gets one only when
+   * `pairs` span several days: a single-day conversation gets no separator at
+   * all, while a multi-day one would otherwise leave its first turns undated.
+   * Feed it every message in render order; each exporter then only decides
+   * how to draw the line, not when to draw it.
    */
-  protected daySeparator(showMetaInfo: boolean): (date?: Date) => string {
+  protected daySeparator(
+    showMetaInfo: boolean,
+    pairs: readonly { question: { timestamp?: Date }; answer: { timestamp?: Date } }[] = []
+  ): (date?: Date) => string {
+    const bounds = this.dateBounds(pairs);
+    const datesFirstDay = !!bounds && this.formatDay(bounds.from) !== this.formatDay(bounds.to);
     let lastDay: string | null = null;
     return (date?: Date): string => {
       if (!showMetaInfo || !date) return '';
@@ -202,7 +208,7 @@ export abstract class BaseExporter implements IExporter {
       if (day === lastDay) return '';
       const isFirstDay = lastDay === null;
       lastDay = day;
-      return isFirstDay ? '' : `— ${this.formatDay(date)} —`;
+      return isFirstDay && !datesFirstDay ? '' : `— ${this.formatDay(date)} —`;
     };
   }
 

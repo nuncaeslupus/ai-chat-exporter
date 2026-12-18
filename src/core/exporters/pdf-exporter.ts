@@ -346,7 +346,7 @@ export class PdfExporter extends BaseExporter {
     // Get assistant name and color based on platform
     const assistantInfo = this.getAssistantInfo(conversation.platform);
 
-    const daySeparator = this.daySeparator(options.showMetaInfo);
+    const daySeparator = this.daySeparator(options.showMetaInfo, conversation.pairs);
     const pageCentre = pageWidth / 2;
     const renderDaySeparator = (date: Date | undefined, currentY: number): number => {
       const separator = daySeparator(date);

@@ -107,7 +107,7 @@ export class StructuredMarkdownExporter extends BaseExporter {
     lines.push('');
 
     // Q&A pairs
-    const daySeparator = this.daySeparator(options.showMetaInfo);
+    const daySeparator = this.daySeparator(options.showMetaInfo, conversation.pairs);
     const pushDaySeparator = (date?: Date): void => {
       const separator = daySeparator(date);
       if (separator) {

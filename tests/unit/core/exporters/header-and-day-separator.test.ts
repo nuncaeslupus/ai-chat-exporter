@@ -6,7 +6,8 @@
  *    conversation date range, export date and URL. The date range is the new
  *    field; the other four already reached all six formats.
  * 2. Day separator — with `includeTimestamps` on, a day change emits
- *    `— <date> —` once, at the boundary; the per-message stamp keeps only the
+ *    `— <date> —` once per day (the first day too, when the export spans
+ *    several); the per-message stamp keeps only the
  *    time. A single-day conversation emits no separator at all.
  *
  * Drives all six registered formats end-to-end.
@@ -281,34 +282,34 @@ describe('export header carries all five fields in every format', () => {
 // ---------------------------------------------------------------------------
 
 describe('day separators mark each day change in every format', () => {
-  it('md: exactly one separator, at the boundary', async () => {
+  it('md: one separator per day, the first day included', async () => {
     const text = await renderText('md', twoDay, separatorOptions);
     expect(countOccurrences(text, SEP_2)).toBe(1);
-    expect(text).not.toContain(SEP_1);
+    expect(countOccurrences(text, SEP_1)).toBe(1);
   });
 
-  it('txt: exactly one separator, at the boundary', async () => {
+  it('txt: one separator per day, the first day included', async () => {
     const text = await renderText('txt', twoDay, separatorOptions);
     expect(countOccurrences(text, SEP_2)).toBe(1);
-    expect(text).not.toContain(SEP_1);
+    expect(countOccurrences(text, SEP_1)).toBe(1);
   });
 
-  it('html: exactly one separator, at the boundary', async () => {
+  it('html: one separator per day, the first day included', async () => {
     const text = await renderText('html', twoDay, separatorOptions);
     expect(countOccurrences(text, SEP_2)).toBe(1);
-    expect(text).not.toContain(SEP_1);
+    expect(countOccurrences(text, SEP_1)).toBe(1);
   });
 
-  it('pdf: exactly one separator, at the boundary', async () => {
+  it('pdf: one separator per day, the first day included', async () => {
     const text = await renderPdf(twoDay, separatorOptions);
     expect(countOccurrences(text, PDF_SEP_2)).toBe(1);
-    expect(text).not.toContain(PDF_SEP_1);
+    expect(countOccurrences(text, PDF_SEP_1)).toBe(1);
   });
 
-  it('docx: exactly one separator, at the boundary', async () => {
+  it('docx: one separator per day, the first day included', async () => {
     const xml = await renderDocx(twoDay, separatorOptions);
     expect(countOccurrences(xml, SEP_2)).toBe(1);
-    expect(xml).not.toContain(SEP_1);
+    expect(countOccurrences(xml, SEP_1)).toBe(1);
   });
 
   it('json: no separator — the raw ISO timestamps already carry the day', async () => {
