@@ -84,9 +84,19 @@ export function buildProjectConversation(
 ): Conversation {
   const pairs: QAPair[] = [];
 
-  // ponytail: instructions and file names ride in as one answer-only pair, so
-  // no exporter needs a new block type. A dedicated project header is the
-  // upgrade if the "Claude" role label above them reads wrong.
+  // ponytail: instructions, file names and the contents list ride in as
+  // answer-only pairs, so no exporter needs a new block type; the 'system'
+  // role keeps the "Claude" label off them.
+  const note = (id: string, section: string, content: string): void => {
+    pairs.push({
+      id,
+      index: pairs.length,
+      section,
+      question: { id: `${id}-q`, role: 'user', content: '' },
+      answer: { id: `${id}-a`, role: 'system', content },
+      selected: true,
+    });
+  };
   const intro = [
     summary.instructions,
     summary.files.length > 0
@@ -95,15 +105,18 @@ export function buildProjectConversation(
   ]
     .filter(Boolean)
     .join('\n\n');
-  if (intro) {
-    pairs.push({
-      id: 'project-instructions',
-      index: 0,
-      section: 'Project instructions',
-      question: { id: 'project-instructions-q', role: 'user', content: '' },
-      answer: { id: 'project-instructions-a', role: 'assistant', content: intro },
-      selected: true,
-    });
+  if (intro) note('project-instructions', 'Project instructions', intro);
+
+  const chatTitle = (chat: ClaudeProjectChat, chatIndex: number): string =>
+    chat.name || `Chat ${String(chatIndex + 1)}`;
+  // ponytail: a plain numbered list; linked entries are the upgrade, but PDF
+  // and TXT have no anchors to link to.
+  if (chats.length > 1) {
+    note(
+      'project-contents',
+      'Contents',
+      chats.map((chat, i) => `${String(i + 1)}. ${chatTitle(chat, i)}`).join('\n')
+    );
   }
 
   chats.forEach((chat, chatIndex) => {
@@ -111,7 +124,7 @@ export function buildProjectConversation(
       pairs.push({
         ...pair,
         index: pairs.length,
-        ...(pairIndex === 0 && { section: chat.name || `Chat ${String(chatIndex + 1)}` }),
+        ...(pairIndex === 0 && { section: chatTitle(chat, chatIndex) }),
       });
     });
   });

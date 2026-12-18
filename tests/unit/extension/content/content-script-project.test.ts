@@ -87,11 +87,12 @@ describe('content-script on a Claude project page', () => {
     expect(conversation.title).toBe('Weekend project');
     expect(conversation.pairs.map((p) => p.section)).toEqual([
       'Project instructions',
+      'Contents',
       'Garden planning',
       undefined,
       'Soup recipes',
     ]);
-    expect(conversation.pairs.map((p) => p.question.content)).toEqual(['', 'Q1', 'Q2', 'Q3']);
+    expect(conversation.pairs.map((p) => p.question.content)).toEqual(['', '', 'Q1', 'Q2', 'Q3']);
   });
 
   it('leaves out a chat that fails to load instead of failing the project', async () => {
@@ -136,7 +137,11 @@ describe('content-script on a Claude project page', () => {
 
     const conversation = (await getConversation()).data as { pairs: { section?: string }[] };
 
-    expect(conversation.pairs.map((p) => p.section)).toEqual(['Garden planning', 'Soup recipes']);
+    expect(conversation.pairs.map((p) => p.section)).toEqual([
+      'Contents',
+      'Garden planning',
+      'Soup recipes',
+    ]);
     expect(mockFetchApiData).not.toHaveBeenCalledWith(
       expect.objectContaining({ conversationId: 'c3' })
     );

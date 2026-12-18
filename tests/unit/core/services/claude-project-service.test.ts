@@ -73,7 +73,7 @@ describe('buildProjectConversation', () => {
     files: ['notes.md'],
   };
 
-  it('puts instructions first, then each chat under its own section', () => {
+  it('puts instructions and a contents list first, then each chat under its own section', () => {
     const conversation = buildProjectConversation(
       summary,
       [
@@ -87,13 +87,17 @@ describe('buildProjectConversation', () => {
     expect(conversation.platform).toBe('claude');
     expect(conversation.pairs.map((p) => p.section)).toEqual([
       'Project instructions',
+      'Contents',
       'Garden planning',
       undefined,
       'Soup recipes',
     ]);
-    expect(conversation.pairs.map((p) => p.index)).toEqual([0, 1, 2, 3]);
+    expect(conversation.pairs.map((p) => p.index)).toEqual([0, 1, 2, 3, 4]);
     expect(conversation.pairs[0]?.question.content).toBe('');
     expect(conversation.pairs[0]?.answer.content).toBe('Be brief.\n\nKnowledge files:\n- notes.md');
+    expect(conversation.pairs[1]?.answer.content).toBe('1. Garden planning\n2. Soup recipes');
+    // Nobody's turn: exporters print no "Claude" label above these.
+    expect(conversation.pairs.slice(0, 2).map((p) => p.answer.role)).toEqual(['system', 'system']);
   });
 
   it('skips the instructions block when there is nothing to say, and names untitled chats', () => {

@@ -187,3 +187,53 @@ describe('chat sections render as headings in every format', () => {
     expectSections(docxRunText(xml));
   });
 });
+
+/**
+ * A Claude project's instructions ride in as an answer with role 'system':
+ * nobody's turn, so no format may print the "Claude" label above them.
+ */
+describe('a system answer prints no role label', () => {
+  const withRole = (role: 'assistant' | 'system'): QAPair[] => [
+    {
+      ...pair(0, 'Project instructions'),
+      question: { id: 'q0', role: 'user', content: '' },
+      answer: { id: 'a0', role, content: 'Be brief.' },
+    },
+    pair(1, 'Garden planning'),
+  ];
+  // The test i18n names the assistant "Assistant" (no locale bundle loaded).
+  const labels = (text: string): number => (text.match(/assistant/gi) ?? []).length;
+
+  async function render(format: string, pairs: QAPair[]): Promise<string> {
+    const convo = { ...conversation, pairs };
+    const opts = { ...options, format } as ExportOptions;
+    if (format === 'pdf') {
+      instances.length = 0;
+      await new PdfExporter().export(convo, pairs, opts);
+      return instances[0]!.calls
+        .filter((c) => c.method === 'text')
+        .map((c) => String(c.args[0]))
+        .join(' ');
+    }
+    if (format === 'docx') {
+      const result = await new DocxExporter().export(convo, pairs, opts);
+      return docxRunText(await extractDocxEntry(result.blob!, 'word/document.xml'));
+    }
+    const exporter =
+      format === 'md'
+        ? new StructuredMarkdownExporter()
+        : format === 'txt'
+          ? new TextExporter()
+          : new HtmlExporter();
+    return blobToText((await exporter.export(convo, pairs, opts)).blob!);
+  }
+
+  for (const format of ['md', 'txt', 'html', 'pdf', 'docx']) {
+    it(format, async () => {
+      const assistant = await render(format, withRole('assistant'));
+      const system = await render(format, withRole('system'));
+      expect(system).toContain('Be brief.');
+      expect(labels(system)).toBe(labels(assistant) - 1);
+    });
+  }
+});

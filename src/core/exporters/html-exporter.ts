@@ -228,9 +228,13 @@ export class HtmlExporter extends BaseExporter {
                 }
                 ${this.renderDaySeparator(daySeparator(pair.answer.timestamp))}
                 <div class="message assistant-message" data-platform="${platform}">
-                    <div class="message-header">
+                    ${
+                      pair.answer.role === 'system'
+                        ? ''
+                        : `<div class="message-header">
                         <p class="message-role">${assistantName}</p>${this.renderTimestampSpan(pair.answer.timestamp, options.showMetaInfo)}
-                    </div>
+                    </div>`
+                    }
                     <div class="message-content">
                         ${this.renderBlocks(pair.answer.blocks, levelMap)}
                         ${this.renderArtifacts(pair.answer.metadata?.artifacts)}

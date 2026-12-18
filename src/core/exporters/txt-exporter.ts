@@ -214,7 +214,9 @@ export class TextExporter extends BaseExporter {
 
     // Assistant message
     pushDaySeparator(pair.answer.timestamp);
-    lines.push(...this.roleLabel(assistantName, pair.answer.timestamp, options.showMetaInfo));
+    if (pair.answer.role !== 'system') {
+      lines.push(...this.roleLabel(assistantName, pair.answer.timestamp, options.showMetaInfo));
+    }
     lines.push(...this.renderBlocks(pair.answer.blocks));
 
     // Add artifacts if present

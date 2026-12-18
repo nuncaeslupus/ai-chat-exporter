@@ -407,7 +407,10 @@ export class PdfExporter extends BaseExporter {
       // Assistant message (platform-specific color and name)
       y = this.renderMessage(
         doc,
-        `${assistantInfo.name}${this.formatTimestampSuffix(pair.answer.timestamp, options.showMetaInfo)}`,
+        // '' draws no label: a 'system' answer (project instructions) is nobody's turn.
+        pair.answer.role === 'system'
+          ? ''
+          : `${assistantInfo.name}${this.formatTimestampSuffix(pair.answer.timestamp, options.showMetaInfo)}`,
         pair.answer.blocks,
         y,
         margins,
@@ -630,6 +633,9 @@ export class PdfExporter extends BaseExporter {
     roleColor: [number, number, number]
   ): number {
     let y = startY;
+    if (!role) {
+      return this.renderBlocks(doc, blocks, y, margins, contentWidth, lineHeight, pageHeight);
+    }
 
     // Role label — a label, not a heading (R-1), so its size comes from the
     // shared token table rather than pdf's body-heading ramp.

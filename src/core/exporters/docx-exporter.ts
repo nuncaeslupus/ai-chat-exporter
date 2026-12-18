@@ -536,13 +536,15 @@ export class DocxExporter extends BaseExporter {
 
     // Assistant heading
     pushDaySeparator(pair.answer.timestamp);
-    paragraphs.push(
-      this.renderRoleLabel(
-        assistantName,
-        this.formatTimestampSuffix(pair.answer.timestamp, options.showMetaInfo),
-        assistantColor
-      )
-    );
+    if (pair.answer.role !== 'system') {
+      paragraphs.push(
+        this.renderRoleLabel(
+          assistantName,
+          this.formatTimestampSuffix(pair.answer.timestamp, options.showMetaInfo),
+          assistantColor
+        )
+      );
+    }
 
     // Assistant content
     paragraphs.push(...this.renderBlocks(pair.answer.blocks, levelMap));

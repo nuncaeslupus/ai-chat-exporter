@@ -144,10 +144,13 @@ export class StructuredMarkdownExporter extends BaseExporter {
 
       // Assistant answer
       pushDaySeparator(pair.answer.timestamp);
-      lines.push(
-        roleLabel(this.getRoleName('assistant', conversation.platform), pair.answer.timestamp)
-      );
-      lines.push('');
+      // A 'system' answer (a Claude project's instructions) is nobody's turn.
+      if (pair.answer.role !== 'system') {
+        lines.push(
+          roleLabel(this.getRoleName('assistant', conversation.platform), pair.answer.timestamp)
+        );
+        lines.push('');
+      }
       lines.push(...this.renderBlocks(pair.answer.blocks, levelMap));
 
       // Add artifacts if present
