@@ -1,4 +1,4 @@
-// Prepares the real inputs for the promo video (demo/storyboard.json): the built extension is loaded
+// Prepares the real inputs for the store art (demo/store.sh): the built extension is loaded
 // in Chromium against a local copy of a ChatGPT DOM fixture (tests/fixtures/dom-snapshots), exports
 // the conversation in every format, and the exported files are rendered to pictures in demo/build/.
 // Nothing leaves the machine: chatgpt.com is mapped to a local HTTPS server, so the real site is

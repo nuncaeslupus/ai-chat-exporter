@@ -1,0 +1,107 @@
+version: 1
+title: AI Chats Exporter in 30 seconds
+description: >-
+  Export a ChatGPT, Claude or Gemini conversation from the browser: one click or
+  Ctrl+Shift+E, six formats, nothing leaves the browser.
+preset: readme-gif
+defaults: { transition: fade, pace: hold }
+scenes:
+  # 1. What it does.
+  - dur: 5
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: logo, type: image, src: assets/icon-128.png, at: [368, 88, 64, 64] }
+        - { id: name, type: text, text: AI Chats Exporter, font: heading, size: 54, weight: 800, align: center, at: [0, 170, 800, 70] }
+        - { id: s1, type: text, text: "Exports ChatGPT, Claude and Gemini chats", size: 26, align: center, at: [0, 262, 800, 36] }
+        - { id: s2, type: text, text: "to Markdown, PDF, HTML, Word, text or JSON", size: 26, align: center, color: accent, at: [0, 304, 800, 36] }
+      timeline:
+        - { at: 0, target: logo, action: pop-in, dur: 0.5 }
+        - { at: 0.2, target: name, action: fade-in, dur: 0.6 }
+        - { at: 1.0, target: s1, action: fade-in, dur: 0.5 }
+        - { at: 1.6, target: s2, action: fade-in, dur: 0.5 }
+  # 2. A chat in the browser; the cursor clicks the extension icon.
+  - dur: 5.5
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: win, type: frame-browser, skin: chrome, url: chatgpt.com/c/sort-a-list, title: ChatGPT, at: [70, 16, 660, 418] }
+        - { id: q, type: bubble, from: user, in: win, text: "How do I sort a list in Python?", at: [300, 16, 330, 44] }
+        - { id: a, type: bubble, from: assistant, in: win, text: "Use sorted() or .sort():", at: [20, 74, 300, 44] }
+        - { id: codebg, type: shape, in: win, fill: "#1e1e2e", radius: 8, at: [20, 128, 380, 64] }
+        - { id: code1, type: text, in: win, font: code, size: 15, color: "#c4b5fd", text: "nums = [3, 1, 2]", at: [36, 140, 350, 20] }
+        - { id: code2, type: text, in: win, font: code, size: 15, color: "#e5e7eb", text: "print(sorted(nums))  # [1, 2, 3]", at: [36, 162, 350, 20] }
+        - { id: tbl, type: table, in: win, columns: [Method, Returns], rows: [["sorted(x)", "new list"], [".sort()", "None"]], at: [20, 206, 380, 120] }
+        - { id: ext, type: image, src: assets/icon-128.png, at: [668, 66, 22, 22] }
+        - { id: ptr, type: cursor, at: [560, 380] }
+      timeline:
+        - { at: 0.2, target: q, action: fade-in, dur: 0.4 }
+        - { at: 0.8, target: a, action: fade-in, dur: 0.4 }
+        - { at: 1.2, target: codebg, action: fade-in, dur: 0.3 }
+        - { at: +0, target: code1, action: typewriter, dur: 0.5 }
+        - { at: +0, target: code2, action: typewriter, dur: 0.6 }
+        - { at: 2.4, target: tbl, action: fade-in, dur: 0.4 }
+        - { at: 3.2, target: ptr, action: move, to: ext, dur: 0.9 }
+        - { at: +0, target: ptr, action: click }
+        - { at: +0, target: ext, action: pulse, dur: 0.6 }
+  # 3. The shortcut: Ctrl+Shift+E, and the file lands.
+  - dur: 4.5
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: head, type: text, text: "Or press the shortcut", font: heading, size: 34, weight: 700, align: center, at: [0, 70, 800, 46] }
+        - { id: keys, type: kbd, keys: [Ctrl, Shift, E], size: 40, at: [260, 160, 280, 80] }
+        - { id: file, type: image, src: assets/md-icon.svg, at: [265, 270, 80, 80] }
+        - { id: done, type: sticker, text: "chat.md ✓", at: [365, 284, 170, 52] }
+      timeline:
+        - { at: 0, target: head, action: fade-in, dur: 0.4 }
+        - { at: 0.5, target: keys, action: pop-in, dur: 0.5 }
+        - { at: 1.4, target: keys, action: pulse, dur: 0.5 }
+        - { at: 2.0, target: file, action: slide-in, from: top, by: 120, dur: 0.6 }
+        - { at: +0.1, target: done, action: stick, dur: 0.6 }
+  # 4. One chat, six formats.
+  - dur: 5.5
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: head, type: text, text: "One chat, six formats", font: heading, size: 34, weight: 700, align: center, at: [0, 30, 800, 46] }
+        - { id: chat, type: card, title: "Chat", text: "Code, tables, math", at: [40, 190, 170, 110] }
+        - { id: f1, type: card, title: Markdown, at: [270, 110, 150, 120] }
+        - { id: f1i, type: image, in: f1, src: assets/md-icon.svg, at: [45, 6, 56, 56] }
+        - { id: f2, type: card, title: PDF, at: [435, 110, 150, 120] }
+        - { id: f2i, type: image, in: f2, src: assets/pdf-icon.svg, at: [45, 6, 56, 56] }
+        - { id: f3, type: card, title: HTML, at: [600, 110, 150, 120] }
+        - { id: f3i, type: image, in: f3, src: assets/html-icon.svg, at: [45, 6, 56, 56] }
+        - { id: f4, type: card, title: Word, at: [270, 260, 150, 120] }
+        - { id: f4i, type: image, in: f4, src: assets/docx-icon.svg, at: [45, 6, 56, 56] }
+        - { id: f5, type: card, title: Text, at: [435, 260, 150, 120] }
+        - { id: f5i, type: image, in: f5, src: assets/txt-icon.svg, at: [45, 6, 56, 56] }
+        - { id: f6, type: card, title: JSON, at: [600, 260, 150, 120] }
+        - { id: f6i, type: image, in: f6, src: assets/json-icon.svg, at: [45, 6, 56, 56] }
+      timeline:
+        - { at: 0, target: head, action: fade-in, dur: 0.4 }
+        - { at: 0.3, target: chat, action: pop-in, dur: 0.5 }
+        - { at: 1.2, target: f1, action: slide-in, from: left, by: 200, dur: 0.5 }
+        - { at: 1.5, target: f2, action: slide-in, from: left, by: 360, dur: 0.5 }
+        - { at: 1.8, target: f3, action: slide-in, from: left, by: 520, dur: 0.5 }
+        - { at: 2.1, target: f4, action: slide-in, from: left, by: 200, dur: 0.5 }
+        - { at: 2.4, target: f5, action: slide-in, from: left, by: 360, dur: 0.5 }
+        - { at: 2.7, target: f6, action: slide-in, from: left, by: 520, dur: 0.5 }
+  # 5. Private by design.
+  - dur: 4
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: lock, type: icon, name: shield, color: accent, at: [360, 90, 80, 80] }
+        - { id: l1, type: text, text: "Runs in your browser.", font: heading, size: 44, weight: 700, align: center, at: [0, 200, 800, 60] }
+        - { id: l2, type: text, text: "No backend.", font: heading, size: 44, weight: 700, align: center, color: accent, at: [0, 270, 800, 60] }
+      timeline:
+        - { at: 0, target: lock, action: pop-in, dur: 0.5 }
+        - { at: 0.5, target: l1, action: fade-in, dur: 0.5 }
+        - { at: 1.4, target: l2, action: fade-in, dur: 0.5 }
+  - dur: 6
+    outro:
+      text: AI Chats Exporter
+      sub: For Chrome and Firefox
+      cmd: Chrome Web Store · Firefox Add-ons
+      url: github.com/nuncaeslupus/ai-chat-exporter

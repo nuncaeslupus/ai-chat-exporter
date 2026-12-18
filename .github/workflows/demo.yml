@@ -1,6 +1,9 @@
 # Records the README demo video and publishes it to the `demo` branch.
-# Contract: `make demo` writes demo/demo.gif, demo/demo.mp4 and demo/build/store/*.png, usually by
-# rendering demo/storyboard.json with demo/promo.cjs (Playwright + ffmpeg).
+# Contract: `make demo` writes demo/demo.gif and demo/demo.mp4 by rendering
+# demo/board.yaml with reelspec (uv + Chromium + ffmpeg), and the store art in
+# demo/build/store/*.png with demo/prep.mjs + demo/store.sh (the built
+# extension, demo/promo.cjs, Playwright, ImageMagick, poppler, LibreOffice).
+# Each engine's setup runs only when its file exists.
 # The README embeds
 # https://raw.githubusercontent.com/<owner>/<repo>/demo/demo.gif, so every
 # release refreshes the GIF without a commit on the default branch.
@@ -18,6 +21,11 @@ concurrency:
   group: demo
   cancel-in-progress: true
 
+env:
+  # The reelspec make demo runs (uvx --from "$REELSPEC" reelspec render ...).
+  # Pin it: append @<release tag or commit SHA>.
+  REELSPEC: git+https://github.com/nuncaeslupus/reelspec
+
 jobs:
   record:
     runs-on: ubuntu-latest
@@ -29,7 +37,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up uv
-        if: hashFiles('uv.lock') != ''
+        if: hashFiles('uv.lock', 'demo/board.yaml') != ''
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Set up pnpm
         if: hashFiles('pnpm-lock.yaml') != ''
@@ -38,10 +46,16 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - name: Install Playwright, ffmpeg and fonts
+      - name: Install ffmpeg, store-art tools and fonts
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg imagemagick poppler-utils libreoffice-writer openssl fonts-inter fonts-jetbrains-mono fonts-dejavu-core
+      - name: Install reelspec's Chromium
+        if: hashFiles('demo/board.yaml') != ''
+        run: uvx --from "$REELSPEC" playwright install --with-deps chromium
+      - name: Install Playwright for promo.cjs
+        if: hashFiles('demo/promo.cjs') != ''
+        run: |
           npm install --silent --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
       - name: Record
