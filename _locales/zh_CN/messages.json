@@ -775,6 +775,10 @@
       }
     }
   },
+  "qaSelectionFilter": {
+    "message": "搜索问题和回答",
+    "description": "Placeholder and accessible name of the search box above a long list of Q&A pairs to choose from"
+  },
   "cardChosen": {
     "message": "已选择：$1",
     "description": "A decision card in an exported Claude project: the option that was picked. $1 = its label",

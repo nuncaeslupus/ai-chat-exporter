@@ -300,3 +300,64 @@ describe('pair chooser — chrome', () => {
     expect(exits[0]?.className).toContain('submenu-back');
   });
 });
+
+describe('pair chooser — telling pairs apart', () => {
+  const labels = (): string[] =>
+    Array.from(document.querySelectorAll('#qa-selection-list .pair-row-text')).map(
+      (el) => el.textContent ?? ''
+    );
+
+  it('names a pair with no question by the start of its answer, never by a bare number', async () => {
+    await loadPopup([
+      pairAt(0, { question: '', answer: 'Here is the weekly summary.\nMore lines.' }),
+      pairAt(1, { question: 'What changed?', answer: 'Two rows.' }),
+    ]);
+
+    expect(labels()).toEqual(['Here is the weekly summary.', 'What changed?']);
+  });
+
+  it('previews the answer under its question, with the time when there is one', async () => {
+    await loadPopup([
+      pairAt(0, {
+        question: 'What changed?',
+        answer: 'Two rows.\nDetails',
+        date: '2026-12-18T09:05:00',
+      }),
+    ]);
+
+    const preview = document.querySelector('#qa-selection-list .pair-row-preview')?.textContent;
+    // The time is in the UI locale's own format (09:05 AM in the test's en).
+    expect(preview).toMatch(/^09:05.* · Two rows\.$/);
+  });
+
+  it('opens each chat of a whole-project export with its name', async () => {
+    await loadPopup([
+      { ...pairAt(0), section: 'Garden planning' },
+      pairAt(1),
+      { ...pairAt(2), section: 'Soup recipes' },
+    ]);
+
+    expect(
+      rowChildren().map((el) =>
+        el.classList.contains('pair-row') ? 'row' : (el.textContent ?? '').trim()
+      )
+    ).toEqual(['Garden planning', 'row', 'row', 'Soup recipes', 'row']);
+  });
+
+  it('offers a search box only for a long list, and filters on question and answer text', async () => {
+    const filter = (): HTMLInputElement =>
+      document.getElementById('qa-selection-filter') as HTMLInputElement;
+
+    await loadPopup(Array.from({ length: 15 }, (_, i) => pairAt(i)));
+    expect(filter().hidden).toBe(true);
+
+    await loadPopup(
+      Array.from({ length: 16 }, (_, i) => pairAt(i, i === 7 ? { answer: 'Lavender borders' } : {}))
+    );
+    expect(filter().hidden).toBe(false);
+    filter().value = 'LAVENDER';
+    filter().dispatchEvent(new Event('input'));
+
+    expect(labels()).toEqual(['Question 7']);
+  });
+});

@@ -195,6 +195,11 @@ function localizeHtmlPage(): void {
       element.setAttribute('title', message);
     }
   });
+
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((element) => {
+    const key = element.getAttribute('data-i18n-placeholder');
+    if (key) element.setAttribute('placeholder', getMessage(key));
+  });
 }
 
 /** Short, menu-ready name of each export format (`Export Markdown`). */
@@ -275,6 +280,19 @@ function pairDate(pair: QAPair): Date | null {
   return null;
 }
 
+/** Above this many pairs the chooser offers a search box. */
+const FILTER_MIN_PAIRS = 15;
+
+/** The first non-empty line of `text`, trimmed. */
+function firstLine(text: string): string {
+  return (
+    text
+      .split('\n')
+      .map((line) => line.trim())
+      .find(Boolean) ?? ''
+  );
+}
+
 /** Small builder so the row markup below stays readable. */
 function el(tag: string, className: string, text?: string): HTMLElement {
   const node = document.createElement(tag);
@@ -331,6 +349,8 @@ class PopupController {
   private conversation: Conversation | null = null;
   /** Rows showing their full question text (`more` / `less`). */
   private expandedPairIds = new Set<string>();
+  /** The chooser's search text, lower-cased; '' shows every pair. */
+  private pairFilter = '';
   private view: PopupView = 'main';
   /**
    * The trigger that opened each view, most recently — restored on the way
@@ -712,6 +732,12 @@ class PopupController {
     // Export button
     document.getElementById('export-button')?.addEventListener('click', () => {
       void this.handleExport(this.selectedFormat);
+    });
+
+    // Chooser search: shown only for a long list (see renderSelectionList).
+    document.getElementById('qa-selection-filter')?.addEventListener('input', (e) => {
+      this.pairFilter = (e.target as HTMLInputElement).value.trim().toLowerCase();
+      this.renderSelectionList();
     });
 
     // Q&A pair select-all / select-none toggle
@@ -1254,7 +1280,23 @@ class PopupController {
     const rows: HTMLElement[] = [];
     let previousDay: string | null = null;
 
+    const filter = document.getElementById('qa-selection-filter') as HTMLInputElement | null;
+    if (filter) filter.hidden = this.pairs.length <= FILTER_MIN_PAIRS;
+    const query = this.pairs.length > FILTER_MIN_PAIRS ? this.pairFilter : '';
+    const timeFormat = new Intl.DateTimeFormat(getUILanguage(), {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+
     this.pairs.forEach((pair) => {
+      if (query) {
+        // Matching rows only, without separators: a filtered list has no days.
+        const haystack = `${pair.question.content}\n${pair.answer.content}`.toLowerCase();
+        if (haystack.includes(query)) rows.push(this.pairRow(pair, timeFormat));
+        return;
+      }
+      // A whole-project export: each chat or thread opens with its name.
+      if (pair.section) rows.push(daySeparatorRow(pair.section));
       const date = pairDate(pair);
       if (date !== null) {
         const day = date.toDateString();
@@ -1263,15 +1305,19 @@ class PopupController {
         }
         previousDay = day;
       }
-      rows.push(this.pairRow(pair));
+      rows.push(this.pairRow(pair, timeFormat));
     });
 
     list.replaceChildren(...rows);
     this.updateSelectionSummary();
   }
 
-  /** One chooser row: checkbox, pair number, clamped question, `more` link. */
-  private pairRow(pair: QAPair): HTMLElement {
+  /**
+   * One chooser row: checkbox, pair number, clamped question, `more` link, and
+   * a one-line preview of the answer with its time. A pair with no question
+   * text is named by the start of its answer, so no row reads only "pair 7".
+   */
+  private pairRow(pair: QAPair, timeFormat: Intl.DateTimeFormat): HTMLElement {
     const item = el('li', 'pair-row');
     const expanded = this.expandedPairIds.has(pair.id);
     item.dataset.expanded = String(expanded);
@@ -1288,7 +1334,12 @@ class PopupController {
     });
 
     const question = pair.question.content.trim();
-    const text = question || getMessageWithValues('qaSelectionPairFallbackLabel', pair.index + 1);
+    const answerStart = firstLine(pair.answer.content);
+    const text =
+      question ||
+      (pair.answer.role === 'system' && pair.section) ||
+      answerStart ||
+      getMessageWithValues('qaSelectionPairFallbackLabel', pair.index + 1);
     const label = document.createElement('label');
     label.className = 'pair-row-text';
     label.htmlFor = checkboxId;
@@ -1297,6 +1348,20 @@ class PopupController {
 
     const body = el('div', 'pair-row-body');
     body.appendChild(label);
+
+    const date = pairDate(pair);
+    const preview = [
+      date ? timeFormat.format(date) : '',
+      // The label already is the answer's start when there is no question.
+      question ? answerStart : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    if (preview) {
+      const previewEl = el('span', 'pair-row-preview', preview);
+      previewEl.title = preview;
+      body.appendChild(previewEl);
+    }
 
     if (text.length > CLAMP_CHARS) {
       const toggle = document.createElement('button');
