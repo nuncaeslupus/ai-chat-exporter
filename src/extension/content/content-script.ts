@@ -32,6 +32,9 @@ import {
 } from '../../core/parsers/chatgpt/selectors';
 import { parseAllTurns } from './scroll-to-load';
 
+/** claude.ai/code/... pages: Claude Code sessions and project transcripts. */
+const CLAUDE_CODE_PAGE = 'https://claude.ai/code/';
+
 /** How often to check whether the print document has finished loading. */
 const PRINT_POLL_INTERVAL_MS = 100;
 
@@ -278,6 +281,12 @@ class ContentScript {
    * Retry can help from the key itself (see `RETRYABLE_WARNING_KEYS`).
    */
   private async enrichClaudeConversation(conversation: Conversation): Promise<EnrichmentResult> {
+    if (conversation.url.startsWith(CLAUDE_CODE_PAGE)) {
+      // A project transcript (claude.ai/code/...) is not a chat-API
+      // conversation: there is nothing to enrich, so nothing was left out.
+      // Saying "artifacts were left out, reload" here was simply untrue.
+      return { conversation };
+    }
     try {
       const ids = await ClaudeApiService.extractIdsFromPage(conversation.url, document);
 

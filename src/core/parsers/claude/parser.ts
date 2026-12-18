@@ -273,6 +273,10 @@ export class ClaudeParser extends BaseParser {
 
     let pendingQuestion: Message | null = null;
     let hasPendingQuestion = false;
+    let pendingKey: string | undefined;
+    // Whether the previous turn was the assistant reply that closed the last
+    // pair -- a further assistant turn right after it continues that reply.
+    let answerOpen = false;
 
     turns.forEach((turn) => {
       const isUserTurn = this.turnMatches(turn, userTurnWrapper);
@@ -293,6 +297,8 @@ export class ClaudeParser extends BaseParser {
         }
         pendingQuestion = this.extractUserMessage(turn, config);
         hasPendingQuestion = true;
+        pendingKey = this.turnKey(turn);
+        answerOpen = false;
         return;
       }
 
@@ -304,25 +310,71 @@ export class ClaudeParser extends BaseParser {
 
       const answer = this.extractAssistantMessage(turn, config);
       if (!hasPendingQuestion) {
-        // Orphan assistant turn with no preceding question; nothing to pair.
+        const last = pairs[pairs.length - 1];
+        if (answerOpen && last && answer) {
+          // Project transcripts (claude.ai/code/project, 2026-12) reply to one
+          // question with several assistant messages in a row. Each used to
+          // be dropped as an orphan -- half of every answer lost.
+          pairs[pairs.length - 1] = { ...last, answer: this.joinAnswers(last.answer, answer) };
+          this.turnLengths[this.turnLengths.length - 1] =
+            (this.turnLengths[this.turnLengths.length - 1] ?? 0) + (turn.textContent?.length ?? 0);
+        }
+        // Otherwise an orphan with no question in this window; nothing to pair.
         return;
       }
       pairs.push(
         this.createQAPair(
           pairs.length,
           pendingQuestion ?? this.createMessage('user', ''),
-          answer ?? this.createMessage('assistant', '')
+          answer ?? this.createMessage('assistant', ''),
+          pendingKey
         )
       );
       this.turnLengths.push(turn.textContent?.length ?? -1);
       pendingQuestion = null;
       hasPendingQuestion = false;
+      answerOpen = true;
     });
 
     // A trailing pending question (no assistant reply yet) is an in-progress
     // conversation -- skip it, same as before.
 
     return pairs;
+  }
+
+  /**
+   * The page's own id for a turn (`data-turn-key`), when it has one. Used as
+   * the pair id so scroll-to-load can tell one exchange seen whole in one
+   * window from the same exchange seen with only part of its answer in another.
+   */
+  private turnKey(turn: Element): string | undefined {
+    const keyed = turn.closest('[data-turn-key]') ?? turn.querySelector('[data-turn-key]');
+    const key = keyed?.getAttribute('data-turn-key');
+    return key ? `claude-turn-${key}` : undefined;
+  }
+
+  /** One reply delivered as several assistant messages, read as one answer. */
+  private joinAnswers(first: Message, next: Message): Message {
+    const artifacts = [...(first.metadata?.artifacts ?? []), ...(next.metadata?.artifacts ?? [])];
+    const webSearches = [
+      ...(first.metadata?.webSearches ?? []),
+      ...(next.metadata?.webSearches ?? []),
+    ];
+    const joined: Message = {
+      ...first,
+      content: [first.content, next.content].filter(Boolean).join('\n\n'),
+    };
+    if (first.htmlContent || next.htmlContent) {
+      joined.htmlContent = [first.htmlContent, next.htmlContent].filter(Boolean).join('\n');
+    }
+    if (artifacts.length > 0 || webSearches.length > 0) {
+      joined.metadata = {
+        ...first.metadata,
+        ...(artifacts.length > 0 && { artifacts }),
+        ...(webSearches.length > 0 && { webSearches }),
+      };
+    }
+    return joined;
   }
 
   protected override turnTextLengthsFor(): number[] {
