@@ -332,6 +332,53 @@ describe('fetch_claude_api_data message validation', () => {
   });
 });
 
+describe('fetch_claude_channel message', () => {
+  let fetchMock: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      json: () =>
+        Promise.resolve({
+          data: [{ id: 'm1', created_at: 't', author_account_id: 'acct_secret', body: 'Hi' }],
+          next_cursor: 'c2',
+        }),
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+  });
+
+  async function send(data: unknown): Promise<{ success: boolean; data?: unknown }> {
+    return new Promise((resolve) => {
+      onMessageHandler({ type: 'fetch_claude_channel', data }, {}, (response) =>
+        resolve(response as { success: boolean; data?: unknown })
+      );
+    });
+  }
+
+  it('reads one thread page with the version header, and keeps no account id', async () => {
+    const response = await send({ channelId: 'chan_Ab1', threadId: 'cmsg_Cd2', cursor: 'c1' });
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      'https://claude.ai/v1/code/channels/chan_Ab1/threads/cmsg_Cd2?limit=200&cursor=c1'
+    );
+    expect(
+      (fetchMock.mock.calls[0]?.[1] as { headers: Record<string, string> }).headers[
+        'anthropic-version'
+      ]
+    ).toBe('2023-06-01');
+    expect(response.success).toBe(true);
+    expect(JSON.stringify(response.data)).not.toContain('acct_secret');
+  });
+
+  it('never calls fetch for an id that could escape the path', async () => {
+    await send({ channelId: 'chan_Ab1/../../api', threadId: 'cmsg_Cd2' });
+    await send({ channelId: 'chan_Ab1', threadId: '../x' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
 // TEST-2: handleClaudeOrganizationsFetch (the sibling used by
 // claude-api-service.ts's resolveOrganizationId to discover the org ID via
 // the API instead of scraping the page) was reachable in production but

@@ -374,6 +374,29 @@ export class ClaudeApiService {
     return this.buildPairsFromApiMessages(apiData, this.extractArtifacts(apiData));
   }
 
+  /**
+   * One read of a new-style project (channel): its name, or a page of its
+   * main timeline, thread roots or one thread. See `handleClaudeChannelFetch`.
+   */
+  static async fetchChannel(request: {
+    channelId: string;
+    threadId?: string;
+    cursor?: string;
+    name?: boolean;
+    roots?: boolean;
+  }): Promise<unknown> {
+    try {
+      const response = await chrome.runtime.sendMessage<unknown, MessageResponse>({
+        type: 'fetch_claude_channel',
+        data: request,
+      });
+      return response.success ? response.data : null;
+    } catch (error) {
+      console.error('[Claude API Service] Error fetching channel:', error);
+      return null;
+    }
+  }
+
   /** A classic project's name, instructions, chat list and file names. */
   static async fetchProject(request: {
     organizationId: string;

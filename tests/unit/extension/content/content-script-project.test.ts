@@ -14,6 +14,7 @@ const mockParse = vi.fn();
 const mockFetchProject = vi.fn();
 const mockFetchApiData = vi.fn();
 const mockEnrich = vi.fn();
+const mockFetchChannel = vi.fn();
 
 vi.mock('../../../../src/core/parsers', () => ({
   detectParser: () => ({ platformInfo: { id: 'claude' }, selectors: {}, parse: mockParse }),
@@ -23,6 +24,7 @@ vi.mock('../../../../src/core/services/claude-api-service', () => ({
   ClaudeApiService: {
     organizationIdFor: () => Promise.resolve(ORG),
     fetchProject: (...args: unknown[]) => mockFetchProject(...args) as unknown,
+    fetchChannel: (...args: unknown[]) => mockFetchChannel(...args) as unknown,
     fetchConversationData: (...args: unknown[]) => mockFetchApiData(...args) as unknown,
     // The fixture "API response" is already the pairs it stands for.
     pairsFromApi: (data: unknown) => data,
@@ -149,5 +151,52 @@ describe('content-script on a Claude project page', () => {
       { type: 'project_progress', done: 0, total: 3 },
       { type: 'project_progress', done: 1, total: 3 },
     ]);
+  });
+
+  it('exports a new-style project: main chat, then every thread', async () => {
+    setMockUrl('https://claude.ai/code/project/chan_TEST?overviewTab=library');
+    const m = (id: string, minute: number, human: boolean, body: string) => ({
+      id,
+      createdAt: `2026-12-18T10:0${String(minute)}:00Z`,
+      human,
+      notice: false,
+      body,
+      files: [],
+    });
+    mockFetchChannel.mockImplementation(
+      (r: { name?: boolean; roots?: boolean; threadId?: string; cursor?: string }) => {
+        if (r.name) return Promise.resolve({ name: 'Garden' });
+        if (r.roots) return Promise.resolve({ messages: [m('root', 0, true, 'Seed order')] });
+        if (r.threadId) {
+          return Promise.resolve({
+            messages: [m('root', 0, true, 'Seed order'), m('t1', 1, false, 'Tulips.')],
+          });
+        }
+        // The main timeline comes in two pages.
+        return Promise.resolve(
+          r.cursor
+            ? { messages: [m('h1', 2, true, 'Q main')] }
+            : { messages: [m('c1', 3, false, 'A main')], nextCursor: 'p2' }
+        );
+      }
+    );
+    const sendMessage = chrome.runtime.sendMessage as ReturnType<typeof vi.fn>;
+    sendMessage.mockClear();
+
+    const conversation = (await getConversation()).data as {
+      title: string;
+      pairs: { section?: string; question: { content: string }; answer: { content: string } }[];
+    };
+
+    expect(mockParse).not.toHaveBeenCalled();
+    expect(conversation.title).toBe('Garden');
+    expect(
+      conversation.pairs.map((p) => [p.section, p.question.content, p.answer.content])
+    ).toEqual([
+      ['Contents', '', '1. Main chat\n2. Seed order'],
+      ['Main chat', 'Q main', 'A main'],
+      ['Seed order', 'Seed order', 'Tulips.'],
+    ]);
+    expect(sendMessage).toHaveBeenCalledWith({ type: 'project_progress', done: 0, total: 1 });
   });
 });

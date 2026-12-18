@@ -12,6 +12,7 @@ import {
   type MessageResponse,
 } from '../../shared/messages';
 import type { ExportFormat } from '../../core/types';
+import { toChannelPage } from '../../core/services/claude-channel-service';
 import { sendTabMessage } from '../../shared/tab-messaging';
 import {
   toClaudeProjectSummary,
@@ -77,6 +78,21 @@ chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) =
       })
       .catch((error) => {
         console.error(`[${EXTENSION_NAME}] Claude organizations fetch failed:`, error);
+        sendResponse({
+          success: false,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        });
+      });
+    return true; // Keep channel open for async response
+  }
+
+  if (isClaudeChannelFetchMessage(message)) {
+    handleClaudeChannelFetch(message.data)
+      .then((data) => {
+        sendResponse({ success: true, data });
+      })
+      .catch((error) => {
+        console.error(`[${EXTENSION_NAME}] Claude channel fetch failed:`, error);
         sendResponse({
           success: false,
           error: error instanceof Error ? error.message : 'Unknown error',
@@ -251,11 +267,67 @@ function isClaudeProjectFetchMessage(message: unknown): message is ClaudeProject
   );
 }
 
-async function getClaudeJson(url: string): Promise<unknown> {
+interface ClaudeChannelFetchMessage {
+  type: 'fetch_claude_channel';
+  /**
+   * `threadId` absent: the main timeline (`roots`: only its thread roots).
+   * `name` asks for the channel's name instead.
+   */
+  data: { channelId: string; threadId?: string; cursor?: string; name?: boolean; roots?: boolean };
+}
+
+const CHANNEL_ID_RE = /^chan_[A-Za-z0-9]+$/;
+const THREAD_ID_RE = /^cmsg_[A-Za-z0-9]+$/;
+
+function isClaudeChannelFetchMessage(message: unknown): message is ClaudeChannelFetchMessage {
+  if (
+    typeof message !== 'object' ||
+    message === null ||
+    (message as { type?: unknown }).type !== 'fetch_claude_channel'
+  ) {
+    return false;
+  }
+  const data = (message as { data?: unknown }).data;
+  if (typeof data !== 'object' || data === null) return false;
+  const { channelId, threadId, cursor } = data as Record<string, unknown>;
+  return (
+    typeof channelId === 'string' &&
+    CHANNEL_ID_RE.test(channelId) &&
+    (threadId === undefined || (typeof threadId === 'string' && THREAD_ID_RE.test(threadId))) &&
+    (cursor === undefined || typeof cursor === 'string')
+  );
+}
+
+/**
+ * A new-style Claude project (a "channel"): its name, or one page of its main
+ * timeline, its thread roots, or one thread. Account and session ids are
+ * dropped here and never reach the page.
+ */
+async function handleClaudeChannelFetch(
+  request: ClaudeChannelFetchMessage['data']
+): Promise<unknown> {
+  const base = `https://claude.ai/v1/code/channels/${request.channelId}`;
+  // The /v1/code API refuses a request without it (400, probed 2026-12-18).
+  const headers = { 'anthropic-version': '2023-06-01' };
+  if (request.name) {
+    const { channel } = (await getClaudeJson(base, headers)) as { channel?: { name?: unknown } };
+    return { name: typeof channel?.name === 'string' ? channel.name : '' };
+  }
+  const params = new URLSearchParams({ limit: '200' });
+  if (request.cursor) params.set('cursor', request.cursor);
+  const path = request.threadId ? `threads/${request.threadId}` : 'timeline';
+  if (request.roots) params.set('thread_roots_only', 'true');
+  return toChannelPage(await getClaudeJson(`${base}/${path}?${params.toString()}`, headers));
+}
+
+async function getClaudeJson(
+  url: string,
+  extraHeaders: Record<string, string> = {}
+): Promise<unknown> {
   const response = await fetch(url, {
     method: 'GET',
     credentials: 'include',
-    headers: { Accept: 'application/json' },
+    headers: { Accept: 'application/json', ...extraHeaders },
   });
   if (!response.ok) {
     throw new Error(`API request failed: ${response.status} ${response.statusText}`);

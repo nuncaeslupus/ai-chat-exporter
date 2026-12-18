@@ -36,6 +36,15 @@ import {
   extractProjectId,
   type ClaudeProjectChat,
 } from '../../core/services/claude-project-service';
+import {
+  buildChannelConversation,
+  extractChannelId,
+  pairsFromChannelMessages,
+  threadTitle,
+  type ChannelMessage,
+  type ChannelPage,
+  type ClaudeChannelThread,
+} from '../../core/services/claude-channel-service';
 
 /** How long a fetched project is reused, so preview + export fetch it once. */
 const PROJECT_CACHE_MS = 60_000;
@@ -135,11 +144,14 @@ class ContentScript {
     warnings?: string[] | undefined;
   } | null> {
     const projectId = extractProjectId(window.location.href);
-    if (projectId) {
+    const channelId = extractChannelId(window.location.href);
+    if (projectId || channelId) {
       this.drift = undefined;
       const url = window.location.href;
       if (this.projectCache?.url !== url || Date.now() - this.projectCache.at > PROJECT_CACHE_MS) {
-        const result = this.parseClaudeProject(projectId, url);
+        const result = projectId
+          ? this.parseClaudeProject(projectId, url)
+          : this.parseClaudeChannel(channelId ?? '', url);
         this.projectCache = { url, at: Date.now(), result };
         // A failed fetch must not be served from the cache on the next try.
         void result.then((value) => {
@@ -216,6 +228,83 @@ class ContentScript {
     }
 
     const conversation = buildProjectConversation(summary, chats, url);
+    return {
+      conversation: {
+        ...conversation,
+        pairs: SelectionService.assignStableIds(conversation.pairs),
+      },
+      ...(warnings.length > 0 && { warnings }),
+    };
+  }
+
+  /**
+   * A new-style project (claude.ai/code/project/chan_...): its main chat, then
+   * every thread, read from the API one thread at a time with the same
+   * progress and Stop as a classic project.
+   */
+  private async parseClaudeChannel(
+    channelId: string,
+    url: string
+  ): Promise<{ conversation: Conversation; warnings?: string[] } | null> {
+    // Every page of one list; null when any page fails.
+    const readAll = async (
+      request: Omit<Parameters<typeof ClaudeApiService.fetchChannel>[0], 'channelId'>
+    ): Promise<ChannelMessage[] | null> => {
+      const messages: ChannelMessage[] = [];
+      let cursor: string | undefined;
+      // ponytail: 50 pages of 200 is 10,000 messages; past that the list is cut.
+      for (let page = 0; page < 50; page += 1) {
+        const result = (await ClaudeApiService.fetchChannel({
+          channelId,
+          ...request,
+          ...(cursor && { cursor }),
+        })) as ChannelPage | null;
+        if (!result) return null;
+        messages.push(...result.messages);
+        cursor = result.nextCursor;
+        if (!cursor) break;
+      }
+      return messages;
+    };
+
+    const [info, main, roots, toHtml] = await Promise.all([
+      ClaudeApiService.fetchChannel({ channelId, name: true }) as Promise<{ name: string } | null>,
+      readAll({}),
+      readAll({ roots: true }),
+      markdownToSafeHtml(),
+    ]);
+    if (!main) return null;
+
+    const warnings: string[] = [];
+    const threads: ClaudeChannelThread[] = [];
+    const ordered = [...(roots ?? [])].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    if (!roots) warnings.push('The threads of this project could not be read');
+    this.projectLoadCancelled = false;
+    for (const [done, root] of ordered.entries()) {
+      if (this.projectLoadCancelled) {
+        warnings.push(`Stopped after ${done} of ${ordered.length} threads`);
+        break;
+      }
+      chrome.runtime
+        .sendMessage({ type: MESSAGE_TYPES.PROJECT_PROGRESS, done, total: ordered.length })
+        ?.catch(() => undefined);
+      const messages = await readAll({ threadId: root.id });
+      if (messages) {
+        threads.push({
+          title: threadTitle(root, done),
+          pairs: pairsFromChannelMessages(messages, toHtml),
+        });
+      } else {
+        warnings.push('A thread in this project could not be read');
+      }
+    }
+
+    const conversation = buildChannelConversation(
+      info?.name ?? '',
+      pairsFromChannelMessages(main, toHtml),
+      threads,
+      url
+    );
     return {
       conversation: {
         ...conversation,
@@ -734,3 +823,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   // Return true to indicate we'll send a response asynchronously
   return true;
 });
+
+/** The project API sends markdown; exporters read sanitized HTML. */
+async function markdownToSafeHtml(): Promise<(markdown: string) => string> {
+  const [{ Marked }, { requireDoubleTildeStrikethrough }, { sanitizeHtml }] = await Promise.all([
+    import('marked'),
+    import('../../core/utils/markdown-options'),
+    import('../../core/utils/sanitize-html'),
+  ]);
+  const marked = new Marked({ gfm: true, breaks: false, async: false });
+  requireDoubleTildeStrikethrough(marked);
+  return (markdown) => sanitizeHtml(marked.parse(markdown) as string);
+}
