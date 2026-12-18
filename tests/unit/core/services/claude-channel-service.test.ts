@@ -6,6 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildChannelConversation,
+  cardMarkdown,
   extractChannelId,
   pairsFromChannelMessages,
   threadTitle,
@@ -162,5 +163,100 @@ describe('buildChannelConversation', () => {
       content: '1. Main chat\n2. Seed order',
     });
     expect(conversation.pairs.map((p) => p.index)).toEqual([0, 1, 2]);
+    // One list item per entry, so PDF and Word do not run them together.
+    expect(conversation.pairs[0]?.answer.htmlContent).toBe(
+      '<ol><li>Main chat</li><li>Seed order</li></ol>'
+    );
+  });
+
+  it('dates the threads that share a title', () => {
+    const run = (id: string, minute: number) =>
+      pairsFromChannelMessages([msg(id, minute, 'claude', 'Nothing broke')], toHtml);
+    const conversation = buildChannelConversation(
+      'Garden',
+      [],
+      [
+        { title: 'Daily check', pairs: run('a', 1) },
+        { title: 'Daily check', pairs: run('b', 2) },
+        { title: 'Seed order', pairs: run('c', 3) },
+      ],
+      'https://claude.ai/code/project/chan_X'
+    );
+    const sections = conversation.pairs.map((p) => p.section).filter(Boolean);
+    expect(sections[1]).toMatch(/^Daily check \(.*2026.*\)$/);
+    expect(sections[2]).toMatch(/^Daily check \(.*2026.*\)$/);
+    expect(sections[3]).toBe('Seed order');
+  });
+});
+
+describe('cards', () => {
+  const decision = {
+    kind: 'widget',
+    family: 'blocks',
+    widget: 'card',
+    text: 'fallback',
+    input: { blocks: [{ type: 'header', text: 'Plant the tulips now?' }] },
+    answers_decision: {
+      decision: {
+        question: 'Plant the tulips now?',
+        options: [{ label: 'Yes' }, { label: 'Wait' }],
+      },
+      outcome: { kind: 'answered', label: 'Wait', option_index: 1 },
+    },
+  };
+
+  it('prints a decision card as its question, options and the chosen one', () => {
+    // Test i18n returns the key; the label is what matters here.
+    expect(cardMarkdown(decision)).toMatch(/^Plant the tulips now\?\n\n- Yes\n- Wait\n\n/);
+  });
+
+  it('prints any other card as its block texts, or a placeholder', () => {
+    expect(
+      cardMarkdown({
+        kind: 'widget',
+        widget: 'card',
+        input: {
+          blocks: [
+            { type: 'context', text: 'Checklist' },
+            { type: 'section', text: 'Water the beds' },
+          ],
+        },
+      })
+    ).toBe('Checklist\n\nWater the beds');
+    expect(cardMarkdown({ kind: 'widget', widget: 'card', text: 'Only text' })).toBe('Only text');
+    expect(cardMarkdown({ kind: 'widget', widget: 'card' })).toBe('[card]');
+  });
+
+  it('keeps cards from the API as text and the thread title from its session', () => {
+    const page = toChannelPage({
+      data: [
+        {
+          id: 'cmsg_card',
+          created_at: '2026-12-18T10:00:00Z',
+          server_notice: true,
+          body: JSON.stringify(decision),
+        },
+        {
+          id: 'cmsg_status',
+          created_at: '2026-12-18T10:01:00Z',
+          server_notice: true,
+          body: JSON.stringify({ kind: 'status', text: 'Working' }),
+        },
+        {
+          id: 'cmsg_root',
+          created_at: '2026-12-18T10:02:00Z',
+          author_account_id: 'acct',
+          body: 'Starting the scheduled task: Daily check',
+          bound_sessions: [{ id: 'session_x', title: 'Daily check' }],
+        },
+      ],
+    });
+    const [card, status, root] = page.messages;
+    expect(card).toMatchObject({ notice: false, human: false });
+    expect(card?.body).not.toContain('"kind"');
+    expect(card?.body.startsWith('Plant the tulips now?')).toBe(true);
+    expect(status?.notice).toBe(true);
+    expect(threadTitle(root, 0)).toBe('Daily check');
+    expect(threadTitle(card, 0)).toBe('Plant the tulips now?');
   });
 });

@@ -10,6 +10,7 @@
  */
 
 import type { Conversation, QAPair } from '../types';
+import { escapeHtml } from '../utils/sanitize-html';
 
 /** What the export needs from a project, already stripped of file contents. */
 export interface ClaudeProjectSummary {
@@ -87,13 +88,13 @@ export function buildProjectConversation(
   // ponytail: instructions, file names and the contents list ride in as
   // answer-only pairs, so no exporter needs a new block type; the 'system'
   // role keeps the "Claude" label off them.
-  const note = (id: string, section: string, content: string): void => {
+  const note = (id: string, section: string, content: string, htmlContent?: string): void => {
     pairs.push({
       id,
       index: pairs.length,
       section,
       question: { id: `${id}-q`, role: 'user', content: '' },
-      answer: { id: `${id}-a`, role: 'system', content },
+      answer: { id: `${id}-a`, role: 'system', content, ...(htmlContent && { htmlContent }) },
       selected: true,
     });
   };
@@ -105,7 +106,16 @@ export function buildProjectConversation(
   ]
     .filter(Boolean)
     .join('\n\n');
-  if (intro) note('project-instructions', 'Project instructions', intro);
+  // One paragraph per line: without HTML, PDF and Word run the lines together.
+  const lines = intro.split('\n').filter((line) => line.trim());
+  if (intro) {
+    note(
+      'project-instructions',
+      'Project instructions',
+      intro,
+      lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('')
+    );
+  }
 
   const chatTitle = (chat: ClaudeProjectChat, chatIndex: number): string =>
     chat.name || `Chat ${String(chatIndex + 1)}`;
@@ -115,7 +125,9 @@ export function buildProjectConversation(
     note(
       'project-contents',
       'Contents',
-      chats.map((chat, i) => `${String(i + 1)}. ${chatTitle(chat, i)}`).join('\n')
+      chats.map((chat, i) => `${String(i + 1)}. ${chatTitle(chat, i)}`).join('\n'),
+      // Without it, PDF and Word run the entries into one paragraph.
+      `<ol>${chats.map((chat, i) => `<li>${escapeHtml(chatTitle(chat, i))}</li>`).join('')}</ol>`
     );
   }
 

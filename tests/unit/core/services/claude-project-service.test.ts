@@ -96,6 +96,13 @@ describe('buildProjectConversation', () => {
     expect(conversation.pairs[0]?.question.content).toBe('');
     expect(conversation.pairs[0]?.answer.content).toBe('Be brief.\n\nKnowledge files:\n- notes.md');
     expect(conversation.pairs[1]?.answer.content).toBe('1. Garden planning\n2. Soup recipes');
+    // Line by line in HTML too, or PDF and Word run the lines together.
+    expect(conversation.pairs[0]?.answer.htmlContent).toBe(
+      '<p>Be brief.</p><p>Knowledge files:</p><p>- notes.md</p>'
+    );
+    expect(conversation.pairs[1]?.answer.htmlContent).toBe(
+      '<ol><li>Garden planning</li><li>Soup recipes</li></ol>'
+    );
     // Nobody's turn: exporters print no "Claude" label above these.
     expect(conversation.pairs.slice(0, 2).map((p) => p.answer.role)).toEqual(['system', 'system']);
   });

@@ -778,5 +778,15 @@
   "qaSelectionFilter": {
     "message": "Pesquisar perguntas e respostas",
     "description": "Placeholder and accessible name of the search box above a long list of Q&A pairs to choose from"
+  },
+  "cardChosen": {
+    "message": "Escolhido: $1",
+    "description": "A decision card in an exported Claude project: the option that was picked. $1 = its label",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Merge it"
+      }
+    }
   }
 }

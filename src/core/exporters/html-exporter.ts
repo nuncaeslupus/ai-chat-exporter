@@ -202,7 +202,7 @@ export class HtmlExporter extends BaseExporter {
     levelMap: HeadingLevelMap
   ): string {
     const assistantName = this.getRoleName('assistant', platform);
-    const daySeparator = this.daySeparator(options.showMetaInfo);
+    const daySeparator = this.daySeparator(options.showMetaInfo, pairs);
 
     return pairs
       .map(
