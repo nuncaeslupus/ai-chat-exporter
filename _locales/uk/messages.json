@@ -774,5 +774,15 @@
         "example": "plan.pdf, photo.png"
       }
     }
+  },
+  "cardChosen": {
+    "message": "Вибрано: $1",
+    "description": "A decision card in an exported Claude project: the option that was picked. $1 = its label",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Merge it"
+      }
+    }
   }
 }

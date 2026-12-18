@@ -305,7 +305,7 @@ export class DocxExporter extends BaseExporter {
     // The role label is text on a white page, so take the darkened
     // on-light variant — the same token html's role label uses.
     const assistantColor = brandColorFor(COLOR.brandTextOnLight, conversation.platform);
-    const daySeparator = this.daySeparator(options.showMetaInfo);
+    const daySeparator = this.daySeparator(options.showMetaInfo, conversation.pairs);
     const levelMap = buildHeadingLevelMap(
       ConversationStructureService.collectHeadingLevels(conversation)
     );

@@ -9,6 +9,7 @@
 
 import type { Conversation, QAPair } from '../types';
 import { getMessage } from '../../shared/i18n';
+import { escapeHtml } from '../utils/sanitize-html';
 
 /** One project message, already stripped to what the export uses. */
 export interface ChannelMessage {
@@ -21,6 +22,8 @@ export interface ChannelMessage {
   /** Markdown; empty for a message that is only files. */
   body: string;
   files: string[];
+  /** The thread's own title (its session's), when the API gives one. */
+  title?: string;
 }
 
 export interface ChannelPage {
@@ -49,6 +52,47 @@ export function extractChannelId(url: string): string | null {
 const str = (value: unknown): string => (typeof value === 'string' ? value : '');
 
 /**
+ * A card notice (`{"kind":"widget","widget":"card",...}`) as markdown: a
+ * decision card's question, its options and the one chosen; any other card's
+ * block texts; '[card]' when nothing readable is left. Never the raw JSON.
+ */
+export function cardMarkdown(card: Record<string, unknown>): string {
+  const answered = (card.answers_decision ?? {}) as {
+    decision?: { question?: unknown; options?: unknown };
+    outcome?: { label?: unknown };
+  };
+  const question = str(answered.decision?.question);
+  if (question) {
+    const options = (Array.isArray(answered.decision?.options) ? answered.decision.options : [])
+      .map((o) => str((o as { label?: unknown } | null)?.label))
+      .filter(Boolean);
+    const chosen = str(answered.outcome?.label);
+    return [
+      question,
+      options.map((o) => `- ${o}`).join('\n'),
+      chosen && getMessage('cardChosen', chosen),
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+  }
+  const blocks = ((card.input as { blocks?: unknown } | undefined)?.blocks ?? []) as unknown[];
+  const texts = (Array.isArray(blocks) ? blocks : [])
+    .map((b) => str((b as { text?: unknown } | null)?.text))
+    .filter(Boolean);
+  return texts.join('\n\n') || str(card.text) || '[card]';
+}
+
+/** The card inside a notice body, or null for any other notice. */
+function parseCard(body: string): Record<string, unknown> | null {
+  try {
+    const parsed = JSON.parse(body) as Record<string, unknown> | null;
+    return parsed?.kind === 'widget' && parsed.widget === 'card' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Reduce one timeline/thread API page to `ChannelMessage`s. Runs in the
  * service worker, so account ids and session ids never reach the page.
  */
@@ -56,16 +100,24 @@ export function toChannelPage(response: unknown): ChannelPage {
   const { data, next_cursor } = (response ?? {}) as { data?: unknown; next_cursor?: unknown };
   const messages = (Array.isArray(data) ? data : [])
     .filter((m): m is Record<string, unknown> => typeof m === 'object' && m !== null)
-    .map((m) => ({
-      id: str(m.id),
-      createdAt: str(m.created_at),
-      human: Boolean(m.author_account_id),
-      notice: m.server_notice === true,
-      body: str(m.body),
-      files: (Array.isArray(m.attachments) ? m.attachments : [])
-        .map((a) => str((a as { filename?: unknown } | null)?.filename))
-        .filter(Boolean),
-    }));
+    .map((m) => {
+      // A card is conversation (a question put to the person), unlike the
+      // other notices (tool calls, status lines): keep it, as text.
+      const card = m.server_notice === true ? parseCard(str(m.body)) : null;
+      const sessions = Array.isArray(m.bound_sessions) ? m.bound_sessions : [];
+      const title = str((sessions[0] as { title?: unknown } | undefined)?.title).trim();
+      return {
+        id: str(m.id),
+        createdAt: str(m.created_at),
+        human: Boolean(m.author_account_id),
+        notice: m.server_notice === true && !card,
+        body: card ? cardMarkdown(card) : str(m.body),
+        files: (Array.isArray(m.attachments) ? m.attachments : [])
+          .map((a) => str((a as { filename?: unknown } | null)?.filename))
+          .filter(Boolean),
+        ...(title && { title }),
+      };
+    });
   return {
     messages,
     ...(typeof next_cursor === 'string' && next_cursor && { nextCursor: next_cursor }),
@@ -131,9 +183,12 @@ export function pairsFromChannelMessages(
   return pairs;
 }
 
-/** A thread's heading: the first line of its opening message, kept short. */
+/**
+ * A thread's heading: its own title, as the Threads panel shows it, else the
+ * first line of its opening message; kept short.
+ */
 export function threadTitle(root: ChannelMessage | undefined, index: number): string {
-  const line = (root?.body ?? '')
+  const line = (root?.title ?? root?.body ?? '')
     .split('\n')
     .map((l) => l.replace(/^[#>*\-\s]+/, '').trim())
     .find(Boolean);
@@ -154,6 +209,17 @@ export function buildChannelConversation(
     ...threads.map((t): [string, QAPair[]] => [t.title, t.pairs]),
   ];
   const nonEmpty = sections.filter(([, p]) => p.length > 0);
+  // Scheduled runs all share one title: their day tells them apart.
+  const counts = new Map<string, number>();
+  for (const [title] of nonEmpty) counts.set(title, (counts.get(title) ?? 0) + 1);
+  const dayFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+  for (const section of nonEmpty) {
+    const first = section[1][0];
+    const when = first?.question.timestamp ?? first?.answer.timestamp;
+    if ((counts.get(section[0]) ?? 0) > 1 && when) {
+      section[0] = `${section[0]} (${dayFormat.format(when)})`;
+    }
+  }
   // ponytail: a plain numbered list, as for classic projects; PDF and TXT
   // have no anchors to link to.
   if (nonEmpty.length > 1) {
@@ -166,6 +232,8 @@ export function buildChannelConversation(
         id: 'channel-contents-a',
         role: 'system',
         content: nonEmpty.map(([title], i) => `${String(i + 1)}. ${title}`).join('\n'),
+        // Without it, PDF and Word run the entries into one paragraph.
+        htmlContent: `<ol>${nonEmpty.map(([title]) => `<li>${escapeHtml(title)}</li>`).join('')}</ol>`,
       },
       selected: true,
     });
