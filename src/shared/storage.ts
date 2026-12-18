@@ -5,6 +5,7 @@
 import { STORAGE_KEYS, DEFAULT_PREFERENCES, DEFAULT_THEME, DEFAULT_LANGUAGE } from './constants';
 import type { UserPreferences } from './messages';
 import {
+  DEFAULT_FILENAME_PIECES,
   isLanguagePreference,
   type LanguagePreference,
   type ThemePreference,
@@ -34,6 +35,21 @@ function migrateShowMetaInfo(stored: Partial<UserPreferences> & LegacyMetaPrefer
   if (typeof stored.showMetaInfo === 'boolean') return stored.showMetaInfo;
   if (typeof stored.includeMetadata === 'boolean') return stored.includeMetadata;
   return DEFAULT_PREFERENCES.showMetaInfo;
+}
+
+/**
+ * The old default name, title and date, collides when a chat is exported twice
+ * on one day. Saving any option stored that default, so a stored copy of it is
+ * moved to the new default (with the time); a name the user changed is kept.
+ */
+function migrateFilename(stored: Partial<UserPreferences>): Partial<UserPreferences> {
+  const OLD_TEMPLATE = '{title}_{date}';
+  const pieces = stored.filenamePieces?.map((piece) => piece.type).join(',');
+  if (pieces === 'title,date') return { filenamePieces: DEFAULT_FILENAME_PIECES };
+  if (pieces === undefined && stored.filenameTemplate === OLD_TEMPLATE) {
+    return { filenameTemplate: DEFAULT_PREFERENCES.filenameTemplate };
+  }
+  return {};
 }
 
 /**
@@ -87,6 +103,7 @@ export class StorageService {
       return {
         ...DEFAULT_PREFERENCES,
         ...stored,
+        ...migrateFilename(stored),
         showMetaInfo: migrateShowMetaInfo(stored),
       };
     } catch (error) {

@@ -57,6 +57,33 @@ describe('StorageService export options round-trip', () => {
   it('defaults the text-size step to normal when nothing has been saved yet', async () => {
     expect((await StorageService.getUserPreferences()).fontScale).toBe('normal');
   });
+
+  it('moves a stored copy of the old title_date default to the one with the time', async () => {
+    await chrome.storage.local.set({ user_preferences: { filenameTemplate: '{title}_{date}' } });
+    expect((await StorageService.getUserPreferences()).filenameTemplate).toBe(
+      '{title}_{date}_{time}'
+    );
+
+    await chrome.storage.local.set({
+      user_preferences: {
+        filenameTemplate: '{title}_{date}',
+        filenamePieces: [{ type: 'title' }, { type: 'date' }],
+      },
+    });
+    expect((await StorageService.getUserPreferences()).filenamePieces).toEqual([
+      { type: 'title' },
+      { type: 'date' },
+      { type: 'time' },
+    ]);
+  });
+
+  it('keeps a file name the user changed', async () => {
+    const pieces = [{ type: 'date' }, { type: 'title' }];
+    await chrome.storage.local.set({
+      user_preferences: { filenameTemplate: '{title}_{date}', filenamePieces: pieces },
+    });
+    expect((await StorageService.getUserPreferences()).filenamePieces).toEqual(pieces);
+  });
 });
 
 describe('R-0: migrating to showMetaInfo', () => {

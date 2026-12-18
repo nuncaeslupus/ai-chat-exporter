@@ -184,7 +184,7 @@ describe('options submenu — the filename row', () => {
 
     // Default template `{title}_{date}`, title sanitised, extension = format.
     await vi.waitFor(() => {
-      expect(preview().textContent).toBe('Test-conversation_2026-07-29.md');
+      expect(preview().textContent).toBe('Test-conversation_2026-07-29_12-00.md');
     });
   });
 
@@ -197,7 +197,7 @@ describe('options submenu — the filename row', () => {
     document.querySelector<HTMLElement>('#format-grid [data-format="docx"]')?.click();
 
     await vi.waitFor(() => {
-      expect(preview().textContent).toBe('Test-conversation_2026-07-29.docx');
+      expect(preview().textContent).toBe('Test-conversation_2026-07-29_12-00.docx');
     });
   });
 });

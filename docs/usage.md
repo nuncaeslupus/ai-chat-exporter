@@ -302,7 +302,7 @@ These are the out-of-the-box values; the Options row and Content row (see
 | Format used by the keyboard shortcut | The last format you exported; PDF if you never have | No |
 | Conversation metadata + timestamps ("Show meta-info") | On | Yes — toggle in Options |
 | Text size | Normal | Yes — Compact / Normal / Large in Options |
-| Filename | `{title}_{date}`, e.g. `Understanding-Neural-Networks_2026-01-02` | Yes — drag-and-drop builder in Options → File name |
+| Filename | `{title}_{date}_{time}`, e.g. `Understanding-Neural-Networks_2026-01-02_14-30` | Yes — drag-and-drop builder in Options → File name |
 | Q&A pairs exported | All | Yes — pick specific pairs from the Content row |
 | Theme | Auto | Yes — Light / Dark / Auto in Settings (gear icon) |
 
