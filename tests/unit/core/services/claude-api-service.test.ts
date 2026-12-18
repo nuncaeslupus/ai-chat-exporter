@@ -568,6 +568,54 @@ describe('ClaudeApiService', () => {
     });
   });
 
+  describe('pairsFromApi — a question that is only files', () => {
+    const originalChrome = globalThis.chrome;
+    afterEach(() => {
+      globalThis.chrome = originalChrome;
+    });
+
+    it('names the files instead of exporting a blank question', () => {
+      const en = JSON.parse(
+        readFileSync(resolve(__dirname, '../../../../_locales/en/messages.json'), 'utf-8')
+      ) as Record<string, { message: string }>;
+      globalThis.chrome = {
+        ...originalChrome,
+        i18n: {
+          getUILanguage: () => 'en',
+          getMessage: (key: string, sub?: string | string[]) =>
+            (en[key]?.message ?? '').replace('$1', String(sub)),
+        },
+      } as unknown as typeof chrome;
+      const filesOnly = {
+        ...makeApiMessage('u1', 0, 'human'),
+        files: [{ file_name: 'plan.pdf' }, { file_name: 'photo.png' }],
+        attachments: [{ file_name: 'notes.txt' }],
+      };
+      const withText = {
+        ...makeApiMessage('u2', 2, 'human', [], undefined, 'Look at this'),
+        files: [{ file_name: 'map.png' }],
+      };
+
+      const pairs = ClaudeApiService.pairsFromApi({
+        uuid: 'conv-1',
+        name: 'Test',
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+        chat_messages: [
+          filesOnly,
+          makeApiMessage('a1', 1, 'assistant', [], undefined, 'A1'),
+          withText,
+          makeApiMessage('a2', 3, 'assistant', [], undefined, 'A2'),
+        ],
+      });
+
+      expect(pairs.map((p) => p.question.content)).toEqual([
+        'Attached: plan.pdf, photo.png, notes.txt',
+        'Look at this',
+      ]);
+    });
+  });
+
   describe('enrichConversation — virtual-scroll windowing (PAR-2)', () => {
     it('rebuilds the conversation from the API when the DOM only captured a virtual-scroll window', () => {
       // claude.ai's virtual list only ever mounts ~4 turns; a long

@@ -574,9 +574,21 @@ export class ClaudeApiService {
     return {
       id: apiMessage.uuid,
       role,
-      content: this.extractApiMessageText(apiMessage),
+      content: this.extractApiMessageText(apiMessage) || this.attachedFilesNote(apiMessage),
       ...(timestamp && { timestamp }),
     };
+  }
+
+  /**
+   * "Attached: a.png, b.pdf" for a message that is only files -- otherwise
+   * its question exported blank (12 of 23 empty questions in one live
+   * project, 2026-12-18). Names only: file contents never enter an export.
+   */
+  private static attachedFilesNote(apiMessage: ClaudeApiChatMessage): string {
+    const names = [...(apiMessage.files ?? []), ...(apiMessage.attachments ?? [])]
+      .map((file) => file.file_name)
+      .filter(Boolean);
+    return names.length > 0 ? getMessage('attachedFiles', names.join(', ')) : '';
   }
 
   /**

@@ -764,5 +764,15 @@
   "projectLoadStop": {
     "message": "중지하고 불러온 내용 사용",
     "description": "Button that stops loading a Claude project and exports the chats loaded so far"
+  },
+  "attachedFiles": {
+    "message": "첨부: $1",
+    "description": "Stands in for a Claude question that is only files. $1 = comma-separated file names",
+    "placeholders": {
+      "names": {
+        "content": "$1",
+        "example": "plan.pdf, photo.png"
+      }
+    }
   }
 }
