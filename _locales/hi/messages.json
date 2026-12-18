@@ -774,5 +774,9 @@
         "example": "plan.pdf, photo.png"
       }
     }
+  },
+  "qaSelectionFilter": {
+    "message": "प्रश्नों और उत्तरों में खोजें",
+    "description": "Placeholder and accessible name of the search box above a long list of Q&A pairs to choose from"
   }
 }

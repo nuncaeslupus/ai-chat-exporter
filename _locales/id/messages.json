@@ -774,5 +774,9 @@
         "example": "plan.pdf, photo.png"
       }
     }
+  },
+  "qaSelectionFilter": {
+    "message": "Cari di pertanyaan dan jawaban",
+    "description": "Placeholder and accessible name of the search box above a long list of Q&A pairs to choose from"
   }
 }
