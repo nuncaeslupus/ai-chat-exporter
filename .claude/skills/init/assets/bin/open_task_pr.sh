@@ -1152,6 +1152,21 @@ BODY="$(printf '## Summary\n\n%s\n\n%s\n\n## Test plan\n\n%s\n%s' \
     "$([[ -n "${review_note}" ]] && printf '\n%s\n' "${review_note}")")"
 PR_TITLE="${TYPE}: ${TITLE}"
 
+# Batch integration (queue.integration = "batch"): the branch is the handoff.
+# The orchestrator merges the round's branches into one integration branch and
+# opens one PR for all of them (batch_integrate.py), so a PR here would be a
+# second, competing one. The commit already carries `Closes #<issue>`.
+integration=""
+if [[ -f "${BUNDLE_SCRIPTS}/arsenal_config.py" ]]; then
+    integration="$(python3 "${BUNDLE_SCRIPTS}/arsenal_config.py" \
+        --repo-root "${_repo_root}" --get queue.integration 2>/dev/null)" || integration=""
+fi
+if [[ "${integration}" == "batch" ]]; then
+    echo "open_task_pr: queue.integration = batch — pushed ${BRANCH}; the orchestrator opens the batch PR" >&2
+    echo "branch:${BRANCH}"
+    exit 0
+fi
+
 # Open the PR over whichever channel exists. `gh` first, then REST — the REST
 # leg matters because the push-only outcome is not a completed task: it hands
 # back a branch nobody has opened a PR for, and if the session ends there the

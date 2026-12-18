@@ -53,7 +53,7 @@
 
 The **Gate** column is required: a measurable acceptance condition `<metric> <op> <threshold>` (ops `< <= > >= == !=`), derived from the spec's success criteria — the objective pass/fail for the task, not just "tests pass." The `gate-check` skill defines the grammar.
 
-**Touches** names the shared files a task edits (registries, entry points, generated files, docs listings); `—` if none. Two tasks with no Depends path between them run in parallel, so one shared file means a conflict on every merge after the first — `validate_plan.py` warns; add a Depends edge. Seed it into each task as `touches:`.
+**Touches** names the shared files a task edits (registries, entry points, generated files, docs listings); `—` if none. Two tasks with no Depends path between them run in parallel, so one shared file means a conflict on every merge after the first — `validate_plan.py` warns; add a Depends edge. When many tasks append to one registry (a schema, a module of entries, a docs table), edges just serialize them: `validate_plan.py` flags a file in 5+ tasks as a registry hotspot, and the better plan is a first task that splits it into one file per element, auto-discovered, with the shared lists generated, so the rest touch no common file. Seed Touches into each task as `touches:`.
 
 | T# | Description | Service | Size | Depends | Touches | Gate | Tests |
 |----|-------------|---------|------|---------|---------|------|-------|

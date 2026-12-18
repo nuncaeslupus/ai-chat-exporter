@@ -18,6 +18,37 @@ being a changelog nobody reads.
 
 Format: `## [X.Y.Z] - YYYY-MM-DD`, newest first, plain bullets below.
 
+## [5.60.1] - 2026-12-18
+
+- The 5.11.0 entry now names `approval-low`, `approval-medium` and
+  `approval-high` in full. From now on, every opt-in feature ships with a config
+  key, so `/init` names it in a `NEW SETTING` line after you upgrade, and its
+  changelog entry is checked to mention it.
+
+## [5.60.0] - 2026-12-18
+
+- **Batch integration, opt-in: one PR and one CI run per round.** Set
+  `[queue] integration = "batch"` in `arsenal/config.toml`. Workers still run
+  their gates and pre-PR review, but only push a branch; the new
+  `scripts/batch_integrate.py` merges the round's branches widest first into one
+  integration branch and prints which tasks merged, which
+  conflicted (they fall back to their own PR) and every `Closes #N` for the one
+  batch PR. Steps in `references/worker-loop.md` § Batch integration. The default
+  (`"pr"`, one PR per task) is unchanged.
+- **`[queue] append-only = [...]`** names files every task appends to (a docs
+  listing, an index). `/init` adds a `merge=union` line for each to
+  `.gitattributes`, and in batch mode the task selector no longer holds tasks
+  apart for sharing them.
+
+## [5.59.0] - 2026-12-18
+
+- **`validate_plan.py` flags registry hotspots.** A file named in the Touches of
+  5 or more tasks (a schema, a module of entries, a docs table) is now one
+  `registry hotspot` warning instead of a pairwise conflict per task pair. Those
+  tasks can only run one at a time; the warning suggests a first task that splits
+  the file into one file per element, auto-discovered, with the shared lists
+  generated, so the rest run in parallel.
+
 ## [5.58.0] - 2026-12-18
 
 What a re-vendor now enforces on its own, without anyone remembering to run it:
@@ -1118,7 +1149,7 @@ the new reference; no test of yours is touched.
 ## [5.11.0] - 2026-10-27
 
 ### Added
-- **Risk-tiered approval (`[review] preset`).** `/init` now asks who approves what: `solo-trust` (the agent merges every PR; high-risk merges are flagged `Ratify: pending` for you to confirm later), `solo-gated` (you approve medium- and high-risk PRs), `team` (0/1/2 human approvals by tier) or `manual`. A PR's tier comes from its changed files (`risk-paths`, `risk-lines`, new `always-human-paths` and `low-paths`); `approval-low|medium|high` override a row. Human approvals only count on the head commit and never from a bot or the PR author. Merge commits now carry `Risk-tier` / `Reviewed-by` / `Approved-by` trailers. `review_policy.py explain` prints your effective flow. **Nothing changes until you set a preset** — re-run `/init --interview` or add `preset = "…"` under `[review]` in `arsenal/config.toml`.
+- **Risk-tiered approval (`[review] preset`).** `/init` now asks who approves what: `solo-trust` (the agent merges every PR; high-risk merges are flagged `Ratify: pending` for you to confirm later), `solo-gated` (you approve medium- and high-risk PRs), `team` (0/1/2 human approvals by tier) or `manual`. A PR's tier comes from its changed files (`risk-paths`, `risk-lines`, new `always-human-paths` and `low-paths`); `approval-low`, `approval-medium` and `approval-high` override a row. Human approvals only count on the head commit and never from a bot or the PR author. Merge commits now carry `Risk-tier` / `Reviewed-by` / `Approved-by` trailers. `review_policy.py explain` prints your effective flow. **Nothing changes until you set a preset** — re-run `/init --interview` or add `preset = "…"` under `[review]` in `arsenal/config.toml`.
 - **Note on any paragraph in an annotatable reader.** Every paragraph, list item and table in a spec or plan reader has a ✎ at its right; tapping it opens a note box right below that spot, so you write while the text that prompted the note stays in view. The export quotes the paragraph each note is about (`> ¶ “…”`), `--notes` re-seeds them, and a note whose paragraph a later revision rewrote is kept at the end of its section instead of dropped. Regenerate a reader to get it.
 
 ## [5.10.9] - 2026-10-25

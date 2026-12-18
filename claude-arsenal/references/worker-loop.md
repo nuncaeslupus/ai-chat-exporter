@@ -309,12 +309,36 @@ whose `touches:` overlap, nor one overlapping a claimed task, so declare
 - An append-only log (a plan's Evidence log) is written by the orchestrator at
   merge, not by workers. A listing every task appends to (an index, an
   `AGENTS.md` table) stays in `touches:`: `merge=union` helps a local merge or
-  rebase, but a PR merged on GitHub ignores it.
+  rebase, but a PR merged on GitHub ignores it. Under batch integration (below)
+  list it in `queue.append-only` instead.
 - A generated file (a schema) is regenerated after a merge, never hand-merged;
   better, CI checks it is current and it stays out of PR diffs.
 - When a merge leaves the rest of a batch conflicting, merge the PR touching the
   most shared files first, then re-dispatch the others on the new default branch
   rather than merging it back into each one.
+
+**Batch integration — one PR and one CI run per round (opt-in).** Per-task PRs
+cost one CI run each. With `[queue] integration = "batch"` in
+`arsenal/config.toml`:
+
+1. Workers run as above, but `open_task_pr.sh` only pushes and prints
+   `branch:<name>`; its gates and pre-PR review still run per task.
+2. After step 6, merge the round's branches into one integration branch:
+   `python3 claude-arsenal/scripts/batch_integrate.py --name arsenal/batch/<round> --start origin/<default> <id>=<branch> ...`.
+   It merges widest first and prints JSON with `merged`, `deferred` and `closes`.
+3. Run `bash claude-arsenal/bin/fast_gate.sh --full` on it. If it fails, drop
+   the batch and open each merged task's PR yourself from its branch, with its
+   `Closes #<issue>` line, as in serial mode.
+4. Push it and open ONE PR whose body has a `Closes #N` line for every `closes`
+   entry, so its merge closes every task in it.
+5. A `deferred` task conflicted with the batch: once the batch merges, rebase its
+   branch on the new default branch and open its own PR.
+
+`queue.append-only` names files every task appends to (a docs listing, an
+index). `/init` gives each a `merge=union` line in `.gitattributes`, and in batch
+mode `task_select.py` stops treating them as shared, because the local merge
+unions them. Outside batch mode they stay shared: GitHub's merge ignores the
+attribute.
 
 **The PR body must carry `Closes #<issue>`.** That is the entire completion
 mechanism: GitHub closes the issue when the PR merges into the default branch, so
