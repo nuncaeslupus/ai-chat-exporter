@@ -366,6 +366,20 @@ export class PdfExporter extends BaseExporter {
       // Check if we need a new page
       y = this.ensureSpace(doc, y, lineHeight * 10, margins, pageHeight);
 
+      if (pair.section) {
+        doc.setFontSize(this.pdfSizes.title);
+        doc.setFont(this.fonts.body, 'bold');
+        doc.setTextColor(...hexToRgbTuple(COLOR.textPrimary));
+        const sectionLines = doc.splitTextToSize(
+          this.sanitize(pair.section),
+          contentWidth
+        ) as string[];
+        doc.text(sectionLines, margins.left, y + lineHeight);
+        y += lineHeight * (sectionLines.length + 1.5);
+        doc.setFontSize(this.sizes.body);
+        doc.setFont(this.fonts.body, 'normal');
+      }
+
       // User message (blue). isQuestion=true: the design fills the
       // QUESTION's box (R-6 moved the turn fill off the answer, onto the
       // question, so the background says who is asking).

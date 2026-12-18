@@ -206,7 +206,9 @@ export class HtmlExporter extends BaseExporter {
 
     return pairs
       .map(
-        (pair) => `${
+        (
+          pair
+        ) => `${pair.section ? `<h2 class="chat-section">${escapeHtml(pair.section)}</h2>` : ''}${
           this.hasContent(pair.question)
             ? `${this.renderDaySeparator(daySeparator(pair.question.timestamp))}`
             : ''

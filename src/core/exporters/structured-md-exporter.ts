@@ -130,6 +130,9 @@ export class StructuredMarkdownExporter extends BaseExporter {
     };
 
     for (const [i, pair] of conversation.pairs.entries()) {
+      if (pair.section) {
+        lines.push(`## ${pair.section}`, '');
+      }
       // User question — quoted, which is what separates the voices now that the
       // role label is no longer a heading.
       if (this.hasContent(pair.question)) {

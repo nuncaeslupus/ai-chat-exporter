@@ -97,6 +97,13 @@ export class TextExporter extends BaseExporter {
     const assistantName = this.getRoleName('assistant', conversation.platform);
     const daySeparator = this.daySeparator(options.showMetaInfo);
     for (const [i, pair] of conversation.pairs.entries()) {
+      if (pair.section) {
+        lines.push(
+          pair.section.toUpperCase(),
+          '='.repeat(Math.min(pair.section.length, TXT_WIDTH)),
+          ''
+        );
+      }
       lines.push(...this.formatPair(pair, assistantName, options, daySeparator));
       if (i < conversation.pairs.length - 1) {
         lines.push('');

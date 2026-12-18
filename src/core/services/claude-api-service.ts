@@ -17,6 +17,7 @@ import { isArtifactContent } from '../types';
 import type { MessageResponse } from '../../shared/messages';
 import { WARNING_KEYS } from '../../shared/constants';
 import { getMessage } from '../../shared/i18n';
+import type { ClaudeProjectSummary } from './claude-project-service';
 
 /** The slice of Claude's `__NEXT_DATA__` blob this service reads. */
 interface NextData {
@@ -354,6 +355,38 @@ export class ClaudeApiService {
       return { organizationId, conversationId };
     } catch (error) {
       console.error('[Claude API Service] Error extracting IDs:', error);
+      return null;
+    }
+  }
+
+  /** The organization id for API calls from this page, however it resolves. */
+  static async organizationIdFor(document: Document): Promise<string | null> {
+    return (await this.resolveOrganizationId(document)) ?? this.extractOrganizationId(document);
+  }
+
+  /**
+   * Every pair of a conversation, straight from its API response, on the
+   * branch the user last viewed. Used where there is no DOM to scrape at all
+   * (a chat exported from its project page).
+   */
+  static pairsFromApi(fullApiData: ClaudeApiConversationResponse): QAPair[] {
+    const apiData = this.activeBranch(fullApiData);
+    return this.buildPairsFromApiMessages(apiData, this.extractArtifacts(apiData));
+  }
+
+  /** A classic project's name, instructions, chat list and file names. */
+  static async fetchProject(request: {
+    organizationId: string;
+    projectId: string;
+  }): Promise<ClaudeProjectSummary | null> {
+    try {
+      const response = await chrome.runtime.sendMessage<
+        unknown,
+        MessageResponse<ClaudeProjectSummary>
+      >({ type: 'fetch_claude_project', data: request });
+      return response.success && response.data ? response.data : null;
+    } catch (error) {
+      console.error('[Claude API Service] Error fetching project:', error);
       return null;
     }
   }

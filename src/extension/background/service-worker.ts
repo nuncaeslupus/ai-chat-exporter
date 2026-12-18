@@ -13,6 +13,10 @@ import {
 } from '../../shared/messages';
 import type { ExportFormat } from '../../core/types';
 import { sendTabMessage } from '../../shared/tab-messaging';
+import {
+  toClaudeProjectSummary,
+  type ClaudeProjectSummary,
+} from '../../core/services/claude-project-service';
 
 /**
  * Extension installation handler
@@ -73,6 +77,21 @@ chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) =
       })
       .catch((error) => {
         console.error(`[${EXTENSION_NAME}] Claude organizations fetch failed:`, error);
+        sendResponse({
+          success: false,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        });
+      });
+    return true; // Keep channel open for async response
+  }
+
+  if (isClaudeProjectFetchMessage(message)) {
+    handleClaudeProjectFetch(message.data)
+      .then((data) => {
+        sendResponse({ success: true, data });
+      })
+      .catch((error) => {
+        console.error(`[${EXTENSION_NAME}] Claude project fetch failed:`, error);
         sendResponse({
           success: false,
           error: error instanceof Error ? error.message : 'Unknown error',
@@ -204,6 +223,63 @@ async function handleClaudeOrganizationsFetch(): Promise<unknown> {
     console.error(`[${EXTENSION_NAME}] Claude organizations fetch error:`, error);
     throw error;
   }
+}
+
+interface ClaudeProjectFetchMessage {
+  type: 'fetch_claude_project';
+  data: { organizationId: string; projectId: string };
+}
+
+function isClaudeProjectFetchMessage(message: unknown): message is ClaudeProjectFetchMessage {
+  if (
+    typeof message !== 'object' ||
+    message === null ||
+    (message as { type?: unknown }).type !== 'fetch_claude_project'
+  ) {
+    return false;
+  }
+  const data = (message as { data?: unknown }).data;
+  if (typeof data !== 'object' || data === null) {
+    return false;
+  }
+  const { organizationId, projectId } = data as { organizationId?: unknown; projectId?: unknown };
+  return (
+    typeof organizationId === 'string' &&
+    UUID_RE.test(organizationId) &&
+    typeof projectId === 'string' &&
+    UUID_RE.test(projectId)
+  );
+}
+
+async function getClaudeJson(url: string): Promise<unknown> {
+  const response = await fetch(url, {
+    method: 'GET',
+    credentials: 'include',
+    headers: { Accept: 'application/json' },
+  });
+  if (!response.ok) {
+    throw new Error(`API request failed: ${response.status} ${response.statusText}`);
+  }
+  return response.json();
+}
+
+/**
+ * A classic Claude project: its name, instructions, chat list and knowledge
+ * file names. Knowledge file *contents* are dropped here and never leave the
+ * worker -- the export lists them by name only.
+ */
+async function handleClaudeProjectFetch(request: {
+  organizationId: string;
+  projectId: string;
+}): Promise<ClaudeProjectSummary> {
+  const base = `https://claude.ai/api/organizations/${request.organizationId}/projects/${request.projectId}`;
+  const [project, conversations, docs, files] = await Promise.all([
+    getClaudeJson(base),
+    getClaudeJson(`${base}/conversations`),
+    getClaudeJson(`${base}/docs`).catch(() => []),
+    getClaudeJson(`${base}/files`).catch(() => []),
+  ]);
+  return toClaudeProjectSummary(project, conversations, docs, files);
 }
 
 /**

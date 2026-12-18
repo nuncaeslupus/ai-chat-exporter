@@ -310,6 +310,20 @@ export class DocxExporter extends BaseExporter {
       ConversationStructureService.collectHeadingLevels(conversation)
     );
     for (const pair of conversation.pairs) {
+      if (pair.section) {
+        sections.push(
+          new Paragraph({
+            children: [
+              safeTextRun({
+                text: pair.section,
+                bold: true,
+                size: ptToHalfPt(this.docxSizes.title),
+              }),
+            ],
+            spacing: { before: 400, after: 200 },
+          })
+        );
+      }
       sections.push(
         ...this.formatPair(pair, options, assistantName, assistantColor, daySeparator, levelMap)
       );

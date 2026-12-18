@@ -31,6 +31,14 @@ import {
   EMBEDDED_FRAME_REPORT_HTML_ATTR,
 } from '../../core/parsers/chatgpt/selectors';
 import { parseAllTurns } from './scroll-to-load';
+import {
+  buildProjectConversation,
+  extractProjectId,
+  type ClaudeProjectChat,
+} from '../../core/services/claude-project-service';
+
+/** How long a fetched project is reused, so preview + export fetch it once. */
+const PROJECT_CACHE_MS = 60_000;
 
 /** How often to check whether the print document has finished loading. */
 const PRINT_POLL_INTERVAL_MS = 100;
@@ -75,6 +83,11 @@ function applySelection(conversation: Conversation, selectedPairIds?: string[]):
  */
 class ContentScript {
   private conversation: Conversation | null = null;
+  private projectCache: {
+    url: string;
+    at: number;
+    result: Promise<{ conversation: Conversation; warnings?: string[] } | null>;
+  } | null = null;
   /** Drift from the most recent parse. Content-free; see `src/core/drift`. */
   private drift: DriftReport | undefined;
 
@@ -112,6 +125,21 @@ class ContentScript {
     conversation: Conversation;
     warnings?: string[] | undefined;
   } | null> {
+    const projectId = extractProjectId(window.location.href);
+    if (projectId) {
+      this.drift = undefined;
+      const url = window.location.href;
+      if (this.projectCache?.url !== url || Date.now() - this.projectCache.at > PROJECT_CACHE_MS) {
+        const result = this.parseClaudeProject(projectId, url);
+        this.projectCache = { url, at: Date.now(), result };
+        // A failed fetch must not be served from the cache on the next try.
+        void result.then((value) => {
+          if (!value && this.projectCache?.result === result) this.projectCache = null;
+        });
+      }
+      return this.projectCache.result;
+    }
+
     const parser = detectParser();
     if (!parser) {
       this.drift = undefined;
@@ -131,6 +159,49 @@ class ContentScript {
         pairs: SelectionService.assignStableIds(parseResult.conversation.pairs),
       },
       warnings: parseResult.warnings,
+    };
+  }
+
+  /**
+   * A whole classic Claude project as one conversation, read from the API:
+   * the project page itself holds no turns to parse. A chat that fails to
+   * load is left out and reported as a warning rather than failing the rest.
+   */
+  private async parseClaudeProject(
+    projectId: string,
+    url: string
+  ): Promise<{ conversation: Conversation; warnings?: string[] } | null> {
+    const organizationId = await ClaudeApiService.organizationIdFor(document);
+    if (!organizationId) return null;
+    const summary = await ClaudeApiService.fetchProject({ organizationId, projectId });
+    if (!summary) return null;
+
+    const chats: ClaudeProjectChat[] = [];
+    const warnings: string[] = [];
+    // ponytail: one chat at a time, to stay a polite client of claude.ai; a
+    // small concurrency pool is the upgrade if large projects feel slow.
+    for (const chat of summary.chats) {
+      const data = await ClaudeApiService.fetchConversationData({
+        organizationId,
+        conversationId: chat.uuid,
+      });
+      const pairs = data ? ClaudeApiService.pairsFromApi(data) : [];
+      if (pairs.length > 0) {
+        chats.push({ name: chat.name, pairs });
+      } else {
+        // A failed fetch, or a chat the API returns without its questions
+        // (seen live 2026-12-18 on chats created after the hub rebuild).
+        warnings.push(`A chat in this project could not be read`);
+      }
+    }
+
+    const conversation = buildProjectConversation(summary, chats, url);
+    return {
+      conversation: {
+        ...conversation,
+        pairs: SelectionService.assignStableIds(conversation.pairs),
+      },
+      ...(warnings.length > 0 && { warnings }),
     };
   }
 
@@ -220,7 +291,7 @@ class ContentScript {
     }
 
     // Enrich Claude conversations with API data (artifacts content)
-    if (conversation.platform === 'claude') {
+    if (conversation.platform === 'claude' && !extractProjectId(conversation.url)) {
       const enrichment = await this.enrichClaudeConversation(conversation);
       conversation = enrichment.conversation;
       warning = enrichment.warning ?? warning;
