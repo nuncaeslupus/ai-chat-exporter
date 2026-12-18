@@ -746,5 +746,23 @@
   "settingsDownloadsNote": {
     "message": "文件会保存到你的“下载”文件夹。",
     "description": "Note under the file name setting"
+  },
+  "projectLoadProgress": {
+    "message": "正在读取第 $1 个对话，共 $2 个…",
+    "description": "Popup line while a whole Claude project loads chat by chat. $1 = chat being read, $2 = number of chats",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "27"
+      }
+    }
+  },
+  "projectLoadStop": {
+    "message": "停止并使用已加载的内容",
+    "description": "Button that stops loading a Claude project and exports the chats loaded so far"
   }
 }

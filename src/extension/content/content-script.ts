@@ -7,7 +7,7 @@ import { detectParser } from '../../core/parsers';
 import { getExporter } from '../../core/exporters';
 import { FilenameService } from '../../core/services/filename-service';
 import { ClaudeApiService, type EnrichmentResult } from '../../core/services/claude-api-service';
-import { EXTENSION_NAME, WARNING_KEYS, ERROR_KEYS } from '../../shared/constants';
+import { EXTENSION_NAME, WARNING_KEYS, ERROR_KEYS, MESSAGE_TYPES } from '../../shared/constants';
 import { applyLanguagePreference, getMessage, getUILanguage } from '../../shared/i18n';
 import { SelectionService } from '../../core/services/selection-service';
 import { StorageService } from '../../shared/storage';
@@ -90,6 +90,12 @@ class ContentScript {
   } | null = null;
   /** Drift from the most recent parse. Content-free; see `src/core/drift`. */
   private drift: DriftReport | undefined;
+  /** Set by the popup's Stop: the project load keeps the chats it already has. */
+  private projectLoadCancelled = false;
+
+  cancelProjectLoad(): void {
+    this.projectLoadCancelled = true;
+  }
 
   /**
    * Parse on demand (GET_CONVERSATION from the popup). Nothing parses at page
@@ -178,9 +184,20 @@ class ContentScript {
 
     const chats: ClaudeProjectChat[] = [];
     const warnings: string[] = [];
+    this.projectLoadCancelled = false;
     // ponytail: one chat at a time, to stay a polite client of claude.ai; a
     // small concurrency pool is the upgrade if large projects feel slow.
-    for (const chat of summary.chats) {
+    for (const [done, chat] of summary.chats.entries()) {
+      if (this.projectLoadCancelled) {
+        // Kept in the cache like a full load, so Export uses what is loaded
+        // instead of fetching everything again; the warning marks it partial.
+        warnings.push(`Stopped after ${done} of ${summary.chats.length} chats`);
+        break;
+      }
+      // The popup shows "chat N of M"; nobody listening (popup closed) is fine.
+      chrome.runtime
+        .sendMessage({ type: MESSAGE_TYPES.PROJECT_PROGRESS, done, total: summary.chats.length })
+        ?.catch(() => undefined);
       const data = await ClaudeApiService.fetchConversationData({
         organizationId,
         conversationId: chat.uuid,
@@ -674,6 +691,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           skeleton: buildSkeleton(root),
           origin: window.location.origin,
         });
+      } else if (
+        (message as { type?: unknown } | null)?.type === MESSAGE_TYPES.CANCEL_PROJECT_LOAD
+      ) {
+        contentScript.cancelProjectLoad();
+        sendResponse({ success: true });
       } else if (isExportConversationMessage(message)) {
         const warning = await contentScript.handleExport(message.format, message.selectedPairIds);
         sendResponse({

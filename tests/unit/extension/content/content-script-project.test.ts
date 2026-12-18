@@ -30,16 +30,20 @@ vi.mock('../../../../src/core/services/claude-api-service', () => ({
   },
 }));
 
+type Listener = (
+  message: unknown,
+  sender: unknown,
+  sendResponse: (response: unknown) => void
+) => boolean;
+
+let listener: Listener;
+
 async function getConversation(): Promise<{ success: boolean; data: unknown }> {
   vi.resetModules();
   await import('../../../../src/extension/content/content-script');
   // eslint-disable-next-line @typescript-eslint/unbound-method -- vi.fn() mocks don't use `this`
   const addListener = chrome.runtime.onMessage.addListener as ReturnType<typeof vi.fn>;
-  const listener = addListener.mock.calls.at(-1)![0] as (
-    message: unknown,
-    sender: unknown,
-    sendResponse: (response: unknown) => void
-  ) => boolean;
+  listener = addListener.mock.calls.at(-1)![0] as Listener;
   const sendResponse = vi.fn();
   listener({ type: 'get_conversation' }, {}, sendResponse);
   await vi.waitFor(() => {
@@ -108,5 +112,37 @@ describe('content-script on a Claude project page', () => {
     const conversation = (await getConversation()).data as { pairs: { section?: string }[] };
 
     expect(conversation.pairs.map((p) => p.section)).toEqual(['Soup recipes']);
+  });
+
+  it('reports progress per chat and stops on request, keeping what is loaded', async () => {
+    setMockUrl(`https://claude.ai/project/${PROJECT}`);
+    mockFetchProject.mockResolvedValue({
+      name: 'Weekend project',
+      instructions: '',
+      chats: [
+        { uuid: 'c1', name: 'Garden planning' },
+        { uuid: 'c2', name: 'Soup recipes' },
+        { uuid: 'c3', name: 'Bike repair' },
+      ],
+      files: [],
+    });
+    mockFetchApiData.mockImplementation(({ conversationId }: { conversationId: string }) => {
+      // The popup's Stop arrives while the second chat is loading.
+      if (conversationId === 'c2') listener({ type: 'cancel_project_load' }, {}, vi.fn());
+      return Promise.resolve([createTestQAPair(0, `Q ${conversationId}`, 'A')]);
+    });
+    const sendMessage = chrome.runtime.sendMessage as ReturnType<typeof vi.fn>;
+    sendMessage.mockClear();
+
+    const conversation = (await getConversation()).data as { pairs: { section?: string }[] };
+
+    expect(conversation.pairs.map((p) => p.section)).toEqual(['Garden planning', 'Soup recipes']);
+    expect(mockFetchApiData).not.toHaveBeenCalledWith(
+      expect.objectContaining({ conversationId: 'c3' })
+    );
+    expect(sendMessage.mock.calls.map(([m]) => m as unknown)).toEqual([
+      { type: 'project_progress', done: 0, total: 3 },
+      { type: 'project_progress', done: 1, total: 3 },
+    ]);
   });
 });

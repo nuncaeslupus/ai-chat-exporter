@@ -746,5 +746,23 @@
   "settingsDownloadsNote": {
     "message": "Els fitxers es desen a la carpeta Baixades.",
     "description": "Note under the file name setting"
+  },
+  "projectLoadProgress": {
+    "message": "Llegint el xat $1 de $2…",
+    "description": "Popup line while a whole Claude project loads chat by chat. $1 = chat being read, $2 = number of chats",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "27"
+      }
+    }
+  },
+  "projectLoadStop": {
+    "message": "Atura i fes servir el que s'ha carregat",
+    "description": "Button that stops loading a Claude project and exports the chats loaded so far"
   }
 }

@@ -399,6 +399,27 @@ class PopupController {
     await this.checkCurrentPage();
   }
 
+  private handleProjectProgress(message: unknown, sender: chrome.runtime.MessageSender): void {
+    const progress = message as { type?: unknown; done?: unknown; total?: unknown } | null;
+    if (
+      progress?.type !== MESSAGE_TYPES.PROJECT_PROGRESS ||
+      sender.tab?.id !== this.currentTabId ||
+      this.uiState !== 'detecting' ||
+      typeof progress.done !== 'number' ||
+      typeof progress.total !== 'number'
+    ) {
+      return;
+    }
+    const box = document.getElementById('project-progress');
+    const text = document.getElementById('project-progress-text');
+    if (!box || !text) return;
+    box.hidden = false;
+    text.textContent = getMessage('projectLoadProgress', [
+      String(Math.min(progress.done + 1, progress.total)),
+      String(progress.total),
+    ]);
+  }
+
   private async loadPreferences(): Promise<void> {
     // Language first: everything rendered below this line is rendered in it.
     this.renderLanguageOptions();
@@ -609,6 +630,10 @@ class PopupController {
    */
   private setUiState(state: UiState): void {
     this.uiState = state;
+    if (state !== 'detecting') {
+      const progress = document.getElementById('project-progress');
+      if (progress) progress.hidden = true;
+    }
     this.bodyBox()?.setAttribute('data-ui-state', state);
     document.body.setAttribute('data-ui-state', state);
     // `Export again` vs `Export <format>` depends on the state.
@@ -669,6 +694,20 @@ class PopupController {
         this.handleRouterKeydown(e);
       });
     }
+
+    // A whole Claude project: progress from the content script, and Stop.
+    // `?.`: most popup tests stub a runtime without onMessage.
+    chrome.runtime.onMessage?.addListener((message: unknown, sender) => {
+      this.handleProjectProgress(message, sender);
+    });
+    document.getElementById('project-cancel')?.addEventListener('click', (e) => {
+      (e.currentTarget as HTMLButtonElement).disabled = true;
+      if (this.currentTabId !== undefined) {
+        void chrome.tabs
+          .sendMessage(this.currentTabId, { type: MESSAGE_TYPES.CANCEL_PROJECT_LOAD })
+          .catch(() => undefined);
+      }
+    });
 
     // Export button
     document.getElementById('export-button')?.addEventListener('click', () => {

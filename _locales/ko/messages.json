@@ -746,5 +746,23 @@
   "settingsDownloadsNote": {
     "message": "파일은 다운로드 폴더에 저장됩니다.",
     "description": "Note under the file name setting"
+  },
+  "projectLoadProgress": {
+    "message": "채팅 $1/$2 읽는 중…",
+    "description": "Popup line while a whole Claude project loads chat by chat. $1 = chat being read, $2 = number of chats",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "27"
+      }
+    }
+  },
+  "projectLoadStop": {
+    "message": "중지하고 불러온 내용 사용",
+    "description": "Button that stops loading a Claude project and exports the chats loaded so far"
   }
 }

@@ -59,6 +59,14 @@
               <span class="skeleton skeleton--row skeleton--short"></span>
             </div>
 
+            <!-- A whole Claude project loads chat by chat: say how far, and let it stop. -->
+            <div class="project-progress" id="project-progress" hidden>
+              <p class="state-help" id="project-progress-text" role="status"></p>
+              <button type="button" class="state-button state-button--secondary" id="project-cancel" data-i18n="projectLoadStop">
+                Stop and use what's loaded
+              </button>
+            </div>
+
             <!-- Unsupported page. Links are generated from parserRegistry. -->
             <div class="state-block state-centered" id="state-unsupported">
               <h2 class="state-title" data-i18n="noChatbotDetectedTitle">

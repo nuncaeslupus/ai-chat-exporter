@@ -746,5 +746,23 @@
   "settingsDownloadsNote": {
     "message": "I file vengono salvati nella cartella Download.",
     "description": "Note under the file name setting"
+  },
+  "projectLoadProgress": {
+    "message": "Lettura della chat $1 di $2…",
+    "description": "Popup line while a whole Claude project loads chat by chat. $1 = chat being read, $2 = number of chats",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "27"
+      }
+    }
+  },
+  "projectLoadStop": {
+    "message": "Ferma e usa ciò che è caricato",
+    "description": "Button that stops loading a Claude project and exports the chats loaded so far"
   }
 }

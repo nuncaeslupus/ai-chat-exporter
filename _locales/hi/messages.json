@@ -746,5 +746,23 @@
   "settingsDownloadsNote": {
     "message": "फ़ाइलें आपके डाउनलोड फ़ोल्डर में सेव होती हैं।",
     "description": "Note under the file name setting"
+  },
+  "projectLoadProgress": {
+    "message": "चैट $1 / $2 पढ़ी जा रही है…",
+    "description": "Popup line while a whole Claude project loads chat by chat. $1 = chat being read, $2 = number of chats",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "27"
+      }
+    }
+  },
+  "projectLoadStop": {
+    "message": "रोकें और लोड हुआ उपयोग करें",
+    "description": "Button that stops loading a Claude project and exports the chats loaded so far"
   }
 }
