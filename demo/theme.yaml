@@ -1,0 +1,10 @@
+# The extension's dark-mode greens (popup tokens), so the video matches the
+# icon, popup and store screenshots.
+name: ai-chat-exporter
+extends: default
+palette:
+  bg: '#0b1f1a'
+  panel: '#172723'
+  ink: '#e9f0ed'
+  dim: '#9fb3ad'
+  accent: '#6fd3b5'

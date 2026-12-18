@@ -1,14 +1,11 @@
 {
-  "size": [
-    1280,
-    800
-  ],
+  "size": [1280, 800],
   "fps": 15,
   "theme": {
-    "bg": "#0c1d18",
-    "panel": "#132a22",
-    "ink": "#eef5f1",
-    "dim": "#8fb3a5",
+    "bg": "#0b1f1a",
+    "panel": "#172723",
+    "ink": "#e9f0ed",
+    "dim": "#9fb3ad",
     "accent": "#4fd1a1",
     "accent2": "#9ff0cf",
     "userBubble": "#0a6b54",

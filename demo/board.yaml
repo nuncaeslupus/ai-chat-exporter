@@ -4,6 +4,7 @@ description: >-
   Export a ChatGPT, Claude or Gemini conversation from the browser: one click or
   Ctrl+Shift+E, six formats, nothing leaves the browser.
 preset: readme-gif
+theme: theme.yaml
 defaults: { transition: fade, pace: hold }
 scenes:
   # 1. What it does.
