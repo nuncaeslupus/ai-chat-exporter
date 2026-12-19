@@ -118,14 +118,19 @@ creates the `v{VERSION}` tag and GitHub release (notes from the CHANGELOG
 section), starts the signing workflow, uploads and submits to the Chrome Web
 Store (`build/cws-publish.cjs`, secret `CWS_SERVICE_ACCOUNT_JSON`) and submits
 to Firefox Add-ons (`web-ext sign --channel listed`, secrets `AMO_JWT_ISSUER` /
-`AMO_JWT_SECRET`). The "What's New" text still has to be pasted in each store
+`AMO_JWT_SECRET`). The store listings are not part of it: for Chrome run
+`scripts/cws-listing.mjs` (step 3 below), for Firefox paste the text in the
 dashboard. The manual steps below remain the fallback.
 
 ### Chrome Web Store
 
 1. Go to [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devcenter/dashboard)
 2. Upload `dist/ai-chat-exporter-v{VERSION}-chrome.zip`
-3. Update listing from `docs/store-listings/chrome-web-store-v{VERSION}.txt`
+3. Update the listing in every language with `scripts/cws-listing.mjs` (usage at its top): it
+   fills each language's Description from `docs/store-listings/chrome-description/<locale>.txt`
+   and its screenshots from `docs/store-listings/screenshots/<locale>/` (English for the rest),
+   saving drafts. `--global` also replaces the promo tiles from `demo/build/store/`. It needs a
+   Chrome you started with `--remote-debugging-port=9222` and signed in to by hand.
 4. Submit for review (1-3 business days)
 
 ### Firefox Add-ons
