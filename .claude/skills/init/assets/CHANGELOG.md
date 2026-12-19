@@ -18,6 +18,22 @@ being a changelog nobody reads.
 
 Format: `## [X.Y.Z] - YYYY-MM-DD`, newest first, plain bullets below.
 
+## [5.61.0] - 2026-12-18
+
+- **`showcase` recommends reelspec for the README demo.** `scaffold --demo` now
+  writes a short starter `demo/board.yaml` for
+  [reelspec](https://github.com/nuncaeslupus/reelspec), which renders a YAML
+  storyboard to GIF and MP4 (`uvx --from git+https://github.com/nuncaeslupus/reelspec
+  reelspec render demo/board.yaml -o demo/demo --format gif,mp4`). Nothing
+  installs it for you; where uv and Chromium cannot run, `scaffold --demo promo`
+  writes the bundled `promo.cjs` engine and `storyboard.json` as before. `audit`
+  accepts either, so an existing promo.cjs demo keeps passing. The shipped
+  `demo.yml` sets up each engine only when its file exists and carries a
+  `REELSPEC` env to pin to a release; publishing to the `demo` branch is
+  unchanged. `references/storyboard.md` gains taste rules (title says what the
+  tool does, one idea per scene, `defaults: {pace: hold}`, 30 s at most). No new
+  setting: `demo = "on"` still turns it on.
+
 ## [5.60.1] - 2026-12-18
 
 - The 5.11.0 entry now names `approval-low`, `approval-medium` and
