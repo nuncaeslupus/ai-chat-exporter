@@ -1,0 +1,115 @@
+Exportiere deine KI-Unterhaltungen professionell formatiert: Mit AI Chat Exporter speicherst und teilst du deine Unterhaltungen mit ChatGPT, Claude und Gemini ganz einfach in mehreren Formaten.
+
+✨ Neu in v1.5.1
+
+• Ein ganzes Claude-Projekt mit allen Unterhaltungen als ein Dokument mit Inhaltsverzeichnis exportieren
+• „Fragen auswählen" zeigt die Uhrzeit und den Anfang jeder Antwort, sodass sich ähnliche Fragen leicht unterscheiden lassen
+• Standard-Dateinamen enthalten neben dem Datum auch die Uhrzeit
+• Lange Claude-Unterhaltungen werden wieder vollständig geladen, und Gemini-Antworten, die nur ein Bild enthalten, bleiben erhalten
+
+🎯 Wichtigste Funktionen
+
+Mehrere Exportformate:
+
+• Sechs Formate zur Auswahl, darunter PDF, Markdown und Word
+• Code-Hervorhebung, Bilder, Tabellen und Formeln bleiben in jedem erhalten
+• Seitenzahlen und druckfertige Seitenumbrüche, wo das Format es unterstützt
+
+Mehrere Zugriffswege:
+
+• Erweiterungssymbol in der Symbolleiste mit Popup
+• Kontextmenüs per Rechtsklick für schnellen Zugriff ⚡ NEU!
+• Tastenkürzel (Ctrl+Shift+E / Cmd+Shift+E)
+
+Drucken:
+
+• Öffnet die Unterhaltung in einem neuen Tab und ruft den Druckdialog des Browsers auf
+• Druckfreundliche Formatierung
+• Für alle Formate außer Word verfügbar
+• Schnellzugriff über das Kontextmenü ⚡ NEU!
+
+Reichhaltige Inhalte bleiben erhalten:
+
+• Codeblöcke mit Syntaxhervorhebung
+• Mathematische Formeln, als LaTeX-Quelltext erhalten
+• Bilder und visuelle Inhalte
+• Tabellen und Listen
+• Webzitate und Quellen (ChatGPT)
+• Code-Artefakte (ChatGPT und Claude)
+
+Mehrsprachig:
+
+• 19 Sprachen, darunter Deutsch, Englisch, Spanisch, Französisch, Japanisch und Chinesisch
+• Automatische Spracherkennung
+• Übersetzte Benutzeroberfläche
+
+🌐 Unterstützte Plattformen
+
+• ChatGPT (chat.openai.com, chatgpt.com) - Einschließlich Code-Artefakten und Websuchergebnissen
+• Claude (claude.ai) - Einschließlich Artefakt-Inhalten
+• Gemini (gemini.google.com) - Export der vollständigen Unterhaltung
+
+🔒 Datenschutz und Sicherheit
+
+• Lokale Verarbeitung - Seite lesen, Export formatieren und Datei erzeugen geschieht alles in deinem Browser
+• Keine Datenerhebung - Die Erweiterung hat kein Backend, keine Analyse und keine Telemetrie. Wir sehen, speichern oder empfangen deine Unterhaltungen nie
+• Keine Dritten - Die Erweiterung sendet nichts an Dritte. Ihre einzigen Netzwerkanfragen gehen an den Chat-Anbieter, dessen Seite du bereits geöffnet hast: die eigene API von claude.ai (mit deiner bestehenden Sitzung), um Claude-Unterhaltungen abzurufen, und bei PDF-Exporten die Bilder, die schon in deiner Unterhaltung sind, um sie in die Datei einzubetten. Details findest du in unserer Datenschutzerklärung.
+• Open Source - Volle Transparenz mit öffentlichem Quellcode
+
+📋 So funktioniert's
+
+Methode 1: Erweiterungs-Popup
+1. Öffne eine unterstützte KI-Chat-Plattform
+2. Klicke auf das Erweiterungssymbol in der Symbolleiste
+3. Wähle dein Exportformat
+4. Klicke auf Exportieren (oder Drucken) - die ganze Unterhaltung wird exportiert
+5. Lade deine formatierte Unterhaltung herunter
+
+Methode 2: Rechtsklick-Menü ⚡ NEU!
+1. Öffne eine unterstützte KI-Chat-Plattform
+2. Klicke mit der rechten Maustaste irgendwo auf die Seite
+3. Wähle „Exportieren" oder „Drucken" im Kontextmenü
+4. Wähle das gewünschte Format
+5. Deine Unterhaltung wird sofort exportiert oder gedruckt
+
+Methode 3: Tastenkürzel
+• Drücke Ctrl+Shift+E (Windows/Linux) oder Cmd+Shift+E (Mac), um sofort im zuletzt verwendeten Format zu exportieren
+
+🎨 Professionelles Ergebnis
+
+Jeder Export enthält:
+
+• Titel der Unterhaltung und Metadaten (Plattform, Modell, Datum, URL)
+• Saubere Formatierung und Struktur
+• Syntaxhervorhebung für Code
+• Bilder, je nach Format eingebettet oder verlinkt
+• Websuchergebnisse und Zitate
+
+🚀 Ideal für
+
+• Entwickler - Codebeispiele und technische Diskussionen sichern
+• Forschende - Recherche-Unterhaltungen mit Quellen archivieren
+• Studierende - Lernmaterial und Notizen aufbewahren
+• Content-Ersteller - Inhalte für Blogs und Artikel exportieren
+• Teams - Unterhaltungen und Wissen teilen
+• Dokumentation - Anleitungen und Tutorials erstellen
+
+🆓 Komplett kostenlos
+
+Keine Abos, keine versteckten Kosten, keine Einschränkungen. Alle Funktionen stehen allen zur Verfügung.
+
+💡 Support und Feedback
+
+Probleme oder Vorschläge? Besuche unser GitHub-Repository (https://github.com/nuncaeslupus/ai-chat-exporter), um Fehler zu melden oder Funktionen vorzuschlagen.
+
+📝 Versionsverlauf
+
+v1.5.0 - Einfacheres Popup, Einstellungen in klaren Bereichen, 12 neue Sprachen und PDF-Text in mehr Schriften
+v1.4.2 - Korrekte ChatGPT- und Gemini-Exporte nach Seitenänderungen auf beiden Websites
+v1.4.1 - Formatierter Text, lesbare Mathematik und sauberere Seitenumbrüche in Exporten, bessere Abstände und Links, Druckkorrekturen und mehr Sicherheit
+v1.3.1 - Korrekte ChatGPT-Exporte nach Strukturänderungen auf chatgpt.com, einschließlich geplanter Aufgaben, und vollständiger Export langer Unterhaltungen
+v1.3.0 - Spracheinstellung für die Erweiterung und ihre exportierten Dateien sowie korrekte Claude-Exporte nach Strukturänderungen auf claude.ai
+v1.2.0 - Gemini-Unterstützung, vollständige Exporte langer Claude-Unterhaltungen, neu gestaltetes Popup und ein Hinweis, wenn eine Chat-Seite ihre Struktur ändert
+v1.1.1 - Kontextmenüs per Rechtsklick für schnelles Exportieren und Drucken
+v1.1.0 - Bessere ChatGPT-Unterstützung mit Code-Artefakten, Webzitaten und verbesserter Formatierung
+v1.0.0 - Erste Version mit Export in mehrere Formate

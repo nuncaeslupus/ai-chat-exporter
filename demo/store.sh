@@ -16,5 +16,7 @@ for i in 0 1 2 3 4; do
   still demo/store/screenshots.json $((i * 8 + 6)) "$out/screenshot-$((i + 1)).png"
 done
 still demo/store/tile.json 2 "$out/promo-small-440x280.png"
-still demo/store/marquee.json 4.5 "$out/promo-marquee-1400x560.png"
+node demo/store/render-page.cjs demo/store/marquee.html 1400 560 "$out/tmp-still.png"
+convert "$out/tmp-still.png" -background white -alpha remove -alpha off "$out/promo-marquee-1400x560.png"
+rm -f "$out/tmp-still.png"
 file "$out"/*.png

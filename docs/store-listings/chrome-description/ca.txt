@@ -1,0 +1,115 @@
+Exporta les teves converses amb IA amb un format professional: AI Chat Exporter fa fàcil desar i compartir les teves converses amb ChatGPT, Claude i Gemini en diversos formats.
+
+✨ Novetats de la v1.5.1
+
+• Exporta un projecte sencer de Claude, amb totes les seves converses, com un sol document amb índex
+• «Tria preguntes» mostra l'hora i l'inici de cada resposta, per distingir fàcilment preguntes semblants
+• Els noms de fitxer per defecte inclouen l'hora a més de la data
+• Les converses llargues de Claude es tornen a carregar senceres, i es conserven les respostes de Gemini que només contenen una imatge
+
+🎯 Funcions principals
+
+Diversos formats d'exportació:
+
+• Sis formats per triar, entre ells PDF, Markdown i Word
+• El ressaltat de codi, les imatges, les taules i les fórmules es conserven en tots
+• Números de pàgina i paginació a punt per imprimir quan el format ho permet
+
+Diverses maneres d'accés:
+
+• Icona de l'extensió a la barra d'eines amb finestra emergent
+• Menús contextuals amb clic dret per a un accés ràpid ⚡ NOU!
+• Drecera de teclat (Ctrl+Shift+E / Cmd+Shift+E)
+
+Impressió:
+
+• Obre la conversa en una pestanya nova i mostra el diàleg d'impressió del navegador
+• Format pensat per imprimir
+• Disponible en tots els formats excepte Word
+• Accés ràpid des del menú contextual ⚡ NOU!
+
+Contingut enriquit conservat:
+
+• Blocs de codi amb ressaltat de sintaxi
+• Fórmules matemàtiques, conservades com el seu codi LaTeX
+• Imatges i contingut visual
+• Taules i llistes
+• Cites i referències web (ChatGPT)
+• Artefactes de codi (ChatGPT i Claude)
+
+Diversos idiomes:
+
+• 19 idiomes, entre ells català, castellà, anglès, francès, alemany i japonès
+• Detecció automàtica de l'idioma
+• Interfície traduïda
+
+🌐 Plataformes compatibles
+
+• ChatGPT (chat.openai.com, chatgpt.com) - Inclosos artefactes de codi i resultats de cerca web
+• Claude (claude.ai) - Inclòs el contingut dels artefactes
+• Gemini (gemini.google.com) - Exportació de la conversa completa
+
+🔒 Privadesa i seguretat
+
+• Processament local - Llegir la pàgina, donar format a l'exportació i generar el fitxer passa al teu navegador
+• Sense recollida de dades - L'extensió no té servidor, analítiques ni telemetria. Mai no veiem, desem ni rebem les teves converses
+• Sense tercers - L'extensió no envia res a tercers. Les seves úniques peticions de xarxa van al proveïdor del xat la pàgina del qual ja tens oberta: l'API de claude.ai (amb la teva sessió actual) per obtenir les dades de les converses de Claude i, en les exportacions a PDF, les imatges que ja són a la conversa per incrustar-les al fitxer. Consulta la nostra Política de privadesa per a més detalls.
+• Codi obert - Transparència total amb el codi font públic
+
+📋 Com s'utilitza
+
+Mètode 1: Finestra de l'extensió
+1. Obre qualsevol plataforma de xat amb IA compatible
+2. Fes clic a la icona de l'extensió a la barra d'eines
+3. Tria el format d'exportació
+4. Fes clic a Exporta (o Imprimeix): s'exporta tota la conversa
+5. Descarrega la conversa amb format
+
+Mètode 2: Menú del clic dret ⚡ NOU!
+1. Obre qualsevol plataforma de xat amb IA compatible
+2. Fes clic dret a qualsevol lloc de la pàgina
+3. Tria «Exporta» o «Imprimeix» al menú contextual
+4. Tria el format que vulguis
+5. La conversa s'exporta o s'imprimeix a l'instant
+
+Mètode 3: Drecera de teclat
+• Prem Ctrl+Shift+E (Windows/Linux) o Cmd+Shift+E (Mac) per exportar a l'acte, en l'últim format que vas fer servir
+
+🎨 Resultat professional
+
+Totes les exportacions inclouen:
+
+• Títol de la conversa i metadades (plataforma, model, data, URL)
+• Format i estructura correctes
+• Ressaltat de sintaxi del codi
+• Imatges, incrustades al fitxer o enllaçades, segons el format
+• Resultats de cerca web i cites
+
+🚀 Ideal per a
+
+• Desenvolupadors - Desar exemples de codi i converses tècniques
+• Investigadors - Arxivar converses de recerca amb les seves cites
+• Estudiants - Conservar materials d'aprenentatge i apunts
+• Creadors de contingut - Exportar contingut per a blogs i articles
+• Equips - Compartir converses i coneixement
+• Documentació - Crear guies i tutorials
+
+🆓 Totalment gratuïta
+
+Sense subscripcions, sense costos ocults, sense limitacions. Totes les funcions estan disponibles per a tothom.
+
+💡 Suport i comentaris
+
+Tens problemes o suggeriments? Visita el nostre repositori de GitHub (https://github.com/nuncaeslupus/ai-chat-exporter) per informar d'errors o demanar funcions.
+
+📝 Historial de versions
+
+v1.5.0 - Finestra més senzilla, configuració en seccions clares, 12 idiomes nous i text de PDF en més alfabets
+v1.4.2 - Exportacions correctes de ChatGPT i Gemini després de canvis a les pàgines de tots dos llocs
+v1.4.1 - Text amb estil, matemàtiques llegibles i salts de pàgina més nets a les exportacions, millors espais i enllaços, correccions d'impressió i reforç de la seguretat
+v1.3.1 - Exportacions correctes de ChatGPT després de canvis a l'estructura de chatgpt.com, incloses les tasques programades, i exportació completa de converses llargues
+v1.3.0 - Opció d'idioma per a l'extensió i els seus fitxers exportats, i exportacions correctes de Claude després de canvis a l'estructura de claude.ai
+v1.2.0 - Compatibilitat amb Gemini, exportació completa de converses llargues de Claude, finestra redissenyada i avís quan un lloc de xat canvia l'estructura de la pàgina
+v1.1.1 - Menús contextuals amb clic dret per exportar i imprimir ràpidament
+v1.1.0 - Millor compatibilitat amb ChatGPT: artefactes de codi, cites web i format millorat
+v1.0.0 - Primera versió amb exportació a diversos formats

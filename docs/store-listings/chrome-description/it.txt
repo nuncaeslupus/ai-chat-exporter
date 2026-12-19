@@ -1,0 +1,115 @@
+Esporta le tue conversazioni con l'IA con una formattazione professionale: AI Chat Exporter rende facile salvare e condividere le conversazioni con ChatGPT, Claude e Gemini in diversi formati.
+
+✨ Novità della v1.5.1
+
+• Esporta un intero progetto Claude, con tutte le sue conversazioni, in un unico documento con indice
+• «Scegli le domande» mostra l'ora e l'inizio di ogni risposta, così le domande simili si distinguono facilmente
+• I nomi file predefiniti includono l'ora oltre alla data
+• Le conversazioni lunghe di Claude si caricano di nuovo per intero e le risposte di Gemini che contengono solo un'immagine vengono conservate
+
+🎯 Funzioni principali
+
+Diversi formati di esportazione:
+
+• Sei formati tra cui scegliere, tra cui PDF, Markdown e Word
+• Evidenziazione del codice, immagini, tabelle e formule restano in ognuno
+• Numeri di pagina e impaginazione pronta per la stampa dove il formato lo consente
+
+Diversi modi di accesso:
+
+• Icona dell'estensione nella barra degli strumenti con finestra popup
+• Menu contestuali con clic destro per un accesso rapido ⚡ NOVITÀ!
+• Scorciatoia da tastiera (Ctrl+Shift+E / Cmd+Shift+E)
+
+Stampa:
+
+• Apre la conversazione in una nuova scheda e mostra la finestra di stampa del browser
+• Formattazione adatta alla stampa
+• Disponibile per tutti i formati tranne Word
+• Accesso rapido dal menu contestuale ⚡ NOVITÀ!
+
+Contenuti ricchi conservati:
+
+• Blocchi di codice con evidenziazione della sintassi
+• Formule matematiche, conservate come sorgente LaTeX
+• Immagini e contenuti visivi
+• Tabelle ed elenchi
+• Citazioni e riferimenti web (ChatGPT)
+• Artefatti di codice (ChatGPT e Claude)
+
+Più lingue:
+
+• 19 lingue, tra cui italiano, inglese, spagnolo, francese, tedesco e giapponese
+• Rilevamento automatico della lingua
+• Interfaccia tradotta
+
+🌐 Piattaforme supportate
+
+• ChatGPT (chat.openai.com, chatgpt.com) - Inclusi artefatti di codice e risultati di ricerca web
+• Claude (claude.ai) - Incluso il contenuto degli artefatti
+• Gemini (gemini.google.com) - Esportazione della conversazione completa
+
+🔒 Privacy e sicurezza
+
+• Elaborazione locale - Lettura della pagina, formattazione dell'esportazione e creazione del file avvengono nel tuo browser
+• Nessuna raccolta di dati - L'estensione non ha server, analisi o telemetria. Non vediamo, salviamo né riceviamo mai le tue conversazioni
+• Nessuna terza parte - L'estensione non invia nulla a terzi. Le sue uniche richieste di rete vanno al fornitore della chat la cui pagina hai già aperto: l'API di claude.ai (con la tua sessione attuale) per ottenere i dati delle conversazioni Claude e, per le esportazioni PDF, le immagini già presenti nella conversazione per incorporarle nel file. Consulta la nostra Informativa sulla privacy per i dettagli.
+• Open source - Piena trasparenza con codice sorgente pubblico
+
+📋 Come si usa
+
+Metodo 1: Popup dell'estensione
+1. Apri una piattaforma di chat IA supportata
+2. Fai clic sull'icona dell'estensione nella barra degli strumenti
+3. Scegli il formato di esportazione
+4. Fai clic su Esporta (o Stampa): viene esportata l'intera conversazione
+5. Scarica la conversazione formattata
+
+Metodo 2: Menu del clic destro ⚡ NOVITÀ!
+1. Apri una piattaforma di chat IA supportata
+2. Fai clic destro in un punto qualsiasi della pagina
+3. Scegli «Esporta» o «Stampa» dal menu contestuale
+4. Scegli il formato che preferisci
+5. La conversazione viene esportata o stampata all'istante
+
+Metodo 3: Scorciatoia da tastiera
+• Premi Ctrl+Shift+E (Windows/Linux) o Cmd+Shift+E (Mac) per esportare subito, nell'ultimo formato usato
+
+🎨 Risultato professionale
+
+Ogni esportazione include:
+
+• Titolo della conversazione e metadati (piattaforma, modello, data, URL)
+• Formattazione e struttura curate
+• Evidenziazione della sintassi del codice
+• Immagini, incorporate nel file o collegate, a seconda del formato
+• Risultati di ricerca web e citazioni
+
+🚀 Perfetto per
+
+• Sviluppatori - Salvare esempi di codice e discussioni tecniche
+• Ricercatori - Archiviare conversazioni di ricerca con le citazioni
+• Studenti - Conservare materiali di studio e appunti
+• Creatori di contenuti - Esportare contenuti per blog e articoli
+• Team - Condividere conversazioni e conoscenze
+• Documentazione - Creare guide e tutorial
+
+🆓 Completamente gratuito
+
+Nessun abbonamento, nessun costo nascosto, nessun limite. Tutte le funzioni sono disponibili per tutti.
+
+💡 Supporto e feedback
+
+Problemi o suggerimenti? Visita il nostro repository GitHub (https://github.com/nuncaeslupus/ai-chat-exporter) per segnalare bug o richiedere funzioni.
+
+📝 Cronologia delle versioni
+
+v1.5.0 - Popup più semplice, impostazioni in sezioni chiare, 12 nuove lingue e testo PDF in più alfabeti
+v1.4.2 - Esportazioni corrette di ChatGPT e Gemini dopo modifiche alle pagine di entrambi i siti
+v1.4.1 - Testo formattato, matematica leggibile e interruzioni di pagina più pulite nelle esportazioni, spaziature e link migliori, correzioni di stampa e sicurezza rafforzata
+v1.3.1 - Esportazioni corrette di ChatGPT dopo modifiche alla struttura di chatgpt.com, incluse le attività pianificate, ed esportazione completa delle conversazioni lunghe
+v1.3.0 - Impostazione della lingua per l'estensione e i file esportati, ed esportazioni corrette di Claude dopo modifiche alla struttura di claude.ai
+v1.2.0 - Supporto per Gemini, esportazione completa delle conversazioni lunghe di Claude, popup ridisegnato e avviso quando un sito di chat cambia la struttura della pagina
+v1.1.1 - Menu contestuali con clic destro per esportare e stampare rapidamente
+v1.1.0 - Supporto migliorato per ChatGPT con artefatti di codice, citazioni web e formattazione migliore
+v1.0.0 - Prima versione con esportazione in più formati

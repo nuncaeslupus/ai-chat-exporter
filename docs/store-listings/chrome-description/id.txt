@@ -1,0 +1,115 @@
+Ekspor percakapan AI Anda dengan format profesional: AI Chat Exporter memudahkan Anda menyimpan dan membagikan percakapan dengan ChatGPT, Claude, dan Gemini dalam berbagai format.
+
+✨ Yang Baru di v1.5.1
+
+• Ekspor seluruh proyek Claude, beserta semua percakapannya, sebagai satu dokumen dengan daftar isi
+• "Pilih pertanyaan" menampilkan waktu dan awal setiap jawaban, sehingga pertanyaan yang mirip mudah dibedakan
+• Nama file bawaan mencantumkan waktu selain tanggal
+• Percakapan Claude yang panjang kembali dimuat penuh, dan balasan Gemini yang hanya berisi gambar tetap disimpan
+
+🎯 Fitur Utama
+
+Beragam format ekspor:
+
+• Enam format untuk dipilih, termasuk PDF, Markdown, dan Word
+• Penyorotan kode, gambar, tabel, dan rumus tetap ada di setiap format
+• Nomor halaman dan penomoran siap cetak bila formatnya mendukung
+
+Beragam cara akses:
+
+• Ikon ekstensi di bilah alat dengan jendela pop-up
+• Menu klik kanan untuk akses cepat ⚡ BARU!
+• Pintasan keyboard (Ctrl+Shift+E / Cmd+Shift+E)
+
+Dukungan cetak:
+
+• Membuka percakapan di tab baru dan memunculkan dialog cetak browser
+• Format yang ramah cetak
+• Tersedia untuk semua format kecuali Word
+• Akses cepat lewat menu klik kanan ⚡ BARU!
+
+Konten kaya tetap terjaga:
+
+• Blok kode dengan penyorotan sintaksis
+• Rumus matematika, disimpan sebagai sumber LaTeX
+• Gambar dan konten visual
+• Tabel dan daftar
+• Kutipan dan referensi web (ChatGPT)
+• Artefak kode (ChatGPT dan Claude)
+
+Dukungan multibahasa:
+
+• 19 bahasa, termasuk Indonesia, Inggris, Spanyol, Prancis, Jerman, dan Jepang
+• Deteksi bahasa otomatis
+• Antarmuka yang diterjemahkan
+
+🌐 Platform yang Didukung
+
+• ChatGPT (chat.openai.com, chatgpt.com) - Termasuk artefak kode dan hasil pencarian web
+• Claude (claude.ai) - Termasuk isi artefak
+• Gemini (gemini.google.com) - Ekspor percakapan lengkap
+
+🔒 Privasi & Keamanan
+
+• Pemrosesan lokal - Membaca halaman, memformat ekspor, dan membuat file semuanya berlangsung di browser Anda
+• Tanpa pengumpulan data - Ekstensi ini tidak punya server, analitik, atau telemetri. Kami tidak pernah melihat, menyimpan, atau menerima percakapan Anda
+• Tanpa pihak ketiga - Ekstensi tidak mengirim apa pun ke pihak ketiga. Satu-satunya permintaan jaringannya menuju penyedia chat yang halamannya sudah Anda buka: API milik claude.ai (dengan sesi Anda yang ada) untuk mengambil data percakapan Claude, dan, untuk ekspor PDF, gambar yang sudah ada di percakapan agar dapat disematkan ke file. Lihat Kebijakan Privasi kami untuk detailnya.
+• Sumber terbuka - Transparansi penuh dengan kode sumber publik
+
+📋 Cara Menggunakan
+
+Cara 1: Jendela ekstensi
+1. Buka platform chat AI yang didukung
+2. Klik ikon ekstensi di bilah alat
+3. Pilih format ekspor
+4. Klik Ekspor (atau Cetak) - seluruh percakapan diekspor
+5. Unduh percakapan yang sudah diformat
+
+Cara 2: Menu klik kanan ⚡ BARU!
+1. Buka platform chat AI yang didukung
+2. Klik kanan di mana saja pada halaman
+3. Pilih "Ekspor" atau "Cetak" dari menu
+4. Pilih format yang diinginkan
+5. Percakapan Anda langsung diekspor atau dicetak
+
+Cara 3: Pintasan keyboard
+• Tekan Ctrl+Shift+E (Windows/Linux) atau Cmd+Shift+E (Mac) untuk langsung mengekspor dalam format terakhir yang Anda pakai
+
+🎨 Hasil Profesional
+
+Setiap ekspor berisi:
+
+• Judul percakapan dan metadata (platform, model, tanggal, URL)
+• Format dan struktur yang rapi
+• Penyorotan sintaksis kode
+• Gambar, disematkan di file atau ditautkan, tergantung formatnya
+• Hasil pencarian web dan kutipan
+
+🚀 Cocok Untuk
+
+• Developer - Menyimpan contoh kode dan diskusi teknis
+• Peneliti - Mengarsipkan percakapan riset beserta kutipannya
+• Pelajar - Menyimpan materi belajar dan catatan
+• Kreator konten - Mengekspor konten untuk blog dan artikel
+• Tim - Berbagi percakapan dan pengetahuan
+• Dokumentasi - Membuat panduan dan tutorial
+
+🆓 Sepenuhnya Gratis
+
+Tanpa langganan, tanpa biaya tersembunyi, tanpa batasan. Semua fitur tersedia untuk semua orang.
+
+💡 Dukungan & Masukan
+
+Ada masalah atau saran? Kunjungi repositori GitHub kami (https://github.com/nuncaeslupus/ai-chat-exporter) untuk melaporkan bug atau meminta fitur.
+
+📝 Riwayat Versi
+
+v1.5.0 - Jendela yang lebih sederhana, pengaturan dalam bagian yang jelas, 12 bahasa baru, dan teks PDF dalam lebih banyak aksara
+v1.4.2 - Ekspor ChatGPT dan Gemini yang benar setelah perubahan halaman di kedua situs
+v1.4.1 - Teks bergaya, matematika yang mudah dibaca, dan jeda halaman yang lebih rapi di ekspor, spasi dan tautan yang lebih baik, perbaikan cetak, dan keamanan yang diperkuat
+v1.3.1 - Ekspor ChatGPT yang benar setelah perubahan struktur chatgpt.com, termasuk tugas terjadwal, dan ekspor penuh percakapan panjang
+v1.3.0 - Pengaturan bahasa untuk ekstensi dan file ekspornya, serta ekspor Claude yang benar setelah perubahan struktur claude.ai
+v1.2.0 - Dukungan Gemini, ekspor penuh percakapan Claude yang panjang, jendela yang dirombak, dan pemberitahuan saat situs chat mengubah struktur halamannya
+v1.1.1 - Menu klik kanan untuk ekspor dan cetak cepat
+v1.1.0 - Dukungan ChatGPT yang lebih baik dengan artefak kode, kutipan web, dan format yang ditingkatkan
+v1.0.0 - Rilis pertama dengan ekspor ke berbagai format

@@ -1,0 +1,115 @@
+Exporteer je AI-gesprekken met professionele opmaak: met AI Chat Exporter bewaar en deel je gesprekken met ChatGPT, Claude en Gemini eenvoudig in meerdere formaten.
+
+✨ Nieuw in v1.5.1
+
+• Exporteer een volledig Claude-project, met al zijn gesprekken, als één document met inhoudsopgave
+• "Vragen kiezen" toont de tijd en het begin van elk antwoord, zodat vergelijkbare vragen makkelijk te onderscheiden zijn
+• Standaardbestandsnamen bevatten naast de datum ook de tijd
+• Lange Claude-gesprekken worden weer volledig geladen, en Gemini-antwoorden met alleen een afbeelding blijven behouden
+
+🎯 Belangrijkste functies
+
+Meerdere exportformaten:
+
+• Zes formaten om uit te kiezen, waaronder PDF, Markdown en Word
+• Codemarkering, afbeeldingen, tabellen en formules blijven in elk ervan behouden
+• Paginanummers en afdrukklare paginering waar het formaat dat ondersteunt
+
+Meerdere manieren van toegang:
+
+• Extensiepictogram in de werkbalk met pop-upvenster
+• Contextmenu's via rechtsklik voor snelle toegang ⚡ NIEUW!
+• Sneltoets (Ctrl+Shift+E / Cmd+Shift+E)
+
+Afdrukken:
+
+• Opent het gesprek in een nieuw tabblad en toont het afdrukvenster van de browser
+• Opmaak geschikt om af te drukken
+• Beschikbaar voor elk formaat behalve Word
+• Snelle toegang via het contextmenu ⚡ NIEUW!
+
+Rijke inhoud blijft behouden:
+
+• Codeblokken met syntaxismarkering
+• Wiskundige formules, bewaard als LaTeX-broncode
+• Afbeeldingen en visuele inhoud
+• Tabellen en lijsten
+• Webcitaten en bronnen (ChatGPT)
+• Code-artefacten (ChatGPT en Claude)
+
+Meerdere talen:
+
+• 19 talen, waaronder Nederlands, Engels, Spaans, Frans, Duits en Japans
+• Automatische taaldetectie
+• Vertaalde gebruikersinterface
+
+🌐 Ondersteunde platforms
+
+• ChatGPT (chat.openai.com, chatgpt.com) - Inclusief code-artefacten en webzoekresultaten
+• Claude (claude.ai) - Inclusief inhoud van artefacten
+• Gemini (gemini.google.com) - Export van het volledige gesprek
+
+🔒 Privacy en beveiliging
+
+• Lokale verwerking - De pagina lezen, de export opmaken en het bestand maken gebeurt allemaal in je browser
+• Geen gegevensverzameling - De extensie heeft geen backend, analytics of telemetrie. We zien, bewaren of ontvangen je gesprekken nooit
+• Geen derden - De extensie stuurt niets naar derden. De enige netwerkverzoeken gaan naar de chataanbieder waarvan je de pagina al open hebt: de eigen API van claude.ai (met je bestaande sessie) om Claude-gesprekken op te halen, en bij PDF-exports de afbeeldingen die al in je gesprek staan, om ze in het bestand op te nemen. Zie ons privacybeleid voor details.
+• Open source - Volledige transparantie met openbare broncode
+
+📋 Zo gebruik je het
+
+Methode 1: Extensie-pop-up
+1. Open een ondersteund AI-chatplatform
+2. Klik op het extensiepictogram in je werkbalk
+3. Kies je exportformaat
+4. Klik op Exporteren (of Afdrukken) - het hele gesprek wordt geëxporteerd
+5. Download je opgemaakte gesprek
+
+Methode 2: Rechtsklikmenu ⚡ NIEUW!
+1. Open een ondersteund AI-chatplatform
+2. Klik met de rechtermuisknop ergens op de pagina
+3. Kies "Exporteren" of "Afdrukken" in het contextmenu
+4. Kies het gewenste formaat
+5. Je gesprek wordt meteen geëxporteerd of afgedrukt
+
+Methode 3: Sneltoets
+• Druk op Ctrl+Shift+E (Windows/Linux) of Cmd+Shift+E (Mac) om direct te exporteren, in het laatst gebruikte formaat
+
+🎨 Professioneel resultaat
+
+Elke export bevat:
+
+• Titel van het gesprek en metadata (platform, model, datum, URL)
+• Nette opmaak en structuur
+• Syntaxismarkering voor code
+• Afbeeldingen, ingesloten in het bestand of gelinkt, afhankelijk van het formaat
+• Webzoekresultaten en citaten
+
+🚀 Perfect voor
+
+• Ontwikkelaars - Codevoorbeelden en technische discussies bewaren
+• Onderzoekers - Onderzoeksgesprekken met bronnen archiveren
+• Studenten - Lesmateriaal en aantekeningen bewaren
+• Contentmakers - Inhoud exporteren voor blogs en artikelen
+• Teams - Gesprekken en kennis delen
+• Documentatie - Handleidingen en tutorials maken
+
+🆓 Helemaal gratis
+
+Geen abonnementen, geen verborgen kosten, geen beperkingen. Alle functies zijn voor iedereen beschikbaar.
+
+💡 Ondersteuning en feedback
+
+Problemen of suggesties? Ga naar onze GitHub-repository (https://github.com/nuncaeslupus/ai-chat-exporter) om bugs te melden of functies aan te vragen.
+
+📝 Versiegeschiedenis
+
+v1.5.0 - Eenvoudiger pop-upvenster, instellingen in duidelijke secties, 12 nieuwe talen en PDF-tekst in meer schriften
+v1.4.2 - Correcte ChatGPT- en Gemini-exports na paginawijzigingen op beide sites
+v1.4.1 - Opgemaakte tekst, leesbare wiskunde en nettere pagina-einden in exports, betere witruimte en links, afdrukverbeteringen en betere beveiliging
+v1.3.1 - Correcte ChatGPT-exports na structuurwijzigingen op chatgpt.com, inclusief geplande taken, en volledige export van lange gesprekken
+v1.3.0 - Taalinstelling voor de extensie en de geëxporteerde bestanden, plus correcte Claude-exports na structuurwijzigingen op claude.ai
+v1.2.0 - Ondersteuning voor Gemini, volledige export van lange Claude-gesprekken, vernieuwd pop-upvenster en een melding als een chatsite de paginastructuur wijzigt
+v1.1.1 - Contextmenu's via rechtsklik om snel te exporteren en af te drukken
+v1.1.0 - Betere ChatGPT-ondersteuning met code-artefacten, webcitaten en verbeterde opmaak
+v1.0.0 - Eerste versie met export naar meerdere formaten
