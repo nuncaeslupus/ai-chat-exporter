@@ -58,10 +58,12 @@ Keep one synthetic fixture per type. Missing types are work to do.
 | ChatGPT  | edited question (2026-12: "See versions" button, only the current version in the DOM)     | yes     |
 | ChatGPT  | Space pages, file upload, shared link                                                     | **no**  |
 | ChatGPT  | built-in browser and cloud-file edits in chat (Chat + Work merged, 2026-12-14)            | **no**  |
+| ChatGPT  | voice turns with video / screen sharing (Live 1.2, 2026-12-18)                            | **no**  |
 | Claude   | plain chat, artifact panel                                                                | yes     |
 | Claude   | project chat, research, file/image upload, extended thinking, edited message, shared link | **no**  |
 | Claude   | Claude Design inside a chat (2026-12-14)                                                  | **no**  |
 | Claude   | Sheets, Whiteboards, Motion built inside a chat (GA 2026-12-17)                           | **no**  |
+| Claude   | images returned by MCP connector tools, files moved via connectors (2026-12-18)           | **no**  |
 | Gemini   | plain chat, table, deep research, aria-hidden question (2026-12)                          | yes     |
 | Gemini   | image generation (2026-12)                                                                | yes     |
 | Gemini   | canvas (2026-12; content only when left in Code view)                                     | yes     |
