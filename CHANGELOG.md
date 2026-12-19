@@ -4,6 +4,19 @@ All notable changes to AI Chats Exporter and Printer are recorded here.
 
 ## [Unreleased]
 
+## [1.5.1] — 2026-12-19
+
+### Added
+
+- **Claude project export.** A whole classic Claude project, with its conversations, as one document with a contents list, thread titles, cards and dates.
+- **Clearer "Choose questions" list.** Each pair shows its time and the start of its answer.
+- **Time in the default file name**, next to the date.
+
+### Fixed
+
+- Long Claude conversations load in full again (the 2026-12 scroller).
+- Gemini replies with only an image are no longer treated as empty answers.
+
 ## [1.5.0] — 2026-12-16
 
 ### Added
