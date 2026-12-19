@@ -34,6 +34,7 @@ bin/select_tests.py
 bin/session_start.sh
 bin/skill_rubric.sh
 bin/statusline_capture.sh
+bin/stop_gate.sh
 bin/worker_postcheck.sh
 bin/workspace_list.sh
 bin/worktree_probe.sh
@@ -49,6 +50,7 @@ references/helmwork.md
 references/lean-code.md
 references/orchestrator-tick.md
 references/performance-tuning.md
+references/permissions.md
 references/pre-pr-review.md
 references/queue-seeding.md
 references/quota-governance.md

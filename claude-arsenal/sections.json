@@ -86,7 +86,7 @@
         },
         {
           "name": "showcase",
-          "description": "Audits and scaffolds a public repo's visible craft — badges, Scorecard, pinned actions, community files, llms.txt, CITATION.cff, a why-this README section, a promo video GIF kept current. Use when the user wants a repo to look well built or be found. Not for security settings (public-ready)."
+          "description": "Audits and scaffolds a public repo's visible craft — README layout, badges, Scorecard, pinned actions, community files, llms.txt, CITATION.cff, a promo video GIF kept current. Use when the user writes or reorders a README, or wants a repo to look well built or be found. Not for security settings (public-ready)."
         }
       ]
     },
