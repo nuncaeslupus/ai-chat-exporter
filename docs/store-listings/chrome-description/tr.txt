@@ -1,0 +1,115 @@
+Yapay zekâ sohbetlerinizi profesyonel biçimde dışa aktarın: AI Chat Exporter, ChatGPT, Claude ve Gemini sohbetlerinizi birden çok biçimde kaydetmeyi ve paylaşmayı kolaylaştırır.
+
+✨ v1.5.1'de yenilikler
+
+• Bir Claude projesinin tamamını, tüm sohbetleriyle birlikte, içindekiler listesi olan tek bir belge olarak dışa aktarın
+• "Soruları seç" her yanıtın saatini ve başlangıcını gösterir; benzer sorular kolayca ayırt edilir
+• Varsayılan dosya adları tarihin yanında saati de içerir
+• Uzun Claude sohbetleri yeniden eksiksiz yüklenir ve yalnızca görsel içeren Gemini yanıtları korunur
+
+🎯 Öne çıkan özellikler
+
+Birden çok dışa aktarma biçimi:
+
+• Aralarında PDF, Markdown ve Word'ün de olduğu altı biçim
+• Kod vurgulama, görseller, tablolar ve formüller hepsinde korunur
+• Biçim destekliyorsa sayfa numaraları ve yazdırmaya hazır sayfa düzeni
+
+Birden çok erişim yolu:
+
+• Açılır pencereli araç çubuğu simgesi
+• Hızlı erişim için sağ tık menüleri ⚡ YENİ!
+• Klavye kısayolu (Ctrl+Shift+E / Cmd+Shift+E)
+
+Yazdırma:
+
+• Sohbeti yeni bir sekmede açar ve tarayıcının yazdırma penceresini getirir
+• Yazdırmaya uygun biçimlendirme
+• Word dışındaki tüm biçimlerde kullanılabilir
+• Sağ tık menüsünden hızlı erişim ⚡ YENİ!
+
+Zengin içerik korunur:
+
+• Sözdizimi vurgulamalı kod blokları
+• LaTeX kaynağı olarak korunan matematik formülleri
+• Görseller ve görsel içerik
+• Tablolar ve listeler
+• Web alıntıları ve kaynakları (ChatGPT)
+• Kod yapıtları (ChatGPT ve Claude)
+
+Çoklu dil desteği:
+
+• Türkçe, İngilizce, İspanyolca, Fransızca, Almanca ve Japonca dahil 19 dil
+• Otomatik dil algılama
+• Çevrilmiş arayüz
+
+🌐 Desteklenen platformlar
+
+• ChatGPT (chat.openai.com, chatgpt.com) - Kod yapıtları ve web arama sonuçları dahil
+• Claude (claude.ai) - Yapıt içerikleri dahil
+• Gemini (gemini.google.com) - Sohbetin tamamını dışa aktarma
+
+🔒 Gizlilik ve güvenlik
+
+• Yerel işlem - Sayfayı okuma, dışa aktarımı biçimlendirme ve dosyayı oluşturma tarayıcınızda gerçekleşir
+• Veri toplanmaz - Eklentinin sunucusu, analizi ya da telemetrisi yoktur. Sohbetlerinizi asla görmeyiz, saklamayız ya da almayız
+• Üçüncü taraf yok - Eklenti üçüncü taraflara hiçbir şey göndermez. Tek ağ istekleri, sayfasını zaten açmış olduğunuz sohbet sağlayıcısına gider: Claude sohbet verilerini almak için claude.ai'nin kendi API'sine (mevcut oturumunuzla) ve PDF dışa aktarımlarında, dosyaya gömmek için sohbetinizde zaten bulunan görsellere. Ayrıntılar için Gizlilik Politikamıza bakın.
+• Açık kaynak - Herkese açık kaynak koduyla tam şeffaflık
+
+📋 Nasıl kullanılır
+
+Yöntem 1: Eklenti penceresi
+1. Desteklenen bir yapay zekâ sohbet platformunu açın
+2. Araç çubuğundaki eklenti simgesine tıklayın
+3. Dışa aktarma biçimini seçin
+4. Dışa Aktar'a (veya Yazdır'a) tıklayın - sohbetin tamamı dışa aktarılır
+5. Biçimlendirilmiş sohbetinizi indirin
+
+Yöntem 2: Sağ tık menüsü ⚡ YENİ!
+1. Desteklenen bir yapay zekâ sohbet platformunu açın
+2. Sayfada herhangi bir yere sağ tıklayın
+3. Menüden "Dışa Aktar" veya "Yazdır"ı seçin
+4. İstediğiniz biçimi seçin
+5. Sohbetiniz anında dışa aktarılır veya yazdırılır
+
+Yöntem 3: Klavye kısayolu
+• Son kullandığınız biçimde hemen dışa aktarmak için Ctrl+Shift+E (Windows/Linux) veya Cmd+Shift+E (Mac) tuşlarına basın
+
+🎨 Profesyonel sonuç
+
+Her dışa aktarım şunları içerir:
+
+• Sohbet başlığı ve üst veriler (platform, model, tarih, URL)
+• Düzgün biçim ve yapı
+• Kod için sözdizimi vurgulama
+• Biçime göre dosyaya gömülü ya da bağlantılı görseller
+• Web arama sonuçları ve alıntılar
+
+🚀 Kimler için ideal
+
+• Geliştiriciler - Kod örneklerini ve teknik tartışmaları saklamak
+• Araştırmacılar - Araştırma sohbetlerini kaynaklarıyla arşivlemek
+• Öğrenciler - Ders materyallerini ve notları saklamak
+• İçerik üreticileri - Blog ve makaleler için içerik dışa aktarmak
+• Ekipler - Sohbetleri ve bilgiyi paylaşmak
+• Dokümantasyon - Kılavuz ve eğitimler hazırlamak
+
+🆓 Tamamen ücretsiz
+
+Abonelik yok, gizli ücret yok, sınır yok. Tüm özellikler herkese açık.
+
+💡 Destek ve geri bildirim
+
+Sorun ya da öneriniz mi var? Hata bildirmek veya özellik istemek için GitHub depomuzu ziyaret edin (https://github.com/nuncaeslupus/ai-chat-exporter).
+
+📝 Sürüm geçmişi
+
+v1.5.0 - Daha sade pencere, net bölümlere ayrılmış ayarlar, 12 yeni dil ve PDF'de daha fazla yazı sistemi
+v1.4.2 - İki sitedeki sayfa değişikliklerinden sonra doğru ChatGPT ve Gemini dışa aktarımları
+v1.4.1 - Dışa aktarımlarda biçimli metin, okunabilir matematik ve daha temiz sayfa sonları, daha iyi boşluk ve bağlantılar, yazdırma düzeltmeleri ve güçlendirilmiş güvenlik
+v1.3.1 - chatgpt.com yapı değişikliklerinden sonra zamanlanmış görevler dahil doğru ChatGPT dışa aktarımları ve uzun sohbetlerin eksiksiz dışa aktarımı
+v1.3.0 - Eklenti ve dışa aktarılan dosyalar için dil ayarı, ayrıca claude.ai yapı değişikliklerinden sonra doğru Claude dışa aktarımları
+v1.2.0 - Gemini desteği, uzun Claude sohbetlerinin eksiksiz dışa aktarımı, yenilenen pencere ve bir sohbet sitesi sayfa yapısını değiştirdiğinde uyarı
+v1.1.1 - Hızlı dışa aktarma ve yazdırma için sağ tık menüleri
+v1.1.0 - Kod yapıtları, web alıntıları ve geliştirilmiş biçimlendirmeyle daha iyi ChatGPT desteği
+v1.0.0 - Birden çok biçimde dışa aktarmayla ilk sürüm

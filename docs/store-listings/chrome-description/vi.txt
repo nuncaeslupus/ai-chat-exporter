@@ -1,0 +1,115 @@
+Xuất các cuộc trò chuyện AI với định dạng chuyên nghiệp: AI Chat Exporter giúp bạn dễ dàng lưu và chia sẻ các cuộc trò chuyện với ChatGPT, Claude và Gemini ở nhiều định dạng.
+
+✨ Có gì mới trong v1.5.1
+
+• Xuất toàn bộ một dự án Claude, cùng tất cả các cuộc trò chuyện, thành một tài liệu có mục lục
+• "Chọn câu hỏi" hiển thị thời gian và phần mở đầu của mỗi câu trả lời, giúp dễ phân biệt các câu hỏi giống nhau
+• Tên tệp mặc định có thêm giờ bên cạnh ngày
+• Các cuộc trò chuyện Claude dài lại được tải đầy đủ, và câu trả lời Gemini chỉ có hình ảnh được giữ lại
+
+🎯 Tính năng chính
+
+Nhiều định dạng xuất:
+
+• Sáu định dạng để lựa chọn, gồm PDF, Markdown và Word
+• Tô sáng mã, hình ảnh, bảng và công thức được giữ nguyên ở mọi định dạng
+• Số trang và phân trang sẵn sàng để in khi định dạng hỗ trợ
+
+Nhiều cách truy cập:
+
+• Biểu tượng tiện ích trên thanh công cụ với cửa sổ bật lên
+• Menu chuột phải để truy cập nhanh ⚡ MỚI!
+• Phím tắt (Ctrl+Shift+E / Cmd+Shift+E)
+
+Hỗ trợ in:
+
+• Mở cuộc trò chuyện trong thẻ mới và hiện hộp thoại in của trình duyệt
+• Định dạng thân thiện khi in
+• Có cho mọi định dạng trừ Word
+• Truy cập nhanh qua menu chuột phải ⚡ MỚI!
+
+Giữ nguyên nội dung phong phú:
+
+• Khối mã có tô sáng cú pháp
+• Công thức toán học, giữ nguyên mã LaTeX
+• Hình ảnh và nội dung trực quan
+• Bảng và danh sách
+• Trích dẫn và tham khảo web (ChatGPT)
+• Tạo phẩm mã (ChatGPT và Claude)
+
+Hỗ trợ nhiều ngôn ngữ:
+
+• 19 ngôn ngữ, gồm tiếng Việt, Anh, Tây Ban Nha, Pháp, Đức và Nhật
+• Tự động nhận diện ngôn ngữ
+• Giao diện đã được dịch
+
+🌐 Nền tảng được hỗ trợ
+
+• ChatGPT (chat.openai.com, chatgpt.com) - Bao gồm tạo phẩm mã và kết quả tìm kiếm web
+• Claude (claude.ai) - Bao gồm nội dung tạo phẩm
+• Gemini (gemini.google.com) - Xuất toàn bộ cuộc trò chuyện
+
+🔒 Quyền riêng tư và bảo mật
+
+• Xử lý cục bộ - Việc đọc trang, định dạng bản xuất và tạo tệp đều diễn ra trong trình duyệt của bạn
+• Không thu thập dữ liệu - Tiện ích không có máy chủ, phân tích hay đo lường từ xa. Chúng tôi không bao giờ xem, lưu hay nhận các cuộc trò chuyện của bạn
+• Không có bên thứ ba - Tiện ích không gửi gì cho bên thứ ba. Các yêu cầu mạng duy nhất của nó đi tới nhà cung cấp chat mà bạn đang mở trang: API của chính claude.ai (dùng phiên hiện có của bạn) để lấy dữ liệu cuộc trò chuyện Claude, và với bản xuất PDF, các hình ảnh đã có trong cuộc trò chuyện để nhúng vào tệp. Xem Chính sách quyền riêng tư để biết chi tiết.
+• Mã nguồn mở - Minh bạch hoàn toàn với mã nguồn công khai
+
+📋 Cách sử dụng
+
+Cách 1: Cửa sổ tiện ích
+1. Mở một nền tảng chat AI được hỗ trợ
+2. Nhấp vào biểu tượng tiện ích trên thanh công cụ
+3. Chọn định dạng xuất
+4. Nhấp Xuất (hoặc In) - toàn bộ cuộc trò chuyện được xuất
+5. Tải xuống cuộc trò chuyện đã định dạng
+
+Cách 2: Menu chuột phải ⚡ MỚI!
+1. Mở một nền tảng chat AI được hỗ trợ
+2. Nhấp chuột phải vào bất kỳ đâu trên trang
+3. Chọn "Xuất" hoặc "In" trong menu
+4. Chọn định dạng bạn muốn
+5. Cuộc trò chuyện được xuất hoặc in ngay lập tức
+
+Cách 3: Phím tắt
+• Nhấn Ctrl+Shift+E (Windows/Linux) hoặc Cmd+Shift+E (Mac) để xuất ngay, theo định dạng bạn dùng lần trước
+
+🎨 Kết quả chuyên nghiệp
+
+Mỗi bản xuất gồm:
+
+• Tiêu đề cuộc trò chuyện và siêu dữ liệu (nền tảng, mô hình, ngày, URL)
+• Định dạng và cấu trúc gọn gàng
+• Tô sáng cú pháp mã
+• Hình ảnh, nhúng trong tệp hoặc dạng liên kết, tùy định dạng
+• Kết quả tìm kiếm web và trích dẫn
+
+🚀 Phù hợp cho
+
+• Lập trình viên - Lưu ví dụ mã và thảo luận kỹ thuật
+• Nhà nghiên cứu - Lưu trữ các cuộc trò chuyện nghiên cứu kèm trích dẫn
+• Học sinh, sinh viên - Giữ tài liệu học tập và ghi chú
+• Người sáng tạo nội dung - Xuất nội dung cho blog và bài viết
+• Nhóm làm việc - Chia sẻ cuộc trò chuyện và kiến thức
+• Tài liệu - Tạo hướng dẫn và bài hướng dẫn
+
+🆓 Hoàn toàn miễn phí
+
+Không thuê bao, không phí ẩn, không giới hạn. Mọi tính năng đều dành cho tất cả mọi người.
+
+💡 Hỗ trợ và góp ý
+
+Gặp sự cố hoặc có đề xuất? Hãy truy cập kho GitHub của chúng tôi (https://github.com/nuncaeslupus/ai-chat-exporter) để báo lỗi hoặc đề xuất tính năng.
+
+📝 Lịch sử phiên bản
+
+v1.5.0 - Cửa sổ đơn giản hơn, cài đặt chia thành các mục rõ ràng, 12 ngôn ngữ mới và văn bản PDF hỗ trợ nhiều hệ chữ hơn
+v1.4.2 - Xuất ChatGPT và Gemini chính xác sau khi cả hai trang thay đổi
+v1.4.1 - Văn bản có định dạng, toán học dễ đọc và ngắt trang gọn hơn trong bản xuất, khoảng cách và liên kết tốt hơn, sửa lỗi in và tăng cường bảo mật
+v1.3.1 - Xuất ChatGPT chính xác sau thay đổi cấu trúc của chatgpt.com, bao gồm tác vụ đã lên lịch, và xuất đầy đủ các cuộc trò chuyện dài
+v1.3.0 - Cài đặt ngôn ngữ cho tiện ích và tệp xuất, cùng với xuất Claude chính xác sau thay đổi cấu trúc của claude.ai
+v1.2.0 - Hỗ trợ Gemini, xuất đầy đủ cuộc trò chuyện Claude dài, cửa sổ được làm lại và thông báo khi trang chat thay đổi cấu trúc
+v1.1.1 - Menu chuột phải để xuất và in nhanh
+v1.1.0 - Hỗ trợ ChatGPT tốt hơn với tạo phẩm mã, trích dẫn web và định dạng được cải thiện
+v1.0.0 - Phiên bản đầu tiên với tính năng xuất nhiều định dạng
