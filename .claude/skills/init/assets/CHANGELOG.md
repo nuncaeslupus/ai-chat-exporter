@@ -18,6 +18,15 @@ being a changelog nobody reads.
 
 Format: `## [X.Y.Z] - YYYY-MM-DD`, newest first, plain bullets below.
 
+## [5.64.0] - 2026-12-20
+
+- `showcase` audit flags two more gaps: `hero image` (no still image above the
+  first `##` section) and `dependency updates` (no `.github/dependabot.yml` or
+  Renovate config; Scorecard's Dependency-Update-Tool check).
+- `showcase scaffold` now also writes `.github/workflows/codeql.yml` (SHA-pinned,
+  set its `language` list) and `.github/dependabot.yml` (GitHub Actions; add your
+  package managers) when missing.
+
 ## [5.63.0] - 2026-12-19
 
 - **Session-end gate.** `/init` now registers a `Stop` hook
