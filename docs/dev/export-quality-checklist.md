@@ -64,6 +64,7 @@ Keep one synthetic fixture per type. Missing types are work to do.
 | Claude   | Claude Design inside a chat (2026-12-14)                                                  | **no**  |
 | Claude   | Sheets, Whiteboards, Motion built inside a chat (GA 2026-12-17)                           | **no**  |
 | Claude   | images returned by MCP connector tools, files moved via connectors (2026-12-18)           | **no**  |
+| Claude   | browser tasks in chat: cloud browser, secure PIN/API-key form, 2FA approval (2026-12-18)  | **no**  |
 | Gemini   | plain chat, table, deep research, aria-hidden question (2026-12)                          | yes     |
 | Gemini   | image generation (2026-12)                                                                | yes     |
 | Gemini   | canvas (2026-12; content only when left in Code view)                                     | yes     |
