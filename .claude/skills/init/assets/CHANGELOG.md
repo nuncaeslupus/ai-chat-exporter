@@ -18,6 +18,40 @@ being a changelog nobody reads.
 
 Format: `## [X.Y.Z] - YYYY-MM-DD`, newest first, plain bullets below.
 
+## [5.63.0] - 2026-12-19
+
+- **Session-end gate.** `/init` now registers a `Stop` hook
+  (`bin/stop_gate.sh`). When a session stops with changes the gate has not
+  passed on, it runs your `preflight-gate` (else `host-gate`) and blocks the
+  stop on failure, with the tail of the output, so "done" means the gate
+  passed. It does nothing when nothing changed, when the same tree already
+  passed, or when no gate is declared. After two blocks in one session it
+  stays quiet until the gate passes, so a tree that is red on purpose (a
+  test-first step, a question for you) doesn't hold the session. New setting `stop-gate` (`auto` | `off`, default
+  `auto`).
+- **Starter deny rules.** `/init` writes a narrow `permissions.deny` set into
+  `.claude/settings.json` for actions that can't be undone: `git reset --hard`,
+  `git push --force`/`-f` (`--force-with-lease` is still allowed),
+  `git clean -f…`, `git checkout -- …`, and reads of `.env`, `.env.local`,
+  `.env.*.local`, `~/.ssh/` and `~/.aws/credentials`. Deny rules are checked
+  before auto mode's classifier. Each rule is offered once, so one you delete
+  stays deleted, and your own rules are never removed. New setting
+  `deny-rules` (default `true`; `false` removes the starter set).
+- **New reference `permissions.md`.** Covers deny vs ask vs auto mode, and how
+  to set auto mode's trusted environment. Auto mode ignores `autoMode` in a
+  committed `.claude/settings.json`, so that step is yours: run
+  `/auto-mode-setup` or edit `~/.claude/settings.json`.
+- **skill-workshop** points to `/doctor prompt-audit` as input to its audit.
+
+## [5.62.0] - 2026-12-19
+
+- **`showcase` has a README layout.** New `references/readme-layout.md` gives one
+  order for people and models: title, badges, hero, one-line pitch, demo GIF,
+  short intro, then Quick start, Example, Use with AI agents, How it works,
+  Why this, not X. `audit` adds `readme order` (flags two of those sections out
+  of order, English or Spanish headings) and `demo placement` (flags a demo GIF
+  below the first `##` section).
+
 ## [5.61.0] - 2026-12-18
 
 - **`showcase` recommends reelspec for the README demo.** `scaffold --demo` now

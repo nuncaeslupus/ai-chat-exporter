@@ -1,6 +1,6 @@
 # Claude Arsenal
 
-<!-- claude-arsenal v5.61.0 — imported via @claude-arsenal/AGENTS.md -->
+<!-- claude-arsenal v5.63.0 — imported via @claude-arsenal/AGENTS.md -->
 
 This file is in context on every turn, so it holds only what a session needs before it
 knows what kind of session it is. The rest lives in `claude-arsenal/references/`: plain
@@ -91,6 +91,7 @@ Paths under `claude-arsenal/`:
 - `references/pre-pr-review.md`: about to open a PR
 - `references/lean-code.md`: implementing or reviewing a diff
 - `references/secure-development.md`: untrusted input, auth, subprocess, files, network, secrets
+- `references/permissions.md`: a call denied or blocked by auto mode, or the stop gate held a session
 - `references/digest.md`: a PR opened or got a new head, session end, digest decisions back
 - `references/performance-tuning.md`: slow loop or an `ARSENAL_*` knob
 - `references/state-layout.md`: file locations, task states and format

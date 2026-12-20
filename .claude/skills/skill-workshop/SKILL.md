@@ -59,6 +59,11 @@ rules and checks, audit, then spec, plan, execute and log the run in
 `docs/MODELS.md`. It edits prompts and checks only; the bundle never checks
 which model it runs on.
 
+Alongside the rubric, run `/doctor prompt-audit` (Claude Code v2.1.283+):
+it flags instructions written for older models, such as emphatic IMPORTANT or
+NEVER lines, and conflicting ones across `CLAUDE.md` and skills. Treat its
+findings as input to the audit; the rubric stays the gate.
+
 ## Commands
 
 Scripts live in `${CLAUDE_SKILL_DIR}/scripts/` and need only stdlib plus

@@ -337,6 +337,25 @@ SETTINGS: dict[str, Setting] = {
         BASELINE,
         "Auto-compact threshold in tokens written into .claude/settings.json; 0 = no opinion.",
     ),
+    # The session-end gate (bin/stop_gate.sh, a Stop hook /init registers). When
+    # a session ends a turn with changes the gate has not passed, it runs
+    # fast_gate.sh — preflight-gate, else host-gate — and a failure blocks the
+    # stop (exit 2) with the tail of the output, so "done" means the declared
+    # gate passed rather than that the model remembered to run it. A repo with
+    # neither gate declared is unaffected.
+    #   auto  run it (default)
+    #   off   never run it
+    "stop-gate": Setting(
+        "auto", "5.63.0", "Run the declared gate when a session stops with unverified changes."
+    ),
+    # Starter `permissions.deny` rules /init writes into .claude/settings.json
+    # for actions a session cannot undo: discarding uncommitted work, rewriting
+    # a remote branch, reading local secrets. Deny rules are checked before
+    # auto mode's classifier and before any allow rule. `false` removes the
+    # ones /init wrote and adds none; rules the host wrote are never touched.
+    "deny-rules": Setting(
+        True, "5.63.0", "Write starter deny rules for irreversible actions into settings.json."
+    ),
     # Which model runs the session that dispatches work. Advisory, and the one
     # key here nothing can enforce from inside a session: a session cannot
     # change the model it is already running as, so this is read and reported
@@ -526,6 +545,7 @@ ENUMS: dict[str, set[str]] = {
     # writing a line into the body of someone who switched the check off.
     "pre-pr-review": {"warn", "required", "off"},
     "verification": {"fast", "balanced", "strict"},
+    "stop-gate": {"auto", "off"},
     "autonomy": {"ask-often", "ask-when-blocked", "autonomous"},
     "branch-protection": {"", "applied", "existing", "unavailable", "off"},
     "review.reviewer-identity": {"distinct-login", "distinct-session", "cold-subagent"},
@@ -579,6 +599,8 @@ READERS = {
     "skills.workflow": "plugins/core/skills/init/assets/sections.json",
     "skills.python": "plugins/core/skills/init/assets/sections.json",
     "context-window": "plugins/core/skills/init/scripts/init.py",
+    "stop-gate": "plugins/core/skills/init/assets/bin/stop_gate.sh",
+    "deny-rules": "plugins/core/skills/init/scripts/init.py",
     "models.orchestrator": "plugins/core/skills/init/assets/AGENTS.md",
     "models.workers": "plugins/core/skills/init/assets/agents/worker.md",
     "models.reviewers": "plugins/core/skills/init/assets/agents/reviewer.md",
@@ -712,7 +734,7 @@ def load(repo_root: Path | None = None) -> tuple[dict[str, Any], dict[str, str]]
     # Same strictness init.py applies when it reads this table: a non-boolean
     # here decides whether skills are installed or pruned, so a typo must stop
     # rather than be coerced.
-    for key in (k for k in DEFAULTS if k.startswith("skills.")):
+    for key in [k for k in DEFAULTS if k.startswith("skills.")] + ["deny-rules"]:
         if not isinstance(values[key], bool):
             raise ConfigError(
                 f"{key} must be true or false, got {values[key]!r} (from {sources[key]})"
