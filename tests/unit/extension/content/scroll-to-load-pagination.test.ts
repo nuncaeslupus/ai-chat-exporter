@@ -157,4 +157,21 @@ describe('scroll-to-load on Gemini', () => {
     );
     expect(fetches()).toBe(2);
   });
+
+  it('leaves a Gemini chat alone while an answer is being written', async () => {
+    vi.useFakeTimers();
+    const { doc, fetches } = buildPaginated(25);
+    doc.querySelector('.markdown')!.setAttribute('aria-busy', 'true');
+    const result = await run(doc);
+    expect(fetches()).toBe(0);
+    expect(result.conversation?.pairs).toHaveLength(PAGE_SIZE);
+  });
+
+  it('keeps the plain parse when the user switches chats during the load', async () => {
+    vi.useFakeTimers();
+    const { doc } = buildPaginated(25);
+    setTimeout(() => doc.defaultView!.history.pushState(null, '', '/app/other'), FETCH_MS + 1);
+    const result = await run(doc);
+    expect(result.conversation?.pairs).toHaveLength(PAGE_SIZE);
+  });
 });

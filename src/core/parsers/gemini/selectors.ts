@@ -40,6 +40,12 @@ export const GEMINI_SELECTORS: SelectorSet = {
   // fetches older ones when this scroller reaches the top, 2.6-2.9 s later
   // (measured live 2026-12-21). The sidebar is also an `infinite-scroller`,
   // hence the test id. `waitMs` leaves room for a slow connection.
+  custom: {
+    // A response being written: its answer body carries aria-busy="true",
+    // "false" once done (seen live 2026-12-21). Scroll-to-load leaves a
+    // streaming chat alone rather than scrolling the live answer away.
+    streamingTurn: 'model-response message-content .markdown[aria-busy="true"]',
+  },
   olderTurns: {
     scroller: 'infinite-scroller[data-test-id="chat-history-container"]',
     waitMs: 5000,

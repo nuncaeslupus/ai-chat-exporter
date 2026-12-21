@@ -228,11 +228,13 @@ async function grows(scroller: HTMLElement, height: number, waitMs: number): Pro
  */
 async function loadOlder(
   parser: IParser,
+  doc: Document,
   scroller: HTMLElement,
   base: ParseResult & { conversation: NonNullable<ParseResult['conversation']> },
   waitMs: number
 ): Promise<ParseResult> {
   const fromBottom = scroller.scrollHeight - scroller.scrollTop;
+  const url = doc.location.href;
   let result: ParseResult;
   try {
     for (let round = 0; round < MAX_LOAD_ROUNDS; round += 1) {
@@ -247,8 +249,12 @@ async function loadOlder(
     scroller.scrollTop = scroller.scrollHeight - fromBottom;
   }
   const pairs = result.conversation?.pairs ?? [];
-  // Same contract as the walk: never return less than the user already had.
-  return result.success && pairs.length > 0 && containsAll(pairs, base.conversation.pairs)
+  // Same contract as the walk: never return less than the user already had,
+  // and never another chat the user switched to while the pages loaded.
+  return result.success &&
+    pairs.length > 0 &&
+    doc.location.href === url &&
+    containsAll(pairs, base.conversation.pairs)
     ? result
     : base;
 }
@@ -262,12 +268,21 @@ async function walk(parser: IParser, doc: Document): Promise<ParseResult> {
     return base;
   }
   if (older && !virtualized) {
-    return loadOlder(parser, scroller, { ...base, conversation: base.conversation }, older.waitMs);
+    return loadOlder(
+      parser,
+      doc,
+      scroller,
+      { ...base, conversation: base.conversation },
+      older.waitMs
+    );
   }
   const waitMs = older?.waitMs ?? 0;
 
-  // Restored from the bottom: older pages may arrive above the user's turns.
+  // Restored from the bottom where older pages may arrive above the user's
+  // turns; otherwise to the same offset, as heights below may change.
+  const originalScrollTop = scroller.scrollTop;
   const fromBottom = scroller.scrollHeight - scroller.scrollTop;
+  const url = doc.location.href;
   const warnings = [...(base.warnings ?? [])];
   let pairs: QAPair[] = [];
 
@@ -305,7 +320,12 @@ async function walk(parser: IParser, doc: Document): Promise<ParseResult> {
       harvest();
     }
   } finally {
-    scroller.scrollTop = scroller.scrollHeight - fromBottom;
+    scroller.scrollTop = waitMs > 0 ? scroller.scrollHeight - fromBottom : originalScrollTop;
+  }
+
+  // The user moved to another chat during the walk: its turns are not this one's.
+  if (doc.location.href !== url) {
+    return base;
   }
 
   // The "never worse than the plain parse" contract. A walk that resolved the
