@@ -77,6 +77,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from html.parser import HTMLParser
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import page_core
@@ -380,15 +381,41 @@ def parse_doc(raw: str) -> tuple[str, str, list[dict]]:
 
 
 IMG_SRC_RE = re.compile(r'(<img\b[^>]*?\ssrc=")([^"]+)(")')
+MEDIA_SRC_RE = re.compile(r'(<(?:img|video)\b[^>]*?\ssrc=")([^"]+)(")')
+# A clip in a screens review is written like a picture, `![what moves](clips/s07.webm)`,
+# and plays as a muted loop with controls (pause, replay). It starts itself once loaded
+# unless the reader asked for reduced motion; the handler is inline so only a page
+# with a clip carries it.
+VIDEO_EXTS = {".mp4", ".webm", ".m4v", ".mov"}
+CLIP_IMG_RE = re.compile(r'<img\b[^>]*?\ssrc="([^"]+\.(?:mp4|webm|m4v|mov))"[^>]*>', re.I)
+ALT_RE = re.compile(r'\salt="([^"]*)"')
+# An embedded file over this many bytes makes the one-file page slow on a phone.
+EMBED_WARN_BYTES = 2_000_000
+
+
+def clips_to_video(html: str) -> str:
+    """Turn each picture whose source is a video file into a looping, muted <video>."""
+
+    def swap(m: re.Match[str]) -> str:
+        alt = ALT_RE.search(m.group(0))
+        label = f' aria-label="{alt.group(1)}" title="{alt.group(1)}"' if alt else ""
+        return (
+            f'<video class="clip" src="{m.group(1)}"{label} muted loop playsinline controls '
+            'preload="auto" onloadeddata="if(!matchMedia(\'(prefers-reduced-motion: reduce)\')'
+            '.matches)this.play().catch(function(){})"></video>'
+        )
+
+    return CLIP_IMG_RE.sub(swap, html)
 
 
 def inline_images(html: str, base: Path, where: str) -> str:
-    """Embed each local image as a data: URI, so the reader stays one file.
+    """Embed each local image or clip as a data: URI, so the reader stays one file.
 
     A screens review is opened from a Downloads folder or a phone, where a relative
     `shots/s01.png` resolves to nothing. Remote and data: sources are left alone; a
     missing file is warned about and left as written.
     """
+    html = clips_to_video(html)
 
     def swap(m: re.Match[str]) -> str:
         src = m.group(2)
@@ -398,11 +425,18 @@ def inline_images(html: str, base: Path, where: str) -> str:
         if not f.is_file():
             print(f"⚠  {where}: image {src} not found — left as a link", file=sys.stderr)
             return m.group(0)
+        raw = f.read_bytes()
+        if len(raw) > EMBED_WARN_BYTES:
+            print(
+                f"⚠  {where}: {src} is {len(raw) / 1e6:.1f} MB, embedded in the page — "
+                "trim or shrink it so the review opens quickly on a phone",
+                file=sys.stderr,
+            )
         mime = mimetypes.guess_type(f.name)[0] or "application/octet-stream"
-        data = base64.b64encode(f.read_bytes()).decode("ascii")
+        data = base64.b64encode(raw).decode("ascii")
         return f"{m.group(1)}data:{mime};base64,{data}{m.group(3)}"
 
-    return IMG_SRC_RE.sub(swap, html)
+    return MEDIA_SRC_RE.sub(swap, html)
 
 
 def build_part(file_md: str, code: str, part_label: str, title: str, source: str = "") -> dict:
@@ -1364,22 +1398,29 @@ class Pictures:
                     )
                     self.warned = True
             else:
-                out = self._name(label, ".jpg")
                 with Image.open(src) as im:
-                    if im.width > self.width:
-                        size = (self.width, round(im.height * self.width / im.width))
-                        im = im.resize(size, Image.Resampling.LANCZOS)
-                    if im.mode in ("RGBA", "LA", "P"):
-                        im = im.convert("RGBA")
-                        flat = Image.new("RGB", im.size, "white")
-                        flat.paste(im, mask=im.getchannel("A"))
-                        im = flat
-                    im.convert("RGB").save(out, "JPEG", quality=self.quality, optimize=True)
+                    # An animated WebP is copied as it is: a JPEG would keep one frame.
+                    if not getattr(im, "is_animated", False):
+                        out = self._name(label, ".jpg")
+                        self._jpeg(im, out)
         if out is None:
             out = self._name(label, ext)
             shutil.copyfile(src, out)
         self.done[key] = self.rel(out)
         return self.done[key]
+
+    def _jpeg(self, im: Any, out: Path) -> None:
+        from PIL import Image
+
+        if im.width > self.width:
+            size = (self.width, round(im.height * self.width / im.width))
+            im = im.resize(size, Image.Resampling.LANCZOS)
+        if im.mode in ("RGBA", "LA", "P"):
+            im = im.convert("RGBA")
+            flat = Image.new("RGB", im.size, "white")
+            flat.paste(im, mask=im.getchannel("A"))
+            im = flat
+        im.convert("RGB").save(out, "JPEG", quality=self.quality, optimize=True)
 
 
 FENCE_RE = re.compile(
@@ -1500,6 +1541,9 @@ def github_body(it: dict, pics: Pictures) -> str:
 
     def md_img(m: re.Match[str]) -> str:
         new = local(m.group(2))
+        if new and Path(new).suffix.lower() in VIDEO_EXTS:
+            # GitHub plays no video from a Markdown picture: link the clip instead.
+            return f"[▶ {m.group(1)[2:-2] or 'clip'}]({new})"
         return f"{m.group(1)}{new}{m.group(3)}" if new else m.group(0)
 
     def html_img(m: re.Match[str]) -> str:
@@ -1658,6 +1702,7 @@ def font_css() -> str:
 # new or changed paragraph, item or table, a word on its heading, a dot in the
 # contents. One colour, nothing in the text itself. Reader-only, so not in the core.
 SINCE_CSS = """
+.sec-body video.clip{display:block;max-width:100%;height:auto;margin:12px auto;border-radius:6px}
 .sec-body .chg::before{content:"";position:absolute;left:-15px;top:.68em;width:7px;height:7px;
   border-radius:50%;background:var(--accent);opacity:.7}
 .sec-body li.chg::before{left:calc(-1.35em - 15px)}
