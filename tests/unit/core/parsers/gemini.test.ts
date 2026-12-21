@@ -42,7 +42,10 @@ describe('GeminiParser', () => {
         GEMINI_SELECTORS.messageContent,
         GEMINI_SELECTORS.conversationTitle,
         GEMINI_SELECTORS.modelIndicator,
-        ...Object.values(GEMINI_SELECTORS.custom ?? {}),
+        // `streamingTurn` matches only while an answer is being written.
+        ...Object.entries(GEMINI_SELECTORS.custom ?? {})
+          .filter(([key]) => key !== 'streamingTurn')
+          .map(([, value]) => value),
       ].filter((s): s is string => Boolean(s));
 
       for (const selector of selectors) {
@@ -56,6 +59,16 @@ describe('GeminiParser', () => {
     // markup Gemini had already dropped (docs/dev/parser-gotchas.md §12d).
     // Pinning the retired markup as forbidden is the part a fixture CAN check:
     // it makes re-adding dead markup to force a test green an explicit act.
+    it('streamingTurn matches a busy answer, not a finished one', () => {
+      const { document } = new JSDOM(html).window;
+      const selector = GEMINI_SELECTORS.custom!.streamingTurn!;
+      expect(document.querySelectorAll(selector)).toHaveLength(0);
+      document
+        .querySelector('model-response message-content .markdown')!
+        .setAttribute('aria-busy', 'true');
+      expect(document.querySelectorAll(selector)).toHaveLength(1);
+    });
+
     it('does not carry markup Gemini has retired', () => {
       const { document } = new JSDOM(html).window;
 

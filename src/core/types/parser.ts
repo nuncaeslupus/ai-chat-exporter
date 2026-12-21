@@ -65,6 +65,14 @@ export interface SelectorSet {
   modelIndicator?: string;
   /** Additional platform-specific selectors */
   custom?: Record<string, string>;
+  /**
+   * For a platform that paginates history: it opens a conversation with only
+   * its latest turns and fetches an older page each time its scroller reaches
+   * the top, taking up to `waitMs` to arrive. `scroller` names that scroller
+   * when the platform does not virtualize (no `custom.scrollContainer`).
+   * See extension/content/scroll-to-load.
+   */
+  olderTurns?: { scroller?: string; waitMs: number };
 }
 
 /**
