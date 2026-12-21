@@ -36,6 +36,14 @@ export const GEMINI_SELECTORS: SelectorSet = {
   // GeminiParser.getModel for why that is reported as a mode rather than
   // asserted as a model name.
   modelIndicator: '[data-test-id="bard-mode-menu-button"] .picker-primary-text',
+  // Gemini paginates history: a long chat opens with its latest 10 turns and
+  // fetches older ones when this scroller reaches the top, 2.6-2.9 s later
+  // (measured live 2026-12-21). The sidebar is also an `infinite-scroller`,
+  // hence the test id. `waitMs` leaves room for a slow connection.
+  olderTurns: {
+    scroller: 'infinite-scroller[data-test-id="chat-history-container"]',
+    waitMs: 5000,
+  },
 };
 
 /**

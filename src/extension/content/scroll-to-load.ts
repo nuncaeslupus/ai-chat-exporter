@@ -23,6 +23,16 @@
  * `containsAll`). A pass that is cut short by the step cap before it reaches
  * the user's own position therefore falls back rather than returning a
  * conversation missing the turns in front of them.
+ *
+ * chatgpt.com and gemini.google.com also *paginate*: a conversation opens
+ * with only its latest turns (10 on both sites, measured live 2026-12-21; ChatGPT's
+ * fetch asks for `num_turns=10`) and fetches an older page each time the
+ * scroller reaches the top -- seconds later on Gemini, 2.6-2.9 s measured. A
+ * platform that sets `selectors.olderTurns` makes the walk wait at the top, up
+ * to `waitMs`, for the content to grow before it concludes it has reached the
+ * first turn. Gemini does not virtualize, so it gets a lighter pass instead of
+ * the walk: scroll to the top, wait, repeat until nothing more arrives, then
+ * parse once.
  */
 
 import type { IParser, ParseResult, QAPair } from '../../core/types';
@@ -31,7 +41,13 @@ import type { IParser, ParseResult, QAPair } from '../../core/types';
  * Hard cap on scroll steps, each `STEP_FRACTION` of a viewport. An export must
  * finish even on a conversation that keeps loading older turns forever.
  */
-export const MAX_SCROLL_STEPS = 100;
+export const MAX_SCROLL_STEPS = 500;
+
+/**
+ * Cap on "scroll to the top, wait for an older page" rounds, so an export ends
+ * even on a page that keeps growing.
+ */
+export const MAX_LOAD_ROUNDS = 200;
 
 /** How long to let the page mount newly revealed turns after each scroll. */
 export const SETTLE_MS = 150;
@@ -58,11 +74,9 @@ const SCROLLABLE_MARGIN_PX = 200;
  *
  * ChatGPT names its scroller (`.thread-scroll-container`); Claude's selector is
  * a loose candidate list, because the live scroller is an inner element whose
- * utility classes churn. No `scrollContainer` -- Gemini, which was not observed
- * virtualizing -- means no pass.
+ * utility classes churn. No `scrollContainer` means no pass.
  */
-function findScroller(parser: IParser, doc: Document): HTMLElement | null {
-  const selector = parser.selectors.custom?.scrollContainer;
+function findScroller(doc: Document, selector: string | undefined): HTMLElement | null {
   if (!selector) {
     return null;
   }
@@ -195,14 +209,65 @@ function settle(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
 }
 
+/** Wait until the scroller is taller than `height`, for at most `waitMs`. */
+async function grows(scroller: HTMLElement, height: number, waitMs: number): Promise<boolean> {
+  for (let waited = 0; waited < waitMs; waited += SETTLE_MS) {
+    await settle();
+    if (scroller.scrollHeight > height) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Pull every older page into the DOM, then parse once.
+ *
+ * The position is restored relative to the *bottom*: the pages arrive above
+ * the user's turns, so the same `scrollTop` would now show older ones.
+ */
+async function loadOlder(
+  parser: IParser,
+  scroller: HTMLElement,
+  base: ParseResult & { conversation: NonNullable<ParseResult['conversation']> },
+  waitMs: number
+): Promise<ParseResult> {
+  const fromBottom = scroller.scrollHeight - scroller.scrollTop;
+  let result: ParseResult;
+  try {
+    for (let round = 0; round < MAX_LOAD_ROUNDS; round += 1) {
+      const height = scroller.scrollHeight;
+      scroller.scrollTop = 0;
+      if (!(await grows(scroller, height, waitMs))) {
+        break;
+      }
+    }
+    result = parser.parse();
+  } finally {
+    scroller.scrollTop = scroller.scrollHeight - fromBottom;
+  }
+  const pairs = result.conversation?.pairs ?? [];
+  // Same contract as the walk: never return less than the user already had.
+  return result.success && pairs.length > 0 && containsAll(pairs, base.conversation.pairs)
+    ? result
+    : base;
+}
+
 async function walk(parser: IParser, doc: Document): Promise<ParseResult> {
   const base = parser.parse();
-  const scroller = findScroller(parser, doc);
+  const older = parser.selectors.olderTurns;
+  const virtualized = parser.selectors.custom?.scrollContainer;
+  const scroller = findScroller(doc, virtualized ?? older?.scroller);
   if (!base.success || !base.conversation || !scroller || isStreaming(parser, doc)) {
     return base;
   }
+  if (older && !virtualized) {
+    return loadOlder(parser, scroller, { ...base, conversation: base.conversation }, older.waitMs);
+  }
+  const waitMs = older?.waitMs ?? 0;
 
-  const originalScrollTop = scroller.scrollTop;
+  // Restored from the bottom: older pages may arrive above the user's turns.
+  const fromBottom = scroller.scrollHeight - scroller.scrollTop;
   const warnings = [...(base.warnings ?? [])];
   let pairs: QAPair[] = [];
 
@@ -229,13 +294,18 @@ async function walk(parser: IParser, doc: Document): Promise<ParseResult> {
     scroller.scrollTop = scroller.scrollHeight;
     await settle();
     harvest();
-    for (let i = 0; i < MAX_SCROLL_STEPS && scroller.scrollTop > 0; i += 1) {
-      scroller.scrollTop -= step;
-      await settle();
+    for (let i = 0; i < MAX_SCROLL_STEPS; i += 1) {
+      if (scroller.scrollTop > 0) {
+        scroller.scrollTop -= step;
+        await settle();
+      } else if (!(await grows(scroller, scroller.scrollHeight, waitMs))) {
+        // At the top, and no older page arrived: this is the first turn.
+        break;
+      }
       harvest();
     }
   } finally {
-    scroller.scrollTop = originalScrollTop;
+    scroller.scrollTop = scroller.scrollHeight - fromBottom;
   }
 
   // The "never worse than the plain parse" contract. A walk that resolved the

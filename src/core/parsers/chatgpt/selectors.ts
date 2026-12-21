@@ -47,6 +47,11 @@ export const CHATGPT_SELECTORS = {
   modelIndicator: '[data-message-model-slug]',
 
   // Custom selectors for ChatGPT-specific elements
+  // ChatGPT paginates history as well as virtualizing it: a conversation
+  // opens with its latest turns (the fetch asks for `num_turns=10`) and loads
+  // older ones when `custom.scrollContainer` reaches the top, 0.6-1.4 s later
+  // (measured live 2026-12-21: the walk without this wait saw 5 of 14 turns).
+  olderTurns: { waitMs: 4000 },
   custom: {
     // Conversation turn containers (tag-agnostic: ChatGPT moved the turn
     // wrapper from <article> to <section> in 2026-07; data-testid survived)
