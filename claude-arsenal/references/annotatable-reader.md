@@ -213,3 +213,26 @@ create_reader.py --input <dir>/screens.md --output-dir <dir> --name "<Project>"
 ```
 
 The returned export follows every rule above: commit it, bake it, apply it.
+
+### When a screen moves — a short clip beside the still
+
+Some things a still cannot show: a hint that blinks, a panel that opens, an icon that
+spins while it works. Add a clip under the screenshot it explains, written like a picture:
+
+```markdown
+![the panel opening](clips/s07.webm)
+```
+
+A `.webm`, `.mp4` or `.mov` plays in place as a muted loop with pause and replay, and
+waits for Play when the reader asked for reduced motion; an animated GIF or WebP plays
+as a picture, with no pause. The clip gets the screen's note field like any picture,
+and the GitHub copy links it. Keep it to one movement, a few seconds, under about
+2 MB (the page embeds it and warns above that):
+
+- **The screen itself moves**: animate the mockup with a few lines of CSS and record
+  it headlessly, e.g. Playwright's `recordVideo` for the animation's length. It is the
+  same mockup as the still, so the two match.
+- **A guided flow** (a cursor through steps, callouts, a zoom on one detail): a
+  demo-as-code tool such as [reelspec](https://github.com/nuncaeslupus/reelspec) renders
+  it from a short YAML file, which is easier to change than a re-recording.
+- **An app that is not HTML**: a screen recording, cut to the seconds that matter.

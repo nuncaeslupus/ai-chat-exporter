@@ -276,6 +276,15 @@ SETTINGS: dict[str, Setting] = {
         "5.55.0",
         'README demo GIF re-recorded on every release by showcase\'s demo.yml: "on", "off" or "".',
     ),
+    # The README hero generator `showcase scaffold --hero` writes: "sheet" is the bundled
+    # engineering-sheet tools/hero.py (driven by docs/hero.toml); a path (repo-relative,
+    # absolute or ~/...) is your own generator, copied instead, so each user keeps a style.
+    "hero": Setting(
+        "",
+        "5.65.0",
+        'README hero style for showcase scaffold --hero: "sheet", a path to your own '
+        'generator, "off" or "".',
+    ),
     # Whether `/init` vendors skill-workshop (the skill rubric and validator) so
     # the skill-edit gate and fast_gate.sh's rubric check have something to run.
     # "auto" vendors it when the repo has a skill of its own.
@@ -586,6 +595,7 @@ READERS = {
     "listing-budget": "plugins/skill-workshop/skills/skill-workshop/scripts/audit_library.py",
     "queue-automation": "plugins/core/skills/init/scripts/init.py",
     "demo": "plugins/core/skills/showcase/scripts/audit_showcase.py",
+    "hero": "plugins/core/skills/showcase/scripts/audit_showcase.py",
     "skill-authoring": "plugins/core/skills/init/scripts/init.py",
     "branch-protection": "plugins/core/skills/init/scripts/init.py",
     "attribution": "plugins/core/skills/init/scripts/init.py",

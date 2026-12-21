@@ -174,6 +174,7 @@ CANONICAL_ARGS = {
     "--description",
     "--license",
     "--demo",
+    "--hero",
     "--force",
     # Output / verbosity
     "--json",
