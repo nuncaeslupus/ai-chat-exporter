@@ -1,128 +1,175 @@
-# README promo: one chat, from a broken copy and paste to a clean file.
+# README promo: a chat that lives only in the app becomes a file.
 version: 1
-title: "AI Chats Exporter: keep your AI chats as clean files"
+title: "AI Chats Exporter: save or print your chats with ChatGPT, Claude and Gemini"
 description: >-
-  Copy and paste breaks the code and tables of a chat. The extension exports the open ChatGPT,
-  Claude or Gemini conversation in one click or Ctrl+Shift+E, to six formats, in the browser.
-preset: readme-gif
+  A conversation is trapped in the chat app. A click on the toolbar icon opens the extension;
+  pick a format and save or print it. Six formats, private, free and easy.
+preset: readme-mp4 # up to 60 s; readme-gif stops at 30
 theme: theme.yaml
-defaults: { transition: fade, pace: hold }
+defaults: { transition: fade, pace: hold, bg: { type: solid, colors: [bg] } }
 scenes:
-  # Why: what it is for.
+  # The name in the centre, then up to make room for what it does.
   - id: why
-    dur: 4.4
+    dur: 6
+    pace: hold
     canvas:
+      size: [800, 450]
       elements:
-        - { id: logo, type: image, src: assets/icon-128.png, at: [203, 62, 52, 52] }
-        - { id: name, type: text, text: AI Chats Exporter, font: heading, size: 36, weight: 800, at: [267, 62, 390, 52] }
-        - { id: big, type: text, text: "Keep your AI chats\nas clean files", font: heading, size: 46, weight: 800, align: center, at: [30, 150, 740, 119] }
-        - { id: sub, type: text, text: "From ChatGPT, Claude and Gemini\nto Markdown, PDF, Word and more.", size: 23, weight: 500, align: center, color: dim, at: [50, 299, 700, 72] }
+        - { id: logo, type: image, src: assets/icon-128.png, at: [360, 185, 80, 80] }
+        - { id: name, type: html, src: { html: '<div style="font:800 60px/80px Inter,sans-serif;letter-spacing:-1.2px;color:#e9f0ed;white-space:nowrap">AI&nbsp;Chats&nbsp;<span style="color:#6fd3b5">Exporter</span></div>' }, at: [198, 185, 513, 80] }
+        - { id: big, type: text, text: "Save or print your chats\nwith ChatGPT, Claude and Gemini", font: heading, size: 34, weight: 700, align: center, at: [30, 236, 740, 96] }
       timeline:
-        - { at: 0.1, target: logo, action: pop-in, dur: 0.4 }
-        - { at: 0.3, target: name, action: fade-in, dur: 0.4 }
-        - { at: 0.7, target: big, action: slide-in, from: bottom, by: 40, dur: 0.5 }
-        - { at: 1.3, target: sub, action: fade-in, dur: 0.5 }
-  # The problem: what copy and paste leaves.
+        - { at: 0.1, target: logo, action: pop-in, dur: 0.5 }
+        - { at: 0.9, target: logo, action: animate, to: { at: [100, 185] }, dur: 0.5, ease: in-out }
+        - { at: 1.2, target: name, action: wipe-in, from: left, dur: 0.5, ease: in-out }
+        - { at: 2.1, target: logo, action: animate, to: { at: [100, 104] }, dur: 0.5, ease: in-out }
+        - { at: 2.1, target: name, action: animate, to: { at: [198, 104] }, dur: 0.5, ease: in-out }
+        - { at: 2.6, target: big, action: slide-in, from: bottom, by: 30, dur: 0.5 }
+
+  # The problem: the conversation lives only in the chat app.
   - id: problem
-    dur: 4.4
+    dur: 5.6
+    pace: hold
     canvas:
+      size: [800, 450]
       elements:
-        - { id: head, type: text, text: "Copy and paste breaks it", font: heading, size: 36, weight: 800, align: center, at: [0, 34, 800, 50] }
-        - { id: win, type: frame-window, skin: macos-light, title: notes.txt, at: [110, 108, 580, 210] }
-        - { id: t, type: text, in: win, font: code, size: 17, color: "#1f2937", text: "Use sorted() or .sort(): nums = [3, 1, 2]\nprint(sorted(nums)) # [1, 2, 3] Method\nReturns sorted(x) new list .sort() None", at: [26, 34, 528, 90] }
-        - { id: b1, type: badge, text: "no code block", color: accent, at: [186, 350] }
-        - { id: b2, type: badge, text: "no table", color: accent, at: [386, 350] }
-        - { id: b3, type: badge, text: "all run together", color: accent, at: [520, 350] }
+        - { id: head, type: html, src: { html: '<div style="width:800px;height:52px;display:flex;align-items:center;justify-content:center;gap:14px;font:800 28px Inter,sans-serif;color:#e9f0ed;white-space:nowrap"><svg width="44" height="44" viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="13" r="13" fill="#d93a3a" stroke="none"/><path d="M7 7l12 12M19 7L7 19"/></svg><span>Without AI Chats Exporter, chats stay trapped</span></div>' }, at: [0, 24, 800, 52] }
+        - { id: wrong, type: shape, kind: rect, radius: 14, fill: "#3a1720", stroke: "#d93a3a", stroke-width: 3, at: [86, 92, 628, 310] }
+        - { id: win, type: html, src: { html: '<div style="font-family:Inter,sans-serif;width:580px;height:234px;background:#fff;border-radius:12px;overflow:hidden"><div style="height:34px;background:#dee1e6;display:flex;align-items:flex-end;padding-left:12px"><div style="background:#fff;border-radius:8px 8px 0 0;height:28px;width:170px;padding:0 14px;font-size:13px;line-height:28px;color:#3c4043;box-sizing:border-box">ChatGPT</div></div><div style="height:42px;display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid #e5e7eb"><span style="color:#5f6368;font-size:18px">←  →</span><div style="flex:1;height:28px;border-radius:14px;background:#f1f3f4;font-size:13px;line-height:28px;padding-left:14px;color:#3c4043">chatgpt.com</div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5f6368" stroke-width="2" stroke-linejoin="round"><path d="M10 4a2 2 0 0 1 4 0v2h4v4h1a2 2 0 0 1 0 4h-1v5h-5v-1a2 2 0 0 0-4 0v1H5v-5h1a2 2 0 0 0 0-4H5V6h5z"/></svg><span style="width:24px;height:24px;border-radius:12px;background:#8ab4f8"></span></div></div>' }, at: [110, 108, 580, 234] }
+        - { id: chat, type: html, src: { html: '<div style="font-family:Inter,sans-serif;width:480px;color:#1f2937;font-size:16px;line-height:1.4"><div style="text-align:right"><span style="display:inline-block;background:#e7f1ed;border-radius:16px;padding:8px 16px">Plan a weekend in Lisbon</span></div><div style="margin:2px 0 4px">Here is your plan:</div><table style="border-collapse:collapse;font-size:15px"><tr style="background:#f3f4f6;text-align:left"><th style="border:1px solid #d1d5db;padding:2px 14px">Day</th><th style="border:1px solid #d1d5db;padding:2px 14px">Morning</th><th style="border:1px solid #d1d5db;padding:2px 14px">Evening</th></tr><tr><td style="border:1px solid #d1d5db;padding:2px 14px">Saturday</td><td style="border:1px solid #d1d5db;padding:2px 14px">Alfama</td><td style="border:1px solid #d1d5db;padding:2px 14px">Live fado</td></tr><tr><td style="border:1px solid #d1d5db;padding:2px 14px">Sunday</td><td style="border:1px solid #d1d5db;padding:2px 14px">Belém</td><td style="border:1px solid #d1d5db;padding:2px 14px">River walk</td></tr></table></div>' }, at: [160, 186, 480, 154] }
+        - { id: b1, type: badge, text: "✗ no file to keep", color: "#ff6b6b", at: [220, 358] }
+        - { id: b2, type: badge, text: "✗ messy to print", color: "#ff6b6b", at: [430, 358] }
       timeline:
         - { at: 0.1, target: head, action: fade-in, dur: 0.4 }
-        - { at: 0.5, target: win, action: fade-in, dur: 0.3 }
-        - { at: 0.8, target: t, action: fade-in, dur: 0.3 }
-        - { at: 1.7, target: b1, action: pop-in, dur: 0.3 }
-        - { at: 2.1, target: b2, action: pop-in, dur: 0.3 }
-        - { at: 2.5, target: b3, action: pop-in, dur: 0.3 }
+        - { at: 0.4, target: wrong, action: fade-in, dur: 0.3 }
+        - { at: 0.7, target: win, action: fade-in, dur: 0.3 }
+        - { at: 0.7, target: chat, action: fade-in, dur: 0.3 }
+        - { at: 2.0, target: b1, action: pop-in, dur: 0.3 }
+        - { at: 2.6, target: b2, action: pop-in, dur: 0.3 }
     overlays: [{ type: footnote, text: "Illustration" }]
-  # 2. A chat in the browser; the cursor clicks the extension icon.
-  - dur: 5.2
+
+  # One click on the toolbar icon, pick a format, save.
+  - id: click
+    dur: 9.2
+    pace: hold
     canvas:
       size: [800, 450]
       elements:
-        - { id: win, type: frame-browser, skin: chrome, url: chatgpt.com/c/sort-a-list, title: ChatGPT, at: [70, 16, 660, 418] }
-        - { id: q, type: bubble, from: user, in: win, text: "How do I sort a list in Python?", at: [300, 16, 330, 44] }
-        - { id: a, type: bubble, from: assistant, in: win, text: "Use sorted() or .sort():", at: [20, 74, 300, 44] }
-        - { id: codebg, type: shape, in: win, fill: "#1e1e2e", radius: 8, at: [20, 128, 380, 64] }
-        - { id: code1, type: text, in: win, font: code, size: 15, color: "#c4b5fd", text: "nums = [3, 1, 2]", at: [36, 140, 350, 20] }
-        - { id: code2, type: text, in: win, font: code, size: 15, color: "#e5e7eb", text: "print(sorted(nums))  # [1, 2, 3]", at: [36, 162, 350, 20] }
-        - { id: tbl, type: table, in: win, columns: [Method, Returns], rows: [["sorted(x)", "new list"], [".sort()", "None"]], at: [20, 206, 380, 120] }
-        - { id: ext, type: image, src: assets/icon-128.png, at: [668, 66, 22, 22] }
-        - { id: ptr, type: cursor, at: [560, 380] }
+        - { id: head, type: html, src: { html: '<div style="width:800px;height:52px;display:flex;align-items:center;justify-content:center;gap:14px;font:800 34px Inter,sans-serif;color:#e9f0ed;white-space:nowrap"><svg width="44" height="44" viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="13" r="13" fill="#2f9e62" stroke="none"/><path d="M6 13l5 5 9-10"/></svg><span>With AI Chats Exporter, you keep them</span></div>' }, at: [0, 12, 800, 52] }
+        - { id: win, type: html, src: { html: '<div style="font-family:Inter,sans-serif;width:700px;height:360px;background:#fff;border-radius:12px;overflow:hidden"><div style="height:34px;background:#dee1e6;display:flex;align-items:flex-end;padding-left:12px"><div style="background:#fff;border-radius:8px 8px 0 0;height:28px;width:170px;padding:0 14px;font-size:13px;line-height:28px;color:#3c4043;box-sizing:border-box">ChatGPT</div></div><div style="height:42px;display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid #e5e7eb"><span style="color:#5f6368;font-size:18px">←  →</span><div style="flex:1;height:28px;border-radius:14px;background:#f1f3f4;font-size:13px;line-height:28px;padding-left:14px;color:#3c4043">chatgpt.com</div><span style="width:26px"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5f6368" stroke-width="2" stroke-linejoin="round"><path d="M10 4a2 2 0 0 1 4 0v2h4v4h1a2 2 0 0 1 0 4h-1v5h-5v-1a2 2 0 0 0-4 0v1H5v-5h1a2 2 0 0 0 0-4H5V6h5z"/></svg><span style="width:24px;height:24px;border-radius:12px;background:#8ab4f8"></span></div></div>' }, at: [50, 74, 700, 360] }
+        - { id: chat, type: html, src: { html: '<div style="font-family:Inter,sans-serif;width:400px;color:#1f2937;font-size:16px;line-height:1.4"><div style="text-align:right"><span style="display:inline-block;background:#e7f1ed;border-radius:16px;padding:8px 16px">Plan a weekend in Lisbon</span></div><div style="margin:12px 0 8px">Here is your plan:</div><table style="border-collapse:collapse;font-size:15px"><tr style="background:#f3f4f6;text-align:left"><th style="border:1px solid #d1d5db;padding:7px 14px">Day</th><th style="border:1px solid #d1d5db;padding:7px 14px">Morning</th><th style="border:1px solid #d1d5db;padding:7px 14px">Evening</th></tr><tr><td style="border:1px solid #d1d5db;padding:7px 14px">Saturday</td><td style="border:1px solid #d1d5db;padding:7px 14px">Alfama</td><td style="border:1px solid #d1d5db;padding:7px 14px">Live fado</td></tr><tr><td style="border:1px solid #d1d5db;padding:7px 14px">Sunday</td><td style="border:1px solid #d1d5db;padding:7px 14px">Belém</td><td style="border:1px solid #d1d5db;padding:7px 14px">River walk</td></tr></table></div>' }, at: [80, 170, 400, 200] }
+        - { id: ext, type: image, src: assets/icon-128.png, at: [638, 116, 26, 26] }
+        - { id: p1, type: html, src: { html: '<div style="font-family:Inter,sans-serif;width:290px;height:240px;background:#fff;border-radius:12px;border:1px solid #b9c9c3;color:#1f2937;padding:14px;box-sizing:border-box"><div style="font-weight:700;font-size:16px;color:#0a6b54;margin-bottom:12px">AI Chats Exporter</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div style="border:2px solid #d8e3df;background:#fff;border-radius:8px;height:44px;line-height:44px;text-align:center;font-weight:600;font-size:14px">PDF</div><div style="border:2px solid #d8e3df;background:#fff;border-radius:8px;height:44px;line-height:44px;text-align:center;font-weight:600;font-size:14px">Word</div><div style="border:2px solid #d8e3df;background:#fff;border-radius:8px;height:44px;line-height:44px;text-align:center;font-weight:600;font-size:14px">Markdown</div><div style="border:2px solid #d8e3df;background:#fff;border-radius:8px;height:44px;line-height:44px;text-align:center;font-weight:600;font-size:14px">Web page</div><div style="border:2px solid #d8e3df;background:#fff;border-radius:8px;height:44px;line-height:44px;text-align:center;font-weight:600;font-size:14px">Text</div><div style="border:2px solid #d8e3df;background:#fff;border-radius:8px;height:44px;line-height:44px;text-align:center;font-weight:600;font-size:14px">JSON</div></div><div style="display:flex;gap:8px;margin-top:16px"><div style="flex:2;background:#0a6b54;color:#fff;border-radius:8px;height:44px;line-height:44px;text-align:center;font-weight:700;font-size:16px">Save</div><div style="flex:1;border:2px solid #0a6b54;color:#0a6b54;border-radius:8px;height:40px;line-height:40px;text-align:center;font-weight:700;font-size:16px">Print</div></div></div>' }, at: [440, 152, 290, 240] }
+        - { id: p2, type: html, src: { html: '<div style="font-family:Inter,sans-serif;width:290px;height:240px;background:#fff;border-radius:12px;border:1px solid #b9c9c3;color:#1f2937;padding:14px;box-sizing:border-box"><div style="font-weight:700;font-size:16px;color:#0a6b54;margin-bottom:12px">AI Chats Exporter</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div style="border:2px solid #0a6b54;background:#e7f1ed;border-radius:8px;height:44px;line-height:44px;text-align:center;font-weight:600;font-size:14px">PDF</div><div style="border:2px solid #d8e3df;background:#fff;border-radius:8px;height:44px;line-height:44px;text-align:center;font-weight:600;font-size:14px">Word</div><div style="border:2px solid #d8e3df;background:#fff;border-radius:8px;height:44px;line-height:44px;text-align:center;font-weight:600;font-size:14px">Markdown</div><div style="border:2px solid #d8e3df;background:#fff;border-radius:8px;height:44px;line-height:44px;text-align:center;font-weight:600;font-size:14px">Web page</div><div style="border:2px solid #d8e3df;background:#fff;border-radius:8px;height:44px;line-height:44px;text-align:center;font-weight:600;font-size:14px">Text</div><div style="border:2px solid #d8e3df;background:#fff;border-radius:8px;height:44px;line-height:44px;text-align:center;font-weight:600;font-size:14px">JSON</div></div><div style="display:flex;gap:8px;margin-top:16px"><div style="flex:2;background:#0a6b54;color:#fff;border-radius:8px;height:44px;line-height:44px;text-align:center;font-weight:700;font-size:16px">Save</div><div style="flex:1;border:2px solid #0a6b54;color:#0a6b54;border-radius:8px;height:40px;line-height:40px;text-align:center;font-weight:700;font-size:16px">Print</div></div></div>' }, at: [440, 152, 290, 240] }
+        - { id: ok, type: html, src: { html: '<div style="font-family:Inter,sans-serif;width:290px;height:240px;background:#fff;border-radius:12px;border:1px solid #b9c9c3;color:#1f2937;text-align:center;padding-top:44px;box-sizing:border-box"><svg width="64" height="64" viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="13" r="13" fill="#0a6b54" stroke="none"/><path d="M7 13l4 4 8-9"/></svg><div style="font-size:26px;font-weight:800;margin-top:10px">Saved</div><div style="font-size:16px;color:#4b5563;margin-top:4px">Weekend in Lisbon.pdf</div></div>' }, at: [440, 152, 290, 240] }
+        - { id: ptr, type: cursor, at: [560, 400] }
       timeline:
-        - { at: 0.2, target: q, action: fade-in, dur: 0.4 }
-        - { at: 0.8, target: a, action: fade-in, dur: 0.4 }
-        - { at: 1.2, target: codebg, action: fade-in, dur: 0.3 }
-        - { at: +0, target: code1, action: typewriter, dur: 0.5 }
-        - { at: +0, target: code2, action: typewriter, dur: 0.6 }
-        - { at: 2.4, target: tbl, action: fade-in, dur: 0.4 }
-        - { at: 3.2, target: ptr, action: move, to: ext, dur: 0.9 }
-        - { at: +0, target: ptr, action: click }
-        - { at: +0, target: ext, action: pulse, dur: 0.6 }
-  # 3. The shortcut: Ctrl+Shift+E, and the file lands.
-  - dur: 3.9
+        - { at: 0.1, target: head, action: fade-in, dur: 0.4 }
+        - { at: 0.4, target: win, action: fade-in, dur: 0.3 }
+        - { at: 0.4, target: chat, action: fade-in, dur: 0.3 }
+        - { at: 0.4, target: ext, action: fade-in, dur: 0.3 }
+        - { at: 1.8, target: ptr, action: move, to: ext, dur: 0.9 }
+        - { at: 2.7, target: ptr, action: click }
+        - { at: 3.0, target: p1, action: pop-in, dur: 0.3 }
+        - { at: 4.2, target: ptr, action: move, to: [500, 214], dur: 0.6 }
+        - { at: 4.9, target: ptr, action: click }
+        - { at: 5.0, target: p2, action: fade-in, dur: 0.1 }
+        - { at: 5.7, target: ptr, action: move, to: [530, 336], dur: 0.6 }
+        - { at: 6.4, target: ptr, action: click }
+        - { at: 6.7, target: ok, action: fade-in, dur: 0.2 }
+
+  # The file, and the six formats it can take.
+  - id: formats
+    dur: 6
+    pace: hold
     canvas:
       size: [800, 450]
       elements:
-        - { id: head, type: text, text: "Or press the shortcut", font: heading, size: 34, weight: 700, align: center, at: [0, 70, 800, 46] }
-        - { id: keys, type: kbd, keys: [Ctrl, Shift, E], size: 40, at: [260, 160, 280, 80] }
-        - { id: file, type: image, src: assets/md-icon.svg, at: [265, 270, 80, 80] }
-        - { id: done, type: sticker, text: "chat.md ✓", at: [365, 284, 170, 52] }
+        - { id: head, type: text, text: "Save or print, in six formats", font: heading, size: 34, weight: 800, align: center, color: "ink", at: [0, 28, 800, 48] }
+        - { id: pg, type: shape, kind: rect, radius: 6, fill: "#ffffff", at: [40, 100, 330, 316] }
+        - { id: pt, type: text, text: "Weekend in Lisbon", font: heading, size: 21, weight: 800, align: left, color: "#1f2937", at: [62, 118, 290, 30] }
+        - { id: pc, type: html, src: { html: '<div style="font-family:Inter,sans-serif;width:286px;color:#1f2937;font-size:14px;line-height:1.4"><div style="text-align:right"><span style="display:inline-block;background:#e7f1ed;border-radius:16px;padding:8px 16px">Plan a weekend in Lisbon</span></div><div style="margin:12px 0 8px">Here is your plan:</div><table style="border-collapse:collapse;font-size:13px"><tr style="background:#f3f4f6;text-align:left"><th style="border:1px solid #d1d5db;padding:6px 9px">Day</th><th style="border:1px solid #d1d5db;padding:6px 9px">Morning</th><th style="border:1px solid #d1d5db;padding:6px 9px">Evening</th></tr><tr><td style="border:1px solid #d1d5db;padding:6px 9px">Saturday</td><td style="border:1px solid #d1d5db;padding:6px 9px">Alfama</td><td style="border:1px solid #d1d5db;padding:6px 9px">Live fado</td></tr><tr><td style="border:1px solid #d1d5db;padding:6px 9px">Sunday</td><td style="border:1px solid #d1d5db;padding:6px 9px">Belém</td><td style="border:1px solid #d1d5db;padding:6px 9px">River walk</td></tr></table></div>' }, at: [62, 160, 286, 200] }
+        - { id: page, type: group, items: [pg, pt, pc] }
+        - { id: f0, type: shape, kind: rect, radius: 12, fill: panel, at: [410, 112, 110, 136] }
+        - { id: i0, type: image, src: assets/pdf-icon.svg, at: [435, 130, 60, 60] }
+        - { id: n0, type: text, text: "PDF", font: body, size: 17, weight: 700, align: center, color: "ink", at: [410, 204, 110, 26] }
+        - { id: g0, type: group, items: [f0, i0, n0] }
+        - { id: f1, type: shape, kind: rect, radius: 12, fill: panel, at: [532, 112, 110, 136] }
+        - { id: i1, type: image, src: assets/docx-icon.svg, at: [557, 130, 60, 60] }
+        - { id: n1, type: text, text: "Word", font: body, size: 17, weight: 700, align: center, color: "ink", at: [532, 204, 110, 26] }
+        - { id: g1, type: group, items: [f1, i1, n1] }
+        - { id: f2, type: shape, kind: rect, radius: 12, fill: panel, at: [654, 112, 110, 136] }
+        - { id: i2, type: image, src: assets/md-icon.svg, at: [679, 130, 60, 60] }
+        - { id: n2, type: text, text: "Markdown", font: body, size: 17, weight: 700, align: center, color: "ink", at: [654, 204, 110, 26] }
+        - { id: g2, type: group, items: [f2, i2, n2] }
+        - { id: f3, type: shape, kind: rect, radius: 12, fill: panel, at: [410, 264, 110, 136] }
+        - { id: i3, type: image, src: assets/html-icon.svg, at: [435, 282, 60, 60] }
+        - { id: n3, type: text, text: "Web page", font: body, size: 17, weight: 700, align: center, color: "ink", at: [410, 356, 110, 26] }
+        - { id: g3, type: group, items: [f3, i3, n3] }
+        - { id: f4, type: shape, kind: rect, radius: 12, fill: panel, at: [532, 264, 110, 136] }
+        - { id: i4, type: image, src: assets/txt-icon.svg, at: [557, 282, 60, 60] }
+        - { id: n4, type: text, text: "Text", font: body, size: 17, weight: 700, align: center, color: "ink", at: [532, 356, 110, 26] }
+        - { id: g4, type: group, items: [f4, i4, n4] }
+        - { id: f5, type: shape, kind: rect, radius: 12, fill: panel, at: [654, 264, 110, 136] }
+        - { id: i5, type: image, src: assets/json-icon.svg, at: [679, 282, 60, 60] }
+        - { id: n5, type: text, text: "JSON", font: body, size: 17, weight: 700, align: center, color: "ink", at: [654, 356, 110, 26] }
+        - { id: g5, type: group, items: [f5, i5, n5] }
       timeline:
-        - { at: 0, target: head, action: fade-in, dur: 0.4 }
-        - { at: 0.5, target: keys, action: pop-in, dur: 0.5 }
-        - { at: 1.4, target: keys, action: pulse, dur: 0.5 }
-        - { at: 2.0, target: file, action: slide-in, from: top, by: 120, dur: 0.6 }
-        - { at: +0.1, target: done, action: stick, dur: 0.6 }
-  # 4. One chat, six formats.
-  - dur: 4.7
+        - { at: 0.1, target: head, action: fade-in, dur: 0.4 }
+        - { at: 0.5, target: page, action: slide-in, from: left, by: 60, dur: 0.5 }
+        - { at: 1.6, target: g0, action: pop-in, dur: 0.3 }
+        - { at: 1.9, target: g1, action: pop-in, dur: 0.3 }
+        - { at: 2.2, target: g2, action: pop-in, dur: 0.3 }
+        - { at: 2.5, target: g3, action: pop-in, dur: 0.3 }
+        - { at: 2.8, target: g4, action: pop-in, dur: 0.3 }
+        - { at: 3.1, target: g5, action: pop-in, dur: 0.3 }
+
+  # Why it is safe to install.
+  - id: trust
+    dur: 6.6
+    pace: hold
     canvas:
       size: [800, 450]
       elements:
-        - { id: head, type: text, text: "One chat, six formats", font: heading, size: 34, weight: 700, align: center, at: [0, 30, 800, 46] }
-        - { id: chat, type: card, title: "Chat", text: "Code, tables, math", at: [40, 190, 170, 110] }
-        - { id: f1, type: card, title: Markdown, at: [270, 110, 150, 120] }
-        - { id: f1i, type: image, in: f1, src: assets/md-icon.svg, at: [45, 6, 56, 56] }
-        - { id: f2, type: card, title: PDF, at: [435, 110, 150, 120] }
-        - { id: f2i, type: image, in: f2, src: assets/pdf-icon.svg, at: [45, 6, 56, 56] }
-        - { id: f3, type: card, title: HTML, at: [600, 110, 150, 120] }
-        - { id: f3i, type: image, in: f3, src: assets/html-icon.svg, at: [45, 6, 56, 56] }
-        - { id: f4, type: card, title: Word, at: [270, 260, 150, 120] }
-        - { id: f4i, type: image, in: f4, src: assets/docx-icon.svg, at: [45, 6, 56, 56] }
-        - { id: f5, type: card, title: Text, at: [435, 260, 150, 120] }
-        - { id: f5i, type: image, in: f5, src: assets/txt-icon.svg, at: [45, 6, 56, 56] }
-        - { id: f6, type: card, title: JSON, at: [600, 260, 150, 120] }
-        - { id: f6i, type: image, in: f6, src: assets/json-icon.svg, at: [45, 6, 56, 56] }
+        - { id: head, type: text, text: "Private, free and easy", font: heading, size: 38, weight: 800, align: center, color: "ink", at: [0, 34, 800, 50] }
+        - { id: c0, type: shape, kind: rect, radius: 14, fill: panel, at: [110, 112, 580, 86] }
+        - { id: k0, type: icon, name: shield, color: accent, at: [136, 133, 44, 44] }
+        - { id: a0, type: text, text: "Private", font: heading, size: 25, weight: 800, align: left, color: "ink", at: [206, 124, 460, 34] }
+        - { id: b0, type: text, text: "Your chats are not sent anywhere", font: body, size: 20, weight: 500, align: left, color: "ink", at: [206, 158, 460, 30] }
+        - { id: g0, type: group, items: [c0, k0, a0, b0] }
+        - { id: c1, type: shape, kind: rect, radius: 14, fill: panel, at: [110, 214, 580, 86] }
+        - { id: k1, type: icon, name: check, color: accent, at: [136, 235, 44, 44] }
+        - { id: a1, type: text, text: "Free", font: heading, size: 25, weight: 800, align: left, color: "ink", at: [206, 226, 460, 34] }
+        - { id: b1, type: text, text: "No account, open source", font: body, size: 20, weight: 500, align: left, color: "ink", at: [206, 260, 460, 30] }
+        - { id: g1, type: group, items: [c1, k1, a1, b1] }
+        - { id: c2, type: shape, kind: rect, radius: 14, fill: panel, at: [110, 316, 580, 86] }
+        - { id: k2, type: icon, name: zap, color: accent, at: [136, 337, 44, 44] }
+        - { id: a2, type: text, text: "Easy", font: heading, size: 25, weight: 800, align: left, color: "ink", at: [206, 328, 460, 34] }
+        - { id: b2, type: text, text: "Click the icon, or press Ctrl+Shift+E", font: body, size: 20, weight: 500, align: left, color: "ink", at: [206, 362, 460, 30] }
+        - { id: g2, type: group, items: [c2, k2, a2, b2] }
       timeline:
-        - { at: 0, target: head, action: fade-in, dur: 0.4 }
-        - { at: 0.3, target: chat, action: pop-in, dur: 0.5 }
-        - { at: 1.2, target: f1, action: slide-in, from: left, by: 200, dur: 0.5 }
-        - { at: 1.5, target: f2, action: slide-in, from: left, by: 360, dur: 0.5 }
-        - { at: 1.8, target: f3, action: slide-in, from: left, by: 520, dur: 0.5 }
-        - { at: 2.1, target: f4, action: slide-in, from: left, by: 200, dur: 0.5 }
-        - { at: 2.4, target: f5, action: slide-in, from: left, by: 360, dur: 0.5 }
-        - { at: 2.7, target: f6, action: slide-in, from: left, by: 520, dur: 0.5 }
-  # 5. Private by design.
-  - dur: 3.4
+        - { at: 0.1, target: head, action: fade-in, dur: 0.4 }
+        - { at: 0.8, target: g0, action: slide-in, from: left, by: 50, dur: 0.4 }
+        - { at: 1.9, target: g1, action: slide-in, from: left, by: 50, dur: 0.4 }
+        - { at: 3.0, target: g2, action: slide-in, from: left, by: 50, dur: 0.4 }
+
+  # How to get it.
+  - id: try
+    dur: 5
+    pace: hold
     canvas:
       size: [800, 450]
       elements:
-        - { id: lock, type: icon, name: shield, color: accent, at: [360, 90, 80, 80] }
-        - { id: l1, type: text, text: "Runs in your browser.", font: heading, size: 44, weight: 700, align: center, at: [0, 200, 800, 60] }
-        - { id: l2, type: text, text: "No backend.", font: heading, size: 44, weight: 700, align: center, color: accent, at: [0, 270, 800, 60] }
+        - { id: logo, type: image, src: assets/icon-128.png, at: [100, 84, 80, 80] }
+        - { id: name, type: html, src: { html: '<div style="font:800 60px/80px Inter,sans-serif;letter-spacing:-1.2px;color:#e9f0ed;white-space:nowrap">AI&nbsp;Chats&nbsp;<span style="color:#6fd3b5">Exporter</span></div>' }, at: [198, 84, 513, 80] }
+        - { id: sub, type: text, text: "For Chrome and Firefox", size: 20, align: center, at: [30, 184, 740, 30] }
+        - { id: pill, type: shape, kind: rect, radius: 27, fill: panel, at: [127, 230, 546, 54] }
+        - { id: cmd, type: text, font: code, size: 24, text: "Chrome Web Store · Firefox Add-ons", align: center, at: [127, 240, 546, 34] }
+        - { id: url, type: text, text: github.com/nuncaeslupus/ai-chat-exporter, size: 20, align: center, at: [50, 310, 700, 30] }
       timeline:
-        - { at: 0, target: lock, action: pop-in, dur: 0.5 }
-        - { at: 0.5, target: l1, action: fade-in, dur: 0.5 }
-        - { at: 1.4, target: l2, action: fade-in, dur: 0.5 }
-  - dur: 4.0
-    outro:
-      text: AI Chats Exporter
-      sub: For Chrome and Firefox
-      cmd: Chrome Web Store · Firefox Add-ons
-      url: github.com/nuncaeslupus/ai-chat-exporter
+        - { at: 0.1, target: logo, action: fade-in, dur: 0.4 }
+        - { at: 0.1, target: name, action: fade-in, dur: 0.4 }
+        - { at: 0.6, target: sub, action: fade-in, dur: 0.4 }
+        - { at: 0.9, target: pill, action: fade-in, dur: 0.4 }
+        - { at: 0.9, target: cmd, action: fade-in, dur: 0.4 }
+        - { at: 1.3, target: url, action: fade-in, dur: 0.4 }
