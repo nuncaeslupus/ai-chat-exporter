@@ -74,7 +74,7 @@ chrome: ## Launch headless Chrome with the unpacked extension (CDP on $(CDP_PORT
 hero: ## Redraw the README banner, docs/hero.svg and docs/hero.png (needs Chromium)
 	uv run --with pillow python scripts/hero.py
 
-REELSPEC ?= git+https://github.com/nuncaeslupus/reelspec
+REELSPEC ?= git+https://github.com/nuncaeslupus/reelspec@3da0c16242bc60a531b0af1030430c82e207499b
 
 demo: ## Render the README promo video (demo/demo.gif + demo.mp4, reelspec) and the store art (needs uv, ffmpeg, openssl, poppler, libreoffice)
 	uvx --from $(REELSPEC) reelspec render demo/board.yaml --format gif -o demo/demo

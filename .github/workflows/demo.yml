@@ -24,7 +24,7 @@ concurrency:
 env:
   # The reelspec make demo runs (uvx --from "$REELSPEC" reelspec render ...).
   # Pin it: append @<release tag or commit SHA>.
-  REELSPEC: git+https://github.com/nuncaeslupus/reelspec
+  REELSPEC: git+https://github.com/nuncaeslupus/reelspec@3da0c16242bc60a531b0af1030430c82e207499b # v0.8.0
 
 jobs:
   record:
