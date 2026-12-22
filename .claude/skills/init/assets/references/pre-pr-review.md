@@ -19,6 +19,9 @@ protocol; the skills point here.
 For a diff touching untrusted input, auth, subprocesses, files or the network, walk
 `claude-arsenal/references/secure-development.md` before the round.
 
+Before any PR, `python3 claude-arsenal/scripts/reader_check.py reviewed` must pass: every
+notes export the branch brings needs its baked reviewed copy (`fast_gate.sh` runs it too).
+
 Lint and tests catch what is broken; they cannot catch a change that works and
 is not what was asked for, because the only reader so far shares the assumption
 that produced it. The review is one reader that has never seen the work, given

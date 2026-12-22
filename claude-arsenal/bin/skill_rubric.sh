@@ -2,8 +2,8 @@
 # skill_rubric.sh — run skill-workshop's validator on the skills a change touches.
 #
 # Reads changed paths (one per line) on stdin, as fast_gate.sh's
-# ARSENAL_CHANGED_FILES. Every skill folder they fall in — `.claude/skills/<name>/`
-# or `plugins/<plugin>/skills/<name>/` — that the host wrote itself (no
+# ARSENAL_CHANGED_FILES. Every skill folder they fall in — `.claude/skills/<name>/`,
+# `plugins/<plugin>/skills/<name>/` or the host's own `skills/<name>/` — that the host wrote itself (no
 # `.arsenal-vendored` marker) is validated with the vendored
 # `.claude/skills/skill-workshop/scripts/validate.py`.
 #
@@ -27,11 +27,12 @@ cd "${root}" || exit 1
 # No merge-base (a shallow clone): fast_gate exports an empty ARSENAL_GATE_BASE and
 # means "check everything", so every host skill is in scope, not none.
 if [[ -n "${ARSENAL_GATE_BASE+x}" && -z "${ARSENAL_GATE_BASE}" ]]; then
-    input="$(ls -d .claude/skills/*/SKILL.md plugins/*/skills/*/SKILL.md 2>/dev/null)"
+    input="$(ls -d .claude/skills/*/SKILL.md plugins/*/skills/*/SKILL.md skills/*/SKILL.md 2>/dev/null)"
 else
     input="$(cat)"
 fi
-skills="$(printf '%s\n' "${input}" | sed -n -e 's#^\(\.claude/skills/[^/]*\)/.*#\1#p' -e 's#^\(plugins/[^/]*/skills/[^/]*\)/.*#\1#p' | sort -u)"
+skills="$(printf '%s\n' "${input}" | sed -n -e 's#^\(\.claude/skills/[^/]*\)/.*#\1#p' -e 's#^\(plugins/[^/]*/skills/[^/]*\)/.*#\1#p' \
+    -e 's#^\(skills/[^/]*\)/.*#\1#p' | sort -u)"
 todo=()
 while IFS= read -r d; do
     [[ -n "${d}" && -f "${d}/SKILL.md" && ! -f "${d}/.arsenal-vendored" ]] && todo+=("${d}")

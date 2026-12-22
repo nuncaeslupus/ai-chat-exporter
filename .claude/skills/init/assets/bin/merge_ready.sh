@@ -98,6 +98,47 @@ api() {
     esac
 }
 
+# Every list endpoint pages at 30 by default, and a matrix CI or a long review
+# thread passes that: a failing run on page 2 read as `green`. Fetch each page at
+# per_page=100 until one comes back short and print the merged result. A page that
+# fails or is not JSON fails the whole read, so it lands as ABSENT, which blocks.
+api_all() {
+    local path="$1" sep="?" page=1 body rc pages=""
+    [[ "${path}" == *\?* ]] && sep="&"
+    while :; do
+        body="$(api "${path}${sep}per_page=100&page=${page}")"
+        rc=$?
+        [[ ${rc} -eq 0 ]] || return "${rc}"
+        pages+="${body}"$'\n'
+        # exit 0: short page, last; 3: a full page, ask for the next; else not a list.
+        printf '%s' "${body}" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+items = d.get("check_runs") if isinstance(d, dict) else d
+sys.exit(3 if isinstance(items, list) and len(items) >= 100 else (0 if isinstance(items, list) else 4))'
+        case $? in
+            0) break ;;
+            3) page=$((page + 1)); [[ ${page} -le 50 ]] || return 4 ;;
+            *) return 4 ;;
+        esac
+    done
+    printf '%s' "${pages}" | python3 -c '
+import json, sys
+dec, text, pos, merged, key = json.JSONDecoder(), sys.stdin.read(), 0, [], None
+while True:
+    while pos < len(text) and text[pos].isspace():
+        pos += 1
+    if pos >= len(text):
+        break
+    page, pos = dec.raw_decode(text, pos)
+    if isinstance(page, dict):
+        key = "check_runs"
+        merged += page.get(key, [])
+    else:
+        merged += page
+json.dump({key: merged} if key else merged, sys.stdout)'
+}
+
 pr_json="$(api "/repos/${slug}/pulls/${PR}")"
 case $? in
     5)
@@ -148,32 +189,50 @@ head_sha="$(printf '%s' "${pr_json}" | python3 -c \
     'import json,sys;print((json.load(sys.stdin).get("head") or {}).get("sha") or "")')"
 [[ -n "${head_sha}" ]] || _fail "PR ${PR} has no head sha"
 
-checks_json="$(api "/repos/${slug}/commits/${head_sha}/check-runs")" || checks_json=""
-reviews_json="$(api "/repos/${slug}/pulls/${PR}/reviews")" || reviews_json=""
+checks_json="$(api_all "/repos/${slug}/commits/${head_sha}/check-runs")" || checks_json=""
+reviews_json="$(api_all "/repos/${slug}/pulls/${PR}/reviews")" || reviews_json=""
 # The second reader that cannot leave a GitHub review — it posts with the PR
 # author's credential — leaves a marker comment instead, and the commits'
 # Claude-Session trailers are what `reviewer-identity = "distinct-session"`
 # compares its session against. A failed fetch leaves the key ABSENT, which
 # pr_audit reads as "could not be read" and never as "nothing there".
-comments_json="$(api "/repos/${slug}/issues/${PR}/comments?per_page=100")" || comments_json=""
-commits_json="$(api "/repos/${slug}/pulls/${PR}/commits?per_page=100")" || commits_json=""
+comments_json="$(api_all "/repos/${slug}/issues/${PR}/comments")" || comments_json=""
+commits_json="$(api_all "/repos/${slug}/pulls/${PR}/commits")" || commits_json=""
 # The risk tier reads the changed files; an absent list classifies as high.
-files_json="$(api "/repos/${slug}/pulls/${PR}/files?per_page=100")" || files_json=""
+files_json="$(api_all "/repos/${slug}/pulls/${PR}/files")" || files_json=""
 
 # Thread resolution is not in the REST API at all, so it is fetched only where
-# GraphQL is reachable. `threads` is then ABSENT rather than empty, and pr_audit
-# reports that it could not be read instead of counting zero open threads — an
-# empty list is an answer, a missing one is not.
+# GraphQL is reachable. Where it is not, `threads` is ABSENT rather than empty and
+# pr_audit reports that it could not be read instead of counting zero open
+# threads — an empty list is an answer, a missing one is not. Where GraphQL IS
+# reachable and the query fails (rate limit, a token without the scope), that is
+# not "no channel": reading it as absent would clear a PR with unresolved
+# threads, so it stops here.
 threads_json=""
 if [[ "$(bash "${CHANNEL}" --detect 2>/dev/null)" == "gh" ]]; then
-    threads_json="$(gh api graphql -f query='
-      query($owner:String!,$name:String!,$pr:Int!){
+    threads_raw="$(gh api graphql --paginate -f query='
+      query($owner:String!,$name:String!,$pr:Int!,$endCursor:String){
         repository(owner:$owner,name:$name){
           pullRequest(number:$pr){
-            reviewThreads(first:100){nodes{id isResolved}}}}}' \
+            reviewThreads(first:100,after:$endCursor){
+              pageInfo{hasNextPage endCursor}
+              nodes{id isResolved}}}}}' \
       -F owner="${slug%%/*}" -F name="${slug##*/}" -F pr="${PR}" \
-      --jq '[.data.repository.pullRequest.reviewThreads.nodes[]
-             | {id: .id, resolved: .isResolved}]' 2>/dev/null)" || threads_json=""
+      --jq '.data.repository.pullRequest.reviewThreads.nodes[]
+            | {id: .id, resolved: .isResolved}' 2>/dev/null)" \
+        || _fail "cannot read review threads for PR ${PR}; refusing to read them as none"
+    threads_json="$(printf '%s' "${threads_raw}" | python3 -c '
+import json, sys
+dec, text, pos, out = json.JSONDecoder(), sys.stdin.read(), 0, []
+while True:
+    while pos < len(text) and text[pos].isspace():
+        pos += 1
+    if pos >= len(text):
+        break
+    item, pos = dec.raw_decode(text, pos)
+    out.append(item)
+json.dump(out, sys.stdout)')" \
+        || _fail "cannot parse review threads for PR ${PR}; refusing to read them as none"
 fi
 
 # The responses go to Python as files: one environment string is capped at

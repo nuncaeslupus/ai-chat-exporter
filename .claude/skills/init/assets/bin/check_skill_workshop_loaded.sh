@@ -58,7 +58,7 @@ rm -f "${gate_err}"
 [[ -z "$file_path" ]] && exit 0
 
 # Only fire for paths inside a skill folder. Skill folders live at
-# .claude/skills/<name>/ or plugins/<plugin>/skills/<name>/. Match any
+# .claude/skills/<name>/, plugins/<plugin>/skills/<name>/ or skills/<name>/. Match any
 # descendant — references/, scripts/, evals/, assets/, plus any new
 # subfolder or loose file at the skill root (notes.md, findings.md, etc.).
 # A Bash target arrives relative, so match with and without a leading path.
@@ -67,7 +67,19 @@ rm -f "${gate_err}"
 case "$file_path" in
   */.claude/skills/*|.claude/skills/*) ;;
   */plugins/*/skills/*|plugins/*/skills/*) ;;
-  *) exit 0 ;;
+  *)
+    # A host's own product skill at `skills/<name>/` in the project root. Made
+    # root-relative first, so a `skills/` dir elsewhere (a dependency, another
+    # tree) is not gated, and the vendored claude-arsenal/ tree never is.
+    rel="$file_path"
+    project_root="${CLAUDE_PROJECT_DIR:-$PWD}"
+    rel="${rel#"${project_root%/}"/}"
+    rel="${rel#./}"
+    case "$rel" in
+      skills/?*/*|skills/?*) ;;
+      *) exit 0 ;;
+    esac
+    ;;
 esac
 
 session_id="$(printf '%s' "$payload" | python3 -c 'import json,sys; print(json.loads(sys.stdin.read()).get("session_id",""))' 2>/dev/null || true)"

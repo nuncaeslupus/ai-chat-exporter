@@ -108,7 +108,9 @@ fi
 default_branch="${default_branch:-main}"
 
 git fetch "${REMOTE}" "${default_branch}" >/dev/null 2>&1 || true
-sha="$(git rev-parse "refs/remotes/${REMOTE}/${default_branch}" 2>/dev/null || git rev-parse HEAD 2>/dev/null)"
+# --verify -q: a plain rev-parse echoes the unresolved ref to stdout (rc=128).
+sha="$(git rev-parse --verify -q "refs/remotes/${REMOTE}/${default_branch}^{commit}" 2>/dev/null \
+    || git rev-parse --verify -q HEAD 2>/dev/null)"
 [[ -z "${sha}" ]] && _fail "cannot resolve a commit to anchor the claim ref"
 
 # Attempt number in the ref name, because a claim ref cannot be deleted from a

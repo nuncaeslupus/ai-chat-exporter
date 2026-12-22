@@ -77,7 +77,9 @@ _dirty_tracked() {
     # Unstaged modifications to tracked files, sorted for `comm`. Untracked
     # output (node_modules/, .venv/) is deliberately out of scope: it is what
     # the install is FOR, and .gitignore is the host's business.
-    (cd "${_repo_root}" && git diff --name-only 2>/dev/null | LC_ALL=C sort)
+    # quotePath=false: by default git C-quotes a non-ASCII name ("caf\303\251.lock"),
+    # which then names no file, so it was never snapshotted, reverted or restored.
+    (cd "${_repo_root}" && git -c core.quotePath=false diff --name-only 2>/dev/null | LC_ALL=C sort)
 }
 
 _before="$(_dirty_tracked)"
@@ -89,12 +91,15 @@ _before="$(_dirty_tracked)"
 # the churn the script exists to strip, and the work it exists to protect. So
 # the content of every already-dirty file is snapshotted here, into the object
 # database (no temp dir, no path quoting, and `git gc` cleans up after us), and
-# put back afterwards if the install moved it.
+# put back afterwards if the install moved it. The blob holds the file's raw
+# bytes (`--no-filters` here and on the comparison, `cat-file -p` on the way back):
+# a clean filter on the way in with no smudge on the way out turned an LFS or
+# `eol=crlf` file into its pointer or its LF form.
 _snapshot=""
 while IFS= read -r _path; do
     [[ -n "${_path}" ]] || continue
     if [[ -e "${_repo_root}/${_path}" ]]; then
-        _blob="$(cd "${_repo_root}" && git hash-object -w -- "${_path}" 2>/dev/null || true)"
+        _blob="$(cd "${_repo_root}" && git hash-object -w --no-filters -- "${_path}" 2>/dev/null || true)"
         [[ -n "${_blob}" ]] || continue
     else
         # Dirty because the worker DELETED it. Absent is the state to restore.
@@ -114,6 +119,9 @@ echo "host_setup: running the host setup command in ${_repo_root}: ${host_setup}
 # so the caller's overwritten edit survived only as an unreferenced blob in the
 # object database, on the one path where the install is least trustworthy.
 _setup_status=0
+# A cleanup step that fails leaves install churn or a lost edit in the tree, so it
+# must not end in "ok": this is set by either block below and read at the end.
+_cleanup_failed=0
 (cd "${_repo_root}" && bash -c "${host_setup}") >&2 || _setup_status=$?
 
 _after="$(_dirty_tracked)"
@@ -128,11 +136,15 @@ _churn="$(LC_ALL=C comm -13 <(printf '%s\n' "${_before}") <(printf '%s\n' "${_af
 if [[ -n "${_churn}" ]]; then
     # `--` and one path per call: a lockfile named `-foo` or containing a space
     # is still a path, and this runs unattended.
-    printf '%s\n' "${_churn}" | while IFS= read -r path; do
+    while IFS= read -r path; do
         [[ -n "${path}" ]] || continue
-        (cd "${_repo_root}" && git checkout -- "${path}") \
-            || echo "host_setup: could not revert ${path} — remove it from your commit by hand" >&2
-    done
+        (cd "${_repo_root}" && git checkout -- "${path}") || {
+            echo "host_setup: could not revert ${path} — remove it from your commit by hand" >&2
+            _cleanup_failed=1
+        }
+    done <<EOF
+${_churn}
+EOF
     echo "host_setup: reverted the tracked files the install rewrote, so the task diff stays the task's:" >&2
     printf '%s\n' "${_churn}" | sed 's/^/  /' >&2
 fi
@@ -148,18 +160,23 @@ while IFS= read -r _line; do
     _path="${_line#* }"
     if [[ "${_blob}" == "ABSENT" ]]; then
         if [[ -e "${_repo_root}/${_path}" ]]; then
-            rm -f "${_repo_root}/${_path}" \
-                && _restored="${_restored}${_path}"$'\n'
+            if rm -f "${_repo_root}/${_path}"; then
+                _restored="${_restored}${_path}"$'\n'
+            else
+                echo "host_setup: the install recreated ${_path}, which you had deleted, and it could NOT be removed again — check that file before committing" >&2
+                _cleanup_failed=1
+            fi
         fi
         continue
     fi
-    _now="$(cd "${_repo_root}" && git hash-object -- "${_path}" 2>/dev/null || true)"
+    _now="$(cd "${_repo_root}" && git hash-object --no-filters -- "${_path}" 2>/dev/null || true)"
     [[ "${_now}" == "${_blob}" ]] && continue
-    mkdir -p "$(dirname "${_repo_root}/${_path}")"
-    if (cd "${_repo_root}" && git cat-file -p "${_blob}" > "${_path}"); then
+    if mkdir -p "$(dirname "${_repo_root}/${_path}")" \
+            && (cd "${_repo_root}" && git cat-file -p "${_blob}" > "${_path}"); then
         _restored="${_restored}${_path}"$'\n'
     else
         echo "host_setup: the install rewrote ${_path}, which you had already edited, and it could NOT be put back (blob ${_blob}) — check that file before committing" >&2
+        _cleanup_failed=1
     fi
 done <<EOF
 ${_snapshot}
@@ -176,6 +193,11 @@ if (( _setup_status != 0 )); then
     # could not run at all" (2), and a `npm ci` that happens to exit 2 must not
     # read as a missing config.toml. The real status is in the message instead.
     echo "host_setup: the host setup command failed (exit ${_setup_status}: ${host_setup}). Do not treat a later gate failure as a verdict on your change until this succeeds." >&2
+    exit 1
+fi
+
+if (( _cleanup_failed != 0 )); then
+    echo "host_setup: the install ran, but cleaning up after it failed (see above); the tree is not as you left it." >&2
     exit 1
 fi
 
