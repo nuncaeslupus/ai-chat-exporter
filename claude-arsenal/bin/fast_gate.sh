@@ -37,7 +37,8 @@
 # says so: slower, never weaker. With neither, it prints `gate: none`.
 #
 # Either way, a host-authored skill in the change is checked by skill_rubric.sh
-# (skill-workshop's validator); a failure fails the gate and writes no receipt.
+# (skill-workshop's validator), and a notes export in it needs its reviewed copy
+# (`reader_check.py reviewed`); a failure fails the gate and writes no receipt.
 #
 # SECURITY: both commands run verbatim, like host-gate in open_task_pr.sh. They
 # come from arsenal/config.toml, which is host-owned and reviewed like any other
@@ -60,7 +61,7 @@ while (( $# )); do
         --full) FULL=1; shift ;;
         --as-committed) AS_COMMITTED=1; shift ;;
         --base) BASE_REF="${2:?--base needs a ref}"; shift 2 ;;
-        -h|--help) sed -n '2,46p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,47p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "fast_gate: unknown argument '$1'" >&2; exit 2 ;;
     esac
 done
@@ -162,6 +163,11 @@ export ARSENAL_GATE_BASE ARSENAL_CHANGED_FILES="${changed}"
 # no gate: the skill-edit hook only makes a session load it, this runs it.
 skill_rc=0
 bash "${SCRIPT_DIR}/skill_rubric.sh" <<<"${changed}" || skill_rc=$?
+# Review records, same footing: an export with no reviewed copy fails (#703).
+if [[ -f "${BUNDLE_SCRIPTS}/reader_check.py" ]]; then
+    python3 "${BUNDLE_SCRIPTS}/reader_check.py" reviewed --gate \
+        ${ARSENAL_GATE_BASE:+--base "${ARSENAL_GATE_BASE}"} >&2 || skill_rc=$?
+fi
 if (( NO_GATE )); then
     echo "gate: none"
     echo "fast_gate: neither preflight-gate nor host-gate is declared — nothing ran" >&2

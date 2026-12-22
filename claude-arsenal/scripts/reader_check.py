@@ -10,7 +10,10 @@ the check keys on the path, not on who wrote it.
     reader_check.py hook                 PostToolUse payload on stdin. When the
                                          edited file is a spec or plan, prints the
                                          hook JSON that tells the session its
-                                         reader is stale. Exit 0 always.
+                                         reader is stale; when a notes export with
+                                         no reviewed copy lands (by Write, or a
+                                         Bash command naming it), to bake it now.
+                                         Exit 0 always.
     reader_check.py branch [--base REF] [--all]
                                          The gate. Exit 1 when a spec or plan that
                                          changed since REF (default: the remote
@@ -21,10 +24,19 @@ the check keys on the path, not on who wrote it.
                                          `<repo>-<doc>-v<N>-<stamp>-notes.md|zip`)
                                          has no `<repo>-<doc>-v<N>-*-reviewed.md`
                                          beside it, or, with --index, a
-                                         -reviewed.md that FILE does not link.
-                                         `branch` runs this check too.
+                                         -reviewed.md that FILE does not link
+                                         (default: `review-index` in config.toml).
+                                         `branch` and fast_gate.sh run it too.
+                                         --gate (fast_gate.sh): silent when clean,
+                                         and skipped with a warning, exit 0, when
+                                         the changed files cannot be listed against
+                                         a base (never the whole tree).
+                                         Exports under tests/**/fixtures are test
+                                         data, not reviews.
     reader_check.py downloads [--all]    Reviewer exports sitting in a Downloads
-                                         folder that this repo does not track.
+                                         folder, or one of `export-dirs` /
+                                         ARSENAL_EXPORT_DIRS, that this repo does
+                                         not track.
                                          Exit 0 always.
 
 A spec or plan is any of: `status/specification.md`, `status/plan.md`,
@@ -50,12 +62,16 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
 import zipfile
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import arsenal_config
 
 META_RE = re.compile(r'<meta name="arsenal-source-sha256" content="([0-9a-f ]*)">')
 # `<project>-<spec|plan>-notes-<date>-r<N>.md` (older readers), or the reader's own
@@ -116,12 +132,12 @@ def reader_candidates(rel: str) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+CREATE_READER = "uv run --with markdown python3 claude-arsenal/scripts/create_reader.py"
+
+
 def regenerate_command(rel: str) -> str:
     parent = PurePosixPath(rel.replace("\\", "/")).parent
-    return (
-        "uv run --with markdown python3 claude-arsenal/scripts/create_reader.py "
-        f"--input {rel} --output-dir {parent}"
-    )
+    return f"{CREATE_READER} --input {rel} --output-dir {parent}"
 
 
 def _git(root: Path, *args: str) -> str | None:
@@ -145,10 +161,17 @@ def hook(stdin: str) -> int:
     if not isinstance(payload, dict):
         return 0
     tool_input = payload.get("tool_input") or {}
-    raw = tool_input.get("file_path") if isinstance(tool_input, dict) else None
-    if not isinstance(raw, str) or not raw:
+    if not isinstance(tool_input, dict):
         return 0
     root = Path(os.environ.get("CLAUDE_PROJECT_DIR") or payload.get("cwd") or Path.cwd())
+    command = tool_input.get("command")
+    if isinstance(command, str):
+        if "-notes" in command:
+            _bake_now(root)
+        return 0
+    raw = tool_input.get("file_path")
+    if not isinstance(raw, str) or not raw:
+        return 0
     target = Path(raw)
     if not target.is_absolute():
         target = root / target
@@ -162,6 +185,13 @@ def hook(stdin: str) -> int:
             rel = target.resolve().relative_to(Path(top.strip()).resolve()).as_posix()
         except ValueError:
             return 0
+    if EXPORT_DOC_RE.match(target.name):
+        top = _git(target.parent, "rev-parse", "--show-toplevel")
+        if top:
+            repo = Path(top.strip()).resolve()
+            name = target.resolve().relative_to(repo).as_posix()
+            _say_bake(unbaked_exports(repo, [name]))
+        return 0
     if not is_doc(rel):
         return 0
     msg = (
@@ -174,12 +204,37 @@ def hook(stdin: str) -> int:
             " In an arsenal repo spec work goes through `specify` (status/specification.md) "
             "and plan work through `design` (status/plan.md)."
         )
+    _say(msg)
+    return 0
+
+
+def _say(msg: str) -> None:
     print(
         json.dumps(
             {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": msg}}
         )
     )
-    return 0
+
+
+def _say_bake(exports: list[str]) -> None:
+    if exports:
+        _say(
+            "A notes export has no reviewed copy. Bake it now, before editing the document "
+            "it annotates, and commit both together: "
+            + "; ".join(f"`{bake_command(rel)}`" for rel in exports)
+        )
+
+
+def _bake_now(root: Path) -> None:
+    """The unbaked exports a shell command (cp, mv, unzip) just left uncommitted."""
+    top = _git(root, "rev-parse", "--show-toplevel")
+    if top is None:
+        return
+    repo = Path(top.strip())
+    try:
+        _say_bake(unbaked_exports(repo, _changed_files(repo, "HEAD", False)))
+    except RuntimeError:
+        return  # no commit yet; the gate still catches it
 
 
 # ---------------------------------------------------------------- branch gate
@@ -296,6 +351,12 @@ def _changed_files(root: Path, base: str | None, all_files: bool) -> list[str]:
     return sorted(n for n in names if (root / n).is_file())
 
 
+def _is_fixture(rel: str) -> bool:
+    """True under `tests/**/fixtures`: an export a test reads is not a review."""
+    parts = PurePosixPath(rel).parts[:-1]
+    return "fixtures" in parts and bool({"test", "tests"} & set(parts[: parts.index("fixtures")]))
+
+
 def unbaked_exports(root: Path, files: list[str]) -> list[str]:
     """Notes exports, at any path, with no `--bake`d `-reviewed.md` beside them.
 
@@ -306,7 +367,7 @@ def unbaked_exports(root: Path, files: list[str]) -> list[str]:
     missing = []
     for rel in files:
         m = EXPORT_DOC_RE.match(PurePosixPath(rel).name)
-        if m is None:
+        if m is None or _is_fixture(rel):
             continue
         folder = (root / rel).parent
         if not any(folder.glob(f"{glob.escape(m.group('doc'))}-*-reviewed.md")):
@@ -341,10 +402,94 @@ def unindexed_reviewed(root: Path, files: list[str], index: str) -> list[str]:
     ]
 
 
-def bake_command(rel: str) -> str:
+def bake_command(rel: str, source: str = "<the document as reviewed>") -> str:
     return (
-        "python3 claude-arsenal/scripts/create_reader.py --input <the document as reviewed> "
+        f"{CREATE_READER} --input {source} "
         f"--notes {rel} --bake --output-dir {PurePosixPath(rel).parent}"
+    )
+
+
+# The digest the reader rendered, as its export's `review-notes` block carries it.
+EXPORT_SOURCE_RE = re.compile(
+    r'^<!--\s*review-notes\s.*?"source":"([0-9a-f]{64})[" ]', re.MULTILINE
+)
+
+
+def _digest(data: bytes) -> str:
+    """`create_reader.source_digest` of file bytes: the text with universal newlines."""
+    return hashlib.sha256(data.replace(b"\r\n", b"\n").replace(b"\r", b"\n")).hexdigest()
+
+
+def _export_digest(path: Path) -> str | None:
+    try:
+        if path.suffix == ".zip":
+            with zipfile.ZipFile(path) as z:
+                name = next((n for n in z.namelist() if n.endswith(".md")), None)
+                text = z.read(name).decode("utf-8", "replace") if name else ""
+        else:
+            text = path.read_text(encoding="utf-8", errors="replace")
+    except (OSError, zipfile.BadZipFile):
+        return None
+    m = EXPORT_SOURCE_RE.search(text)
+    return m.group(1) if m else None
+
+
+def find_source(root: Path, digest: str) -> tuple[str | None, str] | None:
+    """(commit, path) of the Markdown with this digest; commit None for the working tree.
+
+    Searches the tree, then the last 500 commits that touched Markdown, newest first.
+    """
+    for rel in (_git(root, "ls-files", "-z", "--", "*.md") or "").split("\0"):
+        if rel and (root / rel).is_file() and _digest((root / rel).read_bytes()) == digest:
+            return None, rel
+    log = _git(
+        root, "-c", "core.quotepath=off", "log", "-n", "500", "--no-renames",
+        "--diff-filter=AM", "--format=commit %h", "--name-only", "--", "*.md",
+    )  # fmt: skip
+    pairs: list[tuple[str, str]] = []
+    commit = ""
+    for line in (log or "").splitlines():
+        if line.startswith("commit "):
+            commit = line.split()[1]
+        elif line:
+            pairs.append((commit, line))
+    out = subprocess.run(
+        ["git", "-C", str(root), "cat-file", "--batch"],
+        input="".join(f"{c}:{p}\n" for c, p in pairs).encode("utf-8"),
+        capture_output=True,
+        check=False,
+    ).stdout
+    at = 0
+    for pair in pairs:
+        end = out.find(b"\n", at)
+        if end < 0:
+            break
+        head, at = out[at:end].split(), end + 1
+        if head[-1] == b"missing":
+            continue
+        size = int(head[-1])
+        if _digest(out[at : at + size]) == digest:
+            return pair
+        at += size + 1
+    return None
+
+
+def _bake_advice(root: Path, rel: str) -> str:
+    """The bake command, naming the reviewed text when the export's digest finds it."""
+    digest = _export_digest(root / rel)
+    found = find_source(root, digest) if digest else None
+    if found is None:
+        return f"bake it: {bake_command(rel)}"
+    commit, source = found
+    if commit is None:
+        return f"bake it: {bake_command(rel, shlex.quote(source))}"
+    # The whole tree, not just the document: its relative pictures and clips must resolve.
+    tree = "tmp/as-reviewed"
+    return (
+        "the document has moved on; bake the text that was reviewed: "
+        f"git worktree add --detach {tree} {commit} && "
+        f"{{ {bake_command(rel, shlex.quote(f'{tree}/{source}'))}; "
+        f"rc=$?; git worktree remove --force {tree}; (exit $rc); }}"
     )
 
 
@@ -354,7 +499,7 @@ def reviewed(root: Path, base: str | None, all_files: bool, index: str | None) -
     problems = 0
     for rel in unbaked_exports(root, files):
         problems += 1
-        print(f"  ✗ {rel}: no reviewed copy — bake it: {bake_command(rel)}")
+        print(f"  ✗ {rel}: no reviewed copy — {_bake_advice(root, rel)}")
     if index:
         for rel in unindexed_reviewed(root, files, index):
             problems += 1
@@ -362,10 +507,45 @@ def reviewed(root: Path, base: str | None, all_files: bool, index: str | None) -
     return problems
 
 
+def reviewed_cmd(
+    root: Path, base: str | None, all_files: bool, index: str | None, gate: bool
+) -> int:
+    top = _git(root, "rev-parse", "--show-toplevel")
+    if top is None:
+        print("reader_check: not a git repository", file=sys.stderr)
+        return 2
+    root = Path(top.strip())
+    base = base or (None if all_files else _default_base(root))
+    skipped = "reader_check: review-record check skipped:"
+    if gate and base is None:
+        print(f"{skipped} no base branch to compare with", file=sys.stderr)
+        return 0
+    try:
+        n = reviewed(root, base, all_files, index)
+    except RuntimeError as exc:
+        if gate:
+            print(f"{skipped} {exc} (shallow clone?)", file=sys.stderr)
+            return 0
+        print(f"reader_check: cannot list the changed files: {exc}", file=sys.stderr)
+        return 2
+    if n:
+        print(f"reader_check: {n} review record(s) incomplete")
+    elif not gate:
+        print("reader_check: every notes export has its reviewed copy")
+    return 1 if n else 0
+
+
 # ---------------------------------------------------------------- downloads
 
 
-def download_dirs() -> list[Path]:
+def extra_export_dirs(root: Path) -> list[Path]:
+    """`export-dirs` from config.toml plus ARSENAL_EXPORT_DIRS; relative to the repo."""
+    listed = os.environ.get("ARSENAL_EXPORT_DIRS", "").split(os.pathsep)
+    listed += arsenal_config.setting("export-dirs", root)
+    return [root / Path(os.path.expandvars(d)).expanduser() for d in listed if d.strip()]
+
+
+def download_dirs(extra: list[Path] | None = None) -> list[Path]:
     home = Path.home()
     dirs: list[Path] = []
     env = os.environ.get("XDG_DOWNLOAD_DIR", "").strip()
@@ -381,6 +561,7 @@ def download_dirs() -> list[Path]:
         if out:
             dirs.append(Path(out))
     dirs += [home / n for n in DOWNLOAD_NAMES]
+    dirs += extra or []
     seen: list[Path] = []
     for d in dirs:
         # xdg-user-dir answers $HOME for an unset directory; that is not a Downloads folder.
@@ -435,7 +616,8 @@ def stray_exports(root: Path, all_projects: bool = False) -> list[Path]:
     tracked_zips = {PurePosixPath(n).stem for n in files if n.endswith(".zip")}
     prefixes = _project_prefixes(root)
     found = []
-    for d in download_dirs():
+    top = (_git(root, "rev-parse", "--show-toplevel") or "").strip()
+    for d in download_dirs(extra_export_dirs(Path(top) if top else root)):
         notes = set(d.glob("*-notes-*.md")) | set(d.glob("*-notes.md")) | set(d.glob("*-notes.zip"))
         for f in sorted(notes):
             if f.stem in tracked and not (
@@ -479,29 +661,25 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--base", help="ref to diff against (default: the remote default branch)")
     r.add_argument("--all", action="store_true", help="check every export, changed or not")
     r.add_argument("--index", help="file that must link every -reviewed.md (e.g. a reviews page)")
+    r.add_argument("--gate", action="store_true", help="skip, don't fail, when no base resolves")
     d = sub.add_parser("downloads", help="reviewer exports left in a Downloads folder")
     d.add_argument("--all", action="store_true", help="any project's exports, not only this one's")
     args = parser.parse_args(argv)
     root = Path.cwd()
     if args.cmd == "hook":
         return hook(sys.stdin.read())
+    if args.cmd in ("branch", "reviewed") and not args.index:
+        top = _git(root, "rev-parse", "--show-toplevel")
+        try:
+            values, _ = arsenal_config.load(Path(top.strip()) if top else root)
+        except arsenal_config.ConfigError as exc:
+            print(f"reader_check: {exc}", file=sys.stderr)
+            return 2
+        args.index = values["review-index"] or None
     if args.cmd == "branch":
         return branch(root, args.base, args.all, args.index)
     if args.cmd == "reviewed":
-        top = _git(root, "rev-parse", "--show-toplevel")
-        if top is None:
-            print("reader_check: not a git repository", file=sys.stderr)
-            return 2
-        root = Path(top.strip())
-        base = args.base or (None if args.all else _default_base(root))
-        try:
-            n = reviewed(root, base, args.all, args.index)
-        except RuntimeError as exc:
-            print(f"reader_check: cannot list the changed files: {exc}", file=sys.stderr)
-            return 2
-        ok = "every notes export has its reviewed copy"
-        print(f"reader_check: {n} review record(s) incomplete" if n else f"reader_check: {ok}")
-        return 1 if n else 0
+        return reviewed_cmd(root, args.base, args.all, args.index, args.gate)
     for line in downloads_warnings(root, args.all):
         print(f"  ⚠ {line}")
     return 0

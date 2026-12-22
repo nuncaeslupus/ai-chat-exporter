@@ -18,6 +18,25 @@ being a changelog nobody reads.
 
 Format: `## [X.Y.Z] - YYYY-MM-DD`, newest first, plain bullets below.
 
+## [5.67.0] - 2026-12-21
+
+- **A notes export without its reviewed copy now fails `fast_gate.sh`**, at both levels, even with no gate declared, so review rounds catch it without adding anything to `host-gate`; `open_task_pr.sh` runs `fast_gate.sh` only when a `host-gate` is declared. Only exports the branch brings are checked; with no base to compare with (a shallow clone, no default branch) the check is skipped with a warning.
+- **The session is told to bake an export as it lands**: the reader hook now also runs on Bash (a copied or unzipped export), registered by `/init`.
+- **The failure names the reviewed text.** When the document has moved on, it prints the `git worktree` command that bakes the version the export annotates, pictures included.
+- **New settings:** `review-index` (a page that must link every `-reviewed.md`, the config form of `--index`) and `export-dirs` (folders searched beside Downloads for exports the repo does not hold; `ARSENAL_EXPORT_DIRS` adds more).
+- Exports under `tests/**/fixtures` are no longer reported as unbaked reviews.
+
+## [5.66.1] - 2026-12-21
+
+- **Claims no longer break when the default branch ref is missing.** `claim_task.sh` and `claim_review.sh` now anchor on HEAD with a clean one-line sha instead of sending invalid JSON when `origin/<default>` has not been fetched (#721).
+- **`pr_audit` reads each reviewer's latest review.** An approval after changes-requested from the same reviewer no longer blocks the PR, and the converse now does (#722).
+- **`pr_audit` honours `ARSENAL_HOME`.** A relocated host tree's `merge-policy`, reviewer identity and review preset are now read, so `merge-policy = "never"` can no longer fall back to `after-ci` and clear a PR (#718).
+- **`pr_audit` no longer reports live claims as abandoned.** A claim whose PR branch is `arsenal/<id>-<slug>`, or a retry `<id>.a<N>`, now counts as having an open PR (#719).
+- **`merge_ready.sh` reads every page and fails closed.** A failing check run or review beyond the first 30 now blocks, and a failed review-thread query stops the merge check instead of reading as "no threads" (#723).
+- **`pin-check` no longer lies.** A CRLF source keeps its bytes through the revert cycle, and a mutation that breaks the import or collection (pytest exit 2-5) is reported INCONCLUSIVE rather than PINNED (#724).
+- **`host_setup.sh` no longer loses or corrupts the worker's files.** Non-ASCII paths are reverted and restored, `eol=crlf` and LFS-style files come back byte-for-byte, and a failed revert or restore now exits 1 instead of printing `ok` (#720).
+- **Host skills at `skills/<name>/` are now checked.** A product skill at the repo root gets the skill-workshop rubric in `fast_gate.sh` and the load-skill-workshop guard on edits, like `.claude/skills/` and `plugins/*/skills/`; `/init` vendors skill-workshop for such a repo (#737).
+
 ## [5.66.0] - 2026-12-21
 
 - **Screens reviews can show motion.** Write a clip like a picture,

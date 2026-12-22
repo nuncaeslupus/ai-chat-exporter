@@ -25,10 +25,16 @@ Two mechanisms make this hold without anyone remembering it:
   from its current content (the reader embeds a digest of what it rendered).
   `ship` treats that as No-Go; a host that wants it on every PR adds it to
   `host-gate` in `arsenal/config.toml`. The same gate fails on a notes export, at
-  any path, with no `--bake`d `-reviewed.md` beside it (below); `reader_check.py
-  reviewed [--index <file>]` runs only that part, and `--index` also fails on a
-  `-reviewed.md` the host's page of review rounds does not link. The session-start
-  board names each unbaked export it finds.
+  any path, with no `--bake`d `-reviewed.md` beside it (below; exports under
+  `tests/**/fixtures` are test data). When the export's source digest finds the reviewed
+  text in history, the message gives the `git worktree` command that bakes it.
+- **Review rounds and PRs** — `bin/fast_gate.sh` runs `reader_check.py reviewed`, only the
+  export half, skipped with a warning when no base resolves. `review-index = "<page>"` in `arsenal/config.toml` (or `--index <page>`)
+  also fails on a `-reviewed.md` your page of review rounds does not link.
+- **On arrival** — the same hook, on Write and on a Bash command naming `-notes`, tells
+  the session to bake a new export before editing the document. `reader_check.py
+  downloads` and the session-start board name exports the repo does not hold, in
+  Downloads, `export-dirs` (config) and `ARSENAL_EXPORT_DIRS`, and unbaked ones it does.
 
 ## Any document that specifies or plans work gets a reader
 

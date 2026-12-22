@@ -49,6 +49,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 
@@ -123,13 +124,19 @@ def _records(value: object) -> list[dict[str, Any]]:
     return [item for item in value if isinstance(item, dict)]
 
 
+def _config_file(repo_root: Path) -> Path:
+    """The host config, resolved the way arsenal_config does (ARSENAL_HOME relocates it)."""
+    home = os.environ.get("ARSENAL_HOME") or arsenal_config.DEFAULTS["home"]
+    return arsenal_config._config_path(repo_root, str(home))
+
+
 def read_policy(repo_root: Path) -> str:
     """`merge-policy` from arsenal/config.toml, or the bundle default.
 
     Read here rather than shelled out to `arsenal_config.py` so a fleet audit of
     forty PRs is one file read and not forty subprocesses.
     """
-    config = repo_root / "arsenal" / "config.toml"
+    config = _config_file(repo_root)
     if not config.is_file():
         return "after-ci"
     try:
@@ -149,7 +156,7 @@ def read_reviewer_identity(repo_root: Path) -> str:
     never quietly read as the default — a typo for `distinct-login` that fell
     back to `distinct-session` would silently loosen who may clear a PR.
     """
-    config = repo_root / "arsenal" / "config.toml"
+    config = _config_file(repo_root)
     if not config.is_file():
         return "distinct-session"
     try:
@@ -172,7 +179,7 @@ def read_review_cfg(repo_root: Path) -> dict[str, Any] | None:
     `[review]` table is read on its own first, so a host with no preset is never
     held to validation of keys pr_audit did not read before.
     """
-    config = repo_root / "arsenal" / "config.toml"
+    config = _config_file(repo_root)
     if not config.is_file():
         return None
     try:
@@ -528,6 +535,24 @@ def review_state(
     return marker
 
 
+def _latest_reviews(reviews: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Each reviewer's latest decisive review, as GitHub reads them.
+
+    A reviewer who requested changes and then approved (or the converse) has one
+    standing verdict, the later one. A DISMISSED review withdraws the earlier
+    verdict. Reviews arrive oldest first; one with no login stands alone.
+    """
+    latest: dict[Any, dict[str, Any]] = {}
+    for index, review in enumerate(reviews):
+        if review.get("state") not in REVIEW_VERDICTS | {"DISMISSED"}:
+            continue
+        login = _dig(review, "user", "login")
+        key = ("login", login) if login else ("anon", index)
+        latest.pop(key, None)
+        latest[key] = review
+    return [r for r in latest.values() if r.get("state") in REVIEW_VERDICTS]
+
+
 def _github_review_state(pr: dict[str, Any], head: str) -> tuple[str, str]:
     """(state, detail) from GitHub's own reviews and threads on `head`.
 
@@ -552,7 +577,7 @@ def _github_review_state(pr: dict[str, Any], head: str) -> tuple[str, str]:
     open_threads = [t for t in threads if not t.get("resolved")]
     caveat = "" if known else "; thread state unavailable on this channel"
 
-    reviews = [r for r in _records(pr.get("reviews")) if r.get("state") in REVIEW_VERDICTS]
+    reviews = _latest_reviews(_records(pr.get("reviews")))
     if not reviews:
         # Open threads with no verdict is still "nobody has reviewed this": the
         # unresolved count is the more useful thing to say about it.
@@ -683,6 +708,21 @@ def audit_pr(
     return result
 
 
+def _branch_is_task(segment: str, task_id: str) -> bool:
+    """Whether the last branch segment names `task_id`.
+
+    open_task_pr.sh cuts `arsenal/<id>-<slug>` and a retry is `<id>.a<N>`, so the
+    id is a prefix ending at `-` or `.a<N>`, not the whole segment.
+    """
+    if not task_id:
+        return False
+    return (
+        segment == task_id
+        or segment.startswith(f"{task_id}-")
+        or bool(re.fullmatch(rf"{re.escape(task_id)}\.a\d+(-.*)?", segment))
+    )
+
+
 def stale_claims(
     claims: Iterable[dict[str, Any]], audits: list[dict[str, Any]], stale_hours: float
 ) -> list[dict[str, Any]]:
@@ -693,13 +733,15 @@ def stale_claims(
     next ref. The cost is that the ref outlives the work, so nothing anywhere
     says "this task is claimed and no session is on it". This does.
     """
-    open_tasks = {a.get("branch", "").rsplit("/", 1)[-1] for a in audits}
+    segments = [str(a.get("branch", "")).rsplit("/", 1)[-1] for a in audits]
     open_prs = {a.get("number") for a in audits}
     stale = []
     for claim in claims:
         task_id = str(claim.get("task_id") or claim.get("ref", "").rsplit("/", 1)[-1])
+        # A retry claim is `<id>.a<N>`; its work is on the same task's branch.
+        base_id = re.sub(r"\.a\d+$", "", task_id)
         age = _age_hours(claim.get("created_at"))
-        if claim.get("pr") in open_prs or task_id in open_tasks:
+        if claim.get("pr") in open_prs or any(_branch_is_task(seg, base_id) for seg in segments):
             continue
         if age is None or age < stale_hours:
             continue

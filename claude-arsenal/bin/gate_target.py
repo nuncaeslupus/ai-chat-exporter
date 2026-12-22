@@ -32,6 +32,7 @@ since its contents are not read. This raises the cost of an accidental bypass; i
 from __future__ import annotations
 
 import json
+import os
 import posixpath
 import re
 import shlex
@@ -45,6 +46,26 @@ import sys
 # allows — spaces included. Ending it at `/` keeps the match on a path
 # boundary, so `notplugins/core/skills/x` is not mistaken for a skill.
 SKILL_PATH = re.compile(r"^(?:.*/)?(?:\.claude/skills|plugins/[^/]+/skills)/[^/]+(?:/.*)?$")
+
+# A host's own product skill at the repo root: `skills/<name>/...`. Matched only
+# RELATIVE to the project root (absolute paths are relativised first), so a
+# `skills/` directory elsewhere on the machine, or inside a dependency, is not
+# mistaken for the host's. Purely lexical, like the rest of this file.
+ROOT_SKILL_PATH = re.compile(r"^skills/[^/]+(?:/.*)?$")
+
+
+def _project_relative(path: str) -> str:
+    """`path` relative to the project root when it lies inside it, else unchanged."""
+    root = (os.environ.get("CLAUDE_PROJECT_DIR") or "").rstrip("/")
+    if root and path.startswith(root + "/"):
+        return path[len(root) + 1 :]
+    return path
+
+
+def is_skill_path(path: str) -> bool:
+    """Whether `path` is inside a skill folder: any of the three layouts."""
+    return bool(SKILL_PATH.match(path) or ROOT_SKILL_PATH.match(_project_relative(path)))
+
 
 # The same shape, found anywhere inside a larger string (an interpreter script).
 # Inside an interpreter argument the prefix is unknowable, so only the marker
@@ -507,7 +528,7 @@ def _names_skill_path(dest: str, cwd: str = "") -> str:
     `cd plugins/core/skills/init`, a bare `SKILL.md` is that skill's file.
     """
     candidate = posixpath.normpath(posixpath.join(cwd, dest.strip("'\"")))
-    return candidate if SKILL_PATH.match(candidate) else ""
+    return candidate if is_skill_path(candidate) else ""
 
 
 def _destinations(cmd: list[str]) -> list[str]:

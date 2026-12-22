@@ -104,8 +104,8 @@ def purge_bytecode(roots: list[Path]) -> int:
     return gone
 
 
-def run_test(test: str, roots: list[Path], extra: list[str], cwd: Path) -> tuple[bool, str]:
-    """Run the scoped test in a FRESH subprocess. Returns (passed, last output).
+def run_test(test: str, roots: list[Path], extra: list[str], cwd: Path) -> tuple[int, str]:
+    """Run the scoped test in a FRESH subprocess. Returns (pytest exit code, last output).
 
     Fresh, always, and this is failure mode 2: a module that is already imported
     is not re-read no matter what is on disk, so anything that evaluates the
@@ -122,10 +122,10 @@ def run_test(test: str, roots: list[Path], extra: list[str], cwd: Path) -> tuple
     except subprocess.TimeoutExpired as exc:
         raise PinCheckError(f"the scoped test did not finish in 30 minutes: {exc}") from exc
     tail = (proc.stdout or "")[-2000:] + (proc.stderr or "")[-500:]
-    return proc.returncode == 0, tail.strip()
+    return proc.returncode, tail.strip()
 
 
-def plan_mutation(source: Path, old: str, new: str, expect_count: int | None) -> tuple[str, int]:
+def plan_mutation(source: Path, old: str, new: str, expect_count: int | None) -> tuple[bytes, int]:
     """Validate the mutation before anything is written. Returns (original, count).
 
     Failure mode 3 lives here. A `sed` that matches nothing mutates nothing, and
@@ -135,8 +135,11 @@ def plan_mutation(source: Path, old: str, new: str, expect_count: int | None) ->
     about — three call sites mutated at once is a different experiment from the
     one being run.
     """
-    original = source.read_text(encoding="utf-8")
-    count = original.count(old)
+    # Bytes, not text: universal newlines would leave a CRLF file LF after the
+    # cycle while the restore check, comparing decoded text, said `restored`.
+    original = source.read_bytes()
+    old_b, new_b = old.encode("utf-8"), new.encode("utf-8")
+    count = original.count(old_b)
     if count == 0:
         raise NotMutated(f"{source}: the target string is not in the file")
     if expect_count is not None and count != expect_count:
@@ -144,7 +147,7 @@ def plan_mutation(source: Path, old: str, new: str, expect_count: int | None) ->
             f"{source}: expected {expect_count} occurrence(s) of the target, found {count} — "
             "mutating all of them is a different experiment"
         )
-    mutated = original.replace(old, new)
+    mutated = original.replace(old_b, new_b)
     if mutated == original:
         raise NotMutated(f"{source}: replacing the target changed nothing (old == new?)")
     return original, count
@@ -154,8 +157,8 @@ class NotMutated(PinCheckError):
     """The target was not there, so nothing was tested. Not a verdict."""
 
 
-def _write(source: Path, text: str) -> None:
-    source.write_text(text, encoding="utf-8")
+def _write(source: Path, data: bytes) -> None:
+    source.write_bytes(data)
     # Belt and braces for failure mode 1: even with caches purged and bytecode
     # writing off, anything else that caches on (mtime, size) — an editor, a
     # watcher, a build tool — sees a file that genuinely changed.
@@ -187,8 +190,8 @@ def check(
     # The baseline comes first and is not optional. A scoped test that is already
     # red at the head goes red under any mutation, and reading that as PINNED is
     # a false confirmation — the one direction this tool must never get wrong.
-    baseline_ok, baseline_out = run_test(test, roots, extra, cwd)
-    if not baseline_ok:
+    baseline_rc, baseline_out = run_test(test, roots, extra, cwd)
+    if baseline_rc != 0:
         return {
             "verdict": "INCONCLUSIVE",
             "exit": INCONCLUSIVE,
@@ -199,16 +202,16 @@ def check(
 
     # Failure mode 4: the original is on disk, outside this process, for the
     # whole window in which the tree is mutated.
-    sentinel.write_text(original, encoding="utf-8")
+    sentinel.write_bytes(original)
     restored = False
     try:
-        _write(source, original.replace(old, new))
-        if source.read_text(encoding="utf-8") == original:
+        _write(source, original.replace(old.encode("utf-8"), new.encode("utf-8")))
+        if source.read_bytes() == original:
             raise PinCheckError(f"{source}: the mutation did not reach the file")
-        mutated_ok, mutated_out = run_test(test, roots, extra, cwd)
+        mutated_rc, mutated_out = run_test(test, roots, extra, cwd)
     finally:
         _write(source, original)
-        restored = source.read_text(encoding="utf-8") == original
+        restored = source.read_bytes() == original
         if restored:
             sentinel.unlink(missing_ok=True)
 
@@ -225,8 +228,8 @@ def check(
         # Off by default because it is a third run of the suite for a question
         # the byte comparison above already answered for the FILE. It is worth
         # paying when something outside this script also caches the tree.
-        again_ok, again_out = run_test(test, roots, extra, cwd)
-        if not again_ok:
+        again_rc, again_out = run_test(test, roots, extra, cwd)
+        if again_rc != 0:
             return {
                 "verdict": "INCONCLUSIVE",
                 "exit": INCONCLUSIVE,
@@ -235,7 +238,21 @@ def check(
                 "output": again_out,
             }
 
-    if mutated_ok:
+    if mutated_rc not in (0, 1):
+        # pytest exits 1 when tests FAILED; 2-5 are interrupted, internal, usage
+        # or no-tests-collected. A mutation that breaks the import (a syntax or
+        # import error) exits 2 and is a broken tree, not a test that noticed.
+        return {
+            "verdict": "INCONCLUSIVE",
+            "exit": INCONCLUSIVE,
+            "occurrences": count,
+            "detail": (
+                f"the mutated run errored (pytest exit {mutated_rc}) instead of failing a "
+                "test — a collection or import error is not evidence the test pins the claim"
+            ),
+            "output": mutated_out,
+        }
+    if mutated_rc == 0:
         return {
             "verdict": "NOT PINNED",
             "exit": NOT_PINNED,

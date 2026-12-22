@@ -514,6 +514,17 @@ SETTINGS: dict[str, Setting] = {
     # nothing at all once each is set or this is raised past it. Empty means
     # BASELINE. `/init` seeds it with the installing version, so a fresh host
     # is not told about keys its own template just showed it.
+    # A page of the host's review rounds. When named, reader_check.py's
+    # `reviewed` (and `branch`, and fast_gate.sh) fails on a -reviewed.md it
+    # does not link.
+    "review-index": Setting(
+        "", "5.67.0", "Markdown page that must link every -reviewed.md; empty = not checked."
+    ),
+    # Where else reviewers leave their notes exports, beside Downloads: a
+    # shared or synced folder. ARSENAL_EXPORT_DIRS adds more for one machine.
+    "export-dirs": Setting(
+        [], "5.67.0", "Extra folders searched for notes exports the repo does not hold."
+    ),
     "config-acknowledged": Setting(
         "", "5.7.0", "Newest bundle version whose new settings this host has acknowledged."
     ),
@@ -627,6 +638,8 @@ READERS = {
     "review.approval-medium": "plugins/core/skills/init/assets/scripts/review_policy.py",
     "review.approval-high": "plugins/core/skills/init/assets/scripts/review_policy.py",
     # Read here, by new_settings() below; init.py prints what it returns.
+    "review-index": "plugins/core/skills/init/assets/scripts/reader_check.py",
+    "export-dirs": "plugins/core/skills/init/assets/scripts/reader_check.py",
     "config-acknowledged": "plugins/core/skills/init/assets/scripts/arsenal_config.py",
     "setup-interview": "plugins/core/skills/init/scripts/init.py",
     # `home` is the exception, and the only one: it names the directory holding
@@ -786,6 +799,11 @@ def load(repo_root: Path | None = None) -> tuple[dict[str, Any], dict[str, str]]
                 f"{key}: {values[key]!r} is not auto, agent, human:<1-9> or human-after "
                 f"(from {sources[key]})"
             )
+    if not isinstance(values["review-index"], str):
+        raise ConfigError(
+            f"review-index must be a path string, got {values['review-index']!r} "
+            f"(from {sources['review-index']})"
+        )
     for key in (
         "risk-paths",
         "bot-triggers",
@@ -793,6 +811,7 @@ def load(repo_root: Path | None = None) -> tuple[dict[str, Any], dict[str, str]]
         "review.always-human-paths",
         "review.low-paths",
         "queue.append-only",
+        "export-dirs",
     ):
         if not isinstance(values[key], list) or not all(isinstance(v, str) for v in values[key]):
             raise ConfigError(

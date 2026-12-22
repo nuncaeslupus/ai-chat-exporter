@@ -74,8 +74,9 @@ if ! git cat-file -e "${HEAD_SHA}^{commit}" 2>/dev/null; then
             | sed "s#^${REMOTE}/##")"
     fi
     default_branch="${default_branch:-main}"
-    anchor="$(git rev-parse "refs/remotes/${REMOTE}/${default_branch}" 2>/dev/null \
-        || git rev-parse HEAD 2>/dev/null)"
+    # --verify -q: a plain rev-parse echoes the unresolved ref to stdout (rc=128).
+    anchor="$(git rev-parse --verify -q "refs/remotes/${REMOTE}/${default_branch}^{commit}" 2>/dev/null \
+        || git rev-parse --verify -q HEAD 2>/dev/null)"
     [[ -z "${anchor}" ]] && _fail "cannot resolve a commit to anchor the review claim"
 fi
 
