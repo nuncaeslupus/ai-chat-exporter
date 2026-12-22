@@ -78,7 +78,7 @@
       "name": "publish",
       "default": false,
       "core": false,
-      "blurb": "getting a public repository safe for strangers and ready to be shared",
+      "blurb": "getting a public repository safe to share, and building and listing MCP servers",
       "skills": [
         {
           "name": "public-ready",
@@ -87,6 +87,10 @@
         {
           "name": "showcase",
           "description": "Audits and scaffolds a public repo's visible craft — README layout, badges, Scorecard, pinned actions, community files, llms.txt, CITATION.cff, a promo video GIF kept current. Use when the user writes or reorders a README, or wants a repo to look well built or be found. Not for security settings (public-ready)."
+        },
+        {
+          "name": "tool-server",
+          "description": "Designs, audits and publishes MCP servers — tool names, descriptions, schemas, errors, security, server.json, and the MCP Registry, Glama and mcprush listings with their badges. Use when the user builds an MCP server, or wants one listed or scored higher. Not for README layout (showcase) or the PyPI release (pypi-release)."
         }
       ]
     },

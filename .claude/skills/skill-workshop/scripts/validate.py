@@ -176,6 +176,10 @@ CANONICAL_ARGS = {
     "--demo",
     "--hero",
     "--force",
+    # A server to start and inspect (tool-server).
+    "--command",
+    # A finding the project has decided to keep, so a CI gate can stay on.
+    "--accept",
     # Output / verbosity
     "--json",
     "--format",
