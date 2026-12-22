@@ -1,28 +1,48 @@
+# README promo: one chat, from a broken copy and paste to a clean file.
 version: 1
-title: AI Chats Exporter in 30 seconds
+title: "AI Chats Exporter: keep your AI chats as clean files"
 description: >-
-  Export a ChatGPT, Claude or Gemini conversation from the browser: one click or
-  Ctrl+Shift+E, six formats, nothing leaves the browser.
+  Copy and paste breaks the code and tables of a chat. The extension exports the open ChatGPT,
+  Claude or Gemini conversation in one click or Ctrl+Shift+E, to six formats, in the browser.
 preset: readme-gif
 theme: theme.yaml
 defaults: { transition: fade, pace: hold }
 scenes:
-  # 1. What it does.
-  - dur: 5
+  # Why: what it is for.
+  - id: why
+    dur: 4.4
     canvas:
-      size: [800, 450]
       elements:
-        - { id: logo, type: image, src: assets/icon-128.png, at: [368, 88, 64, 64] }
-        - { id: name, type: text, text: AI Chats Exporter, font: heading, size: 54, weight: 800, align: center, at: [0, 170, 800, 70] }
-        - { id: s1, type: text, text: "Exports ChatGPT, Claude and Gemini chats", size: 26, align: center, at: [0, 262, 800, 36] }
-        - { id: s2, type: text, text: "to Markdown, PDF, HTML, Word, text or JSON", size: 26, align: center, color: accent, at: [0, 304, 800, 36] }
+        - { id: logo, type: image, src: assets/icon-128.png, at: [203, 62, 52, 52] }
+        - { id: name, type: text, text: AI Chats Exporter, font: heading, size: 36, weight: 800, at: [267, 62, 390, 52] }
+        - { id: big, type: text, text: "Keep your AI chats\nas clean files", font: heading, size: 46, weight: 800, align: center, at: [30, 150, 740, 119] }
+        - { id: sub, type: text, text: "From ChatGPT, Claude and Gemini\nto Markdown, PDF, Word and more.", size: 23, weight: 500, align: center, color: dim, at: [50, 299, 700, 72] }
       timeline:
-        - { at: 0, target: logo, action: pop-in, dur: 0.5 }
-        - { at: 0.2, target: name, action: fade-in, dur: 0.6 }
-        - { at: 1.0, target: s1, action: fade-in, dur: 0.5 }
-        - { at: 1.6, target: s2, action: fade-in, dur: 0.5 }
+        - { at: 0.1, target: logo, action: pop-in, dur: 0.4 }
+        - { at: 0.3, target: name, action: fade-in, dur: 0.4 }
+        - { at: 0.7, target: big, action: slide-in, from: bottom, by: 40, dur: 0.5 }
+        - { at: 1.3, target: sub, action: fade-in, dur: 0.5 }
+  # The problem: what copy and paste leaves.
+  - id: problem
+    dur: 4.4
+    canvas:
+      elements:
+        - { id: head, type: text, text: "Copy and paste breaks it", font: heading, size: 36, weight: 800, align: center, at: [0, 34, 800, 50] }
+        - { id: win, type: frame-window, skin: macos-light, title: notes.txt, at: [110, 108, 580, 210] }
+        - { id: t, type: text, in: win, font: code, size: 17, color: "#1f2937", text: "Use sorted() or .sort(): nums = [3, 1, 2]\nprint(sorted(nums)) # [1, 2, 3] Method\nReturns sorted(x) new list .sort() None", at: [26, 34, 528, 90] }
+        - { id: b1, type: badge, text: "no code block", color: accent, at: [186, 350] }
+        - { id: b2, type: badge, text: "no table", color: accent, at: [386, 350] }
+        - { id: b3, type: badge, text: "all run together", color: accent, at: [520, 350] }
+      timeline:
+        - { at: 0.1, target: head, action: fade-in, dur: 0.4 }
+        - { at: 0.5, target: win, action: fade-in, dur: 0.3 }
+        - { at: 0.8, target: t, action: fade-in, dur: 0.3 }
+        - { at: 1.7, target: b1, action: pop-in, dur: 0.3 }
+        - { at: 2.1, target: b2, action: pop-in, dur: 0.3 }
+        - { at: 2.5, target: b3, action: pop-in, dur: 0.3 }
+    overlays: [{ type: footnote, text: "Illustration" }]
   # 2. A chat in the browser; the cursor clicks the extension icon.
-  - dur: 5.5
+  - dur: 5.2
     canvas:
       size: [800, 450]
       elements:
@@ -46,7 +66,7 @@ scenes:
         - { at: +0, target: ptr, action: click }
         - { at: +0, target: ext, action: pulse, dur: 0.6 }
   # 3. The shortcut: Ctrl+Shift+E, and the file lands.
-  - dur: 4.5
+  - dur: 3.9
     canvas:
       size: [800, 450]
       elements:
@@ -61,7 +81,7 @@ scenes:
         - { at: 2.0, target: file, action: slide-in, from: top, by: 120, dur: 0.6 }
         - { at: +0.1, target: done, action: stick, dur: 0.6 }
   # 4. One chat, six formats.
-  - dur: 5.5
+  - dur: 4.7
     canvas:
       size: [800, 450]
       elements:
@@ -89,7 +109,7 @@ scenes:
         - { at: 2.4, target: f5, action: slide-in, from: left, by: 360, dur: 0.5 }
         - { at: 2.7, target: f6, action: slide-in, from: left, by: 520, dur: 0.5 }
   # 5. Private by design.
-  - dur: 4
+  - dur: 3.4
     canvas:
       size: [800, 450]
       elements:
@@ -100,7 +120,7 @@ scenes:
         - { at: 0, target: lock, action: pop-in, dur: 0.5 }
         - { at: 0.5, target: l1, action: fade-in, dur: 0.5 }
         - { at: 1.4, target: l2, action: fade-in, dur: 0.5 }
-  - dur: 6
+  - dur: 4.0
     outro:
       text: AI Chats Exporter
       sub: For Chrome and Firefox

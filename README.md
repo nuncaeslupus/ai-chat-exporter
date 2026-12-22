@@ -24,7 +24,7 @@ code blocks, tables, math, citations and artifacts. AI Chats Exporter and Printe
 Edge and Firefox extension that reads the open conversation, keeps its structure,
 and writes a clean file. Everything runs locally in your browser; there is no backend.
 
-<p align="center"><img src="https://raw.githubusercontent.com/nuncaeslupus/ai-chat-exporter/demo/demo.gif" alt="Promo video: a chat in the browser and the extension icon clicked, the Ctrl+Shift+E shortcut saving the file, one chat exported to Markdown, PDF, web page, Word, text and JSON, and private by design" width="820"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/nuncaeslupus/ai-chat-exporter/demo/demo.gif" alt="Promo video: copy and paste breaks a chat's code and table; one click on the extension icon or Ctrl+Shift+E saves a clean file, in Markdown, PDF, HTML, Word, text or JSON, all in the browser with no backend" width="820"></p>
 <p align="center"><sub><a href="https://raw.githubusercontent.com/nuncaeslupus/ai-chat-exporter/demo/demo.mp4">Full-quality video (MP4)</a></sub></p>
 
 ## Quick start
