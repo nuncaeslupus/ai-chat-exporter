@@ -18,6 +18,10 @@ being a changelog nobody reads.
 
 Format: `## [X.Y.Z] - YYYY-MM-DD`, newest first, plain bullets below.
 
+## [5.69.1] - 2026-12-22
+
+- **`showcase` now plans the demo video before writing it.** Its storyboard reference links reelspec's promo guide: read the repo, choose 3 to 5 features, agree a plain-words outline with the user, then build. The general advice lives only there; the rules specific to a README GIF stay in the skill.
+
 ## [5.69.0] - 2026-12-22
 
 - **`tool-server` now adds its audit to the project's CI** when it creates or fixes an MCP server, so a tool without a description or a read/write hint fails the pull request. `--accept "<check>"` keeps the gate on when the project leaves one gap on purpose, such as a tool name that callers already use.
