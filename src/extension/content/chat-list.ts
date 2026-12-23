@@ -10,7 +10,7 @@
 
 import { ClaudeApiService } from '../../core/services/claude-api-service';
 import type { Platform } from '../../core/types';
-import type { ChatListItem } from '../../shared/bulk';
+import { CLAUDE_CHATS_PER_PAGE, type ChatListItem } from '../../shared/bulk';
 import { whenVisible } from './chat-ready';
 
 interface ChatListSelectors {
@@ -38,6 +38,8 @@ export const MAX_LIST_PAGES = 1000;
 /** How long the site gets to deliver the next page before the list counts as complete. */
 export const LIST_WAIT_MS = 5000;
 const POLL_MS = 150;
+/** Chats each page of Claude's list shares with the one before. */
+const PAGE_OVERLAP = 5;
 
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -67,10 +69,12 @@ function scrollerOf(link: Element | null): HTMLElement | null {
  * Claude's list comes from the API the extension already reads artifacts and
  * projects from, so it does not depend on how much of it the page shows.
  *
- * The paging has not been checked live. Hence the offset grows by what came
- * back, not by what was asked for, and a page with nothing new ends the list,
- * which also covers a server that ignores the offset. A page that fails is an
- * error: a list cut short would look complete.
+ * The paging has not been checked live, and a list cut short would look
+ * complete, so whatever does not fit the guess is an error. Pages overlap, so
+ * a chat deleted meanwhile does not make the offset skip one, and the list ends
+ * at a page that holds no more than the overlap. A longer page with nothing new
+ * means the offset is ignored: fine only if the limit is too, and everything
+ * came at once.
  */
 async function readClaudeChats(
   onProgress: (found: number) => void,
@@ -90,8 +94,14 @@ async function readClaudeChats(
       const title = name.replace(/\s+/g, ' ').trim();
       found.set(uuid, { id: uuid, title: title || uuid, url: `https://claude.ai/chat/${uuid}` });
     }
-    if (found.size === before) break;
-    offset += chats.length;
+    if (found.size === before) {
+      if (chats.length > PAGE_OVERLAP && chats.length <= CLAUDE_CHATS_PER_PAGE) {
+        throw new Error('The Claude chat list repeats itself');
+      }
+      break;
+    }
+    // By what came back, not by what was asked for: a server may cap the limit.
+    offset += Math.max(1, chats.length - PAGE_OVERLAP);
     onProgress(found.size);
   }
   return [...found.values()];

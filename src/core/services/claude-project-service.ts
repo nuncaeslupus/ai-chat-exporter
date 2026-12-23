@@ -45,9 +45,15 @@ export function extractProjectId(url: string): string | null {
   }
 }
 
+const listIn = (value: unknown): unknown =>
+  Array.isArray(value) ? value : (value as { data?: unknown } | null)?.data;
+
+/** Whether the API answered with a list at all, in either of its spellings. */
+export const isApiList = (value: unknown): boolean => Array.isArray(listIn(value));
+
 /** The API answers some lists bare and some as `{ data: [...] }`. */
 function asList(value: unknown): Record<string, unknown>[] {
-  const list = Array.isArray(value) ? value : (value as { data?: unknown } | null)?.data;
+  const list = listIn(value);
   return Array.isArray(list)
     ? list.filter((item): item is Record<string, unknown> => typeof item === 'object' && !!item)
     : [];

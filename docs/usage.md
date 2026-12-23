@@ -80,7 +80,6 @@ except DOCX.
 ### Export Formats
 
 #### PDF
-
 **Best for**: Sharing, archiving, printing
 
 - Paginated document layout
@@ -91,7 +90,6 @@ except DOCX.
 - File size: Medium to large
 
 **Output example**:
-
 ```
 Title: Understanding Neural Networks
 Date: 2026-01-02
@@ -104,7 +102,6 @@ A: A neural network is...
 ```
 
 #### Markdown (.md)
-
 **Best for**: Documentation, editing, version control
 
 - Plain text with formatting markers
@@ -114,8 +111,7 @@ A: A neural network is...
 - File size: Small
 
 **Output example**:
-
-````markdown
+```markdown
 # Understanding Neural Networks
 
 **Date**: 2026-01-02
@@ -129,8 +125,6 @@ A: A neural network is...
 # Code blocks preserved
 import torch
 ```
-````
-
 ```
 
 #### HTML (.html)
@@ -152,15 +146,13 @@ import torch
 
 **Output example**:
 ```
-
 Understanding Neural Networks
 Date: 2026-01-02
 
 Q: What is a neural network?
 
 A: A neural network is...
-
-````
+```
 
 #### JSON (.json)
 **Best for**: Programmatic access, data analysis
@@ -200,7 +192,7 @@ A: A neural network is...
     }
   ]
 }
-````
+```
 
 `exportedAt`, `dateRange` and per-message `timestamp` are local time with an
 explicit UTC offset, not `Z` — the offset round-trips through `new Date()`
@@ -213,7 +205,6 @@ results) are included per message when present, regardless of the
 "Show meta-info" setting.
 
 #### DOCX (.docx)
-
 **Best for**: Editing in Word, sharing with non-technical users
 
 - Microsoft Word format
@@ -222,7 +213,6 @@ results) are included per message when present, regardless of the
 - File size: Medium
 
 **Features**:
-
 - Headings for structure
 - Preserved basic formatting
 - Code blocks as monospace text
@@ -252,7 +242,6 @@ first; plain-text formats are wrapped in a simple monospace page.
    - "Save as PDF" destination for digital copy
 
 **Tips**:
-
 - For better print quality, use PDF export instead
 - Adjust margins if content is cut off
 - Use landscape orientation for wide code blocks
@@ -264,7 +253,6 @@ first; plain-text formats are wrapped in a simple monospace page.
 Click the extension icon in your browser toolbar. The popup contains:
 
 ### Status Display
-
 - The detected platform (ChatGPT, Claude or Gemini), with its logo
 - The conversation title
 - The number of Q&A pairs found
@@ -274,7 +262,6 @@ platforms it does support. If you installed or updated the extension while the
 page was already open, the popup asks you to reload the page first.
 
 ### Actions
-
 - **Format menu** - Markdown, HTML, PDF, Word, Plain Text, JSON
 - **Export** - Download the conversation (or just the pairs you selected) in
   that format
@@ -290,8 +277,8 @@ page was already open, the popup asks you to reload the page first.
 
 ## Keyboard Shortcut
 
-| Action                  | Windows/Linux  | Mac           |
-| ----------------------- | -------------- | ------------- |
+| Action | Windows/Linux | Mac |
+|--------|---------------|-----|
 | Export the conversation | `Ctrl+Shift+E` | `Cmd+Shift+E` |
 
 This is the only shortcut the extension registers. It exports immediately in the
@@ -299,7 +286,6 @@ format you last used (PDF until you have exported once) — it does not open a
 dialog. It only works on a supported platform page.
 
 To change it:
-
 - **Chrome**: `chrome://extensions/shortcuts`
 - **Firefox**: `about:addons` → Gear icon → "Manage Extension Shortcuts"
 
@@ -311,14 +297,14 @@ These are the out-of-the-box values; the Options row and Content row (see
 [Extension Popup](#extension-popup)) let you change the ones marked
 "configurable":
 
-| Setting                                               | Default                                                                        | Configurable?                                      |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------- |
-| Format used by the keyboard shortcut                  | The last format you exported; PDF if you never have                            | No                                                 |
-| Conversation metadata + timestamps ("Show meta-info") | On                                                                             | Yes — toggle in Options                            |
-| Text size                                             | Normal                                                                         | Yes — Compact / Normal / Large in Options          |
-| Filename                                              | `{title}_{date}_{time}`, e.g. `Understanding-Neural-Networks_2026-01-02_14-30` | Yes — drag-and-drop builder in Options → File name |
-| Q&A pairs exported                                    | All                                                                            | Yes — pick specific pairs from the Content row     |
-| Theme                                                 | Auto                                                                           | Yes — Light / Dark / Auto in Settings (gear icon)  |
+| Setting | Default | Configurable? |
+|---------|---------|---------------|
+| Format used by the keyboard shortcut | The last format you exported; PDF if you never have | No |
+| Conversation metadata + timestamps ("Show meta-info") | On | Yes — toggle in Options |
+| Text size | Normal | Yes — Compact / Normal / Large in Options |
+| Filename | `{title}_{date}_{time}`, e.g. `Understanding-Neural-Networks_2026-01-02_14-30` | Yes — drag-and-drop builder in Options → File name |
+| Q&A pairs exported | All | Yes — pick specific pairs from the Content row |
+| Theme | Auto | Yes — Light / Dark / Auto in Settings (gear icon) |
 
 Special characters in the title are sanitized automatically, and the extension
 appends the format's own extension. Timestamps only appear where the platform
@@ -338,7 +324,6 @@ provides them — today that's Claude only.
 ### Context Menu Export
 
 Right-click anywhere on a supported platform page:
-
 1. Right-click on the page
 2. Hover **Export** (or **Print**)
 3. Pick a format from the submenu — the export starts right away
@@ -346,7 +331,6 @@ Right-click anywhere on a supported platform page:
 ### Batch Exporting
 
 One run exports as many chats as you pick, into one ZIP:
-
 1. Open the popup on any page of the site and click **Export several chats**
 2. Keep the chat tab in front while it reads your chat list
 3. Tick the chats you want. Ticks stay when you change the search, and
@@ -366,21 +350,16 @@ document, export it from its project page.
 ### Integrating with Workflows
 
 #### Save to specific folder
-
 Configure browser download settings:
-
 - **Chrome**: `chrome://settings/` → Downloads → Location
 - **Firefox**: `about:preferences` → Files and Applications
 
 #### Auto-organize exports
-
 Use browser download management:
-
 - Chrome: Can auto-organize by file type
 - Firefox: Can prompt for location per download
 
 #### Import into note-taking apps
-
 - **Obsidian**: Save markdown exports to vault folder
 - **Notion**: Import markdown or copy-paste from TXT
 - **Roam**: Use JSON for programmatic import
@@ -391,13 +370,11 @@ Use browser download management:
 ## Tips & Best Practices
 
 ### File Organization
-
 - Use descriptive conversation titles before exporting — the title becomes the
   filename
 - Create a dedicated folder for AI conversation exports
 
 ### Format Selection
-
 - **Long-term archiving**: Use PDF or Markdown
 - **Quick reference**: Use TXT
 - **Data analysis**: Use JSON
@@ -405,19 +382,16 @@ Use browser download management:
 - **Documentation**: Use Markdown
 
 ### Performance
-
 - Large conversations may take a few seconds to export
 - PDF generation is the slowest (it renders and embeds images)
 - JSON/TXT are the fastest
 
 ### Privacy
-
 - Review content before sharing exported files — by default an export
   contains the whole conversation, unless you used the Content row to limit it
 - Exports are saved locally on your device; see [PRIVACY.md](PRIVACY.md)
 
 ### Quality
-
 - For code-heavy conversations, use Markdown or JSON
 - For sharing with non-technical users, use PDF or DOCX
 - For maximum compatibility, use TXT
@@ -427,56 +401,46 @@ Use browser download management:
 ## FAQ
 
 ### Can I export multiple conversations at once?
-
 Yes: see [Batch Exporting](#batch-exporting).
 
 ### Can I export only part of a conversation?
-
 Yes. Open the popup's Content row and pick which Q&A exchanges to include;
 unselected pairs are left out of the export.
 
 ### What happens if I close the page during export?
-
 The export process completes almost instantly for most formats. If interrupted, simply retry the export.
 
 ### Can I edit the conversation before exporting?
-
 No, the extension exports the conversation as-is from the platform. Use DOCX or Markdown format if you want to edit after export.
 
 ### Why is my export file empty?
-
 - Refresh the page and try again
 - Check that the conversation has loaded completely
 - Verify no browser errors in console (F12)
 - Report persistent issues on GitHub
 
 ### Can I export conversations from mobile?
-
 Not currently. Browser extensions are typically desktop-only. Mobile support may come in a future version.
 
 ### Does this work offline?
-
 The extension works if the conversation page is already loaded. However, you need internet to access the AI chat platforms initially.
 
 ### Can I customize the export styling?
-
 Currently, styling is preset for each format. Advanced customization may be added in future versions.
 
 ### What's the maximum conversation size?
-
 There is no built-in limit. Long conversations simply take longer to export, and PDF is the slowest format.
 
 ### Can I export conversation images?
-
 Yes. **PDF** embeds them in the file. **HTML** and **Markdown** link to them at their original URL, so they load only while you are still signed in to the chat provider. **DOCX** and **TXT** put a `[Image: ...]` placeholder in their place, and **JSON** records the URLs as data.
 
 ### Is my data sent to any servers?
-
 Your conversations are never sent to us — the extension has no backend, no analytics and no telemetry, and it sends nothing to any third party.
 
-It does make two kinds of request, both to the chat provider whose page you are already on:
+It does make three kinds of request, all to the chat provider whose page you are already on:
 
 - Exporting from **claude.ai** calls Claude's own API with your existing logged-in session, to fetch artifact content the page does not render in the DOM.
+- **Export several chats** on **claude.ai** asks the same API for your chat list. Only the ids and titles are used.
 - A **PDF** export downloads the conversation's own images from the provider so it can embed them.
 
 Full detail in [PRIVACY.md](PRIVACY.md).

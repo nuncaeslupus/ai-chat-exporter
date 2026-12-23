@@ -13,8 +13,10 @@ import {
 } from '../../shared/messages';
 import type { ExportFormat } from '../../core/types';
 import { toChannelPage } from '../../core/services/claude-channel-service';
+import { CLAUDE_CHATS_PER_PAGE } from '../../shared/bulk';
 import { sendTabMessage } from '../../shared/tab-messaging';
 import {
+  isApiList,
   toClaudeChatNames,
   toClaudeProjectSummary,
   type ClaudeChatName,
@@ -395,8 +397,6 @@ function isClaudeChatsFetchMessage(message: unknown): message is ClaudeChatsFetc
   );
 }
 
-const CLAUDE_CHATS_PER_PAGE = 50;
-
 /** One page of the account's chats. Only ids and names leave the worker. */
 async function handleClaudeChatsFetch(
   request: ClaudeChatsFetchMessage['data']
@@ -405,11 +405,12 @@ async function handleClaudeChatsFetch(
     limit: String(CLAUDE_CHATS_PER_PAGE),
     offset: String(request.offset),
   });
-  return toClaudeChatNames(
-    await getClaudeJson(
-      `https://claude.ai/api/organizations/${request.organizationId}/chat_conversations?${params.toString()}`
-    )
+  const answer = await getClaudeJson(
+    `https://claude.ai/api/organizations/${request.organizationId}/chat_conversations?${params.toString()}`
   );
+  // Read as "no more chats", an answer of another shape would cut the list short.
+  if (!isApiList(answer)) throw new Error('Unexpected answer to the chat list request');
+  return toClaudeChatNames(answer);
 }
 
 /**

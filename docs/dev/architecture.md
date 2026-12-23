@@ -21,9 +21,7 @@ Extension Infrastructure → Services → Core (Parsers/Exporters)
 ## Architecture Layers
 
 ### Core (`src/core/`)
-
 Platform-agnostic business logic:
-
 - **Types**: Conversation, Message, QAPair, Parser/Exporter interfaces
 - **Parsers**: BaseParser + platform implementations (ChatGPT, Claude, Gemini)
 - **Exporters**: BaseExporter + format implementations (PDF, MD, TXT, JSON, DOCX, HTML)
@@ -31,7 +29,6 @@ Platform-agnostic business logic:
   ClaudeApiService, HtmlContentParser
 
 ### Extension (`src/extension/`)
-
 - **Content**: Platform detection, parser initialization, export handling
 - **Background**: Context menus, shortcuts, message routing
 - **Popup**: Status display, quick export, settings
@@ -44,7 +41,6 @@ Platform-agnostic business logic:
   its API instead (`readClaudeChats` there)
 
 ### Shared (`src/shared/`)
-
 - Constants, message types, storage wrapper
 
 ## Core Patterns
@@ -54,7 +50,6 @@ Platform-agnostic business logic:
 **Exporter System**: BaseExporter with format-specific content generation. All exporters work from structured content (paragraphs, code blocks, lists, headings, etc.).
 
 **Structured Content Pipeline**:
-
 ```
 HTML DOM → Parser → Conversation → StructuredConversation → Exporters → File
 ```
@@ -76,7 +71,6 @@ HTML DOM → Parser → Conversation → StructuredConversation → Exporters �
 ## Type System
 
 See `src/core/types/` for full definitions:
-
 - **Conversation**: Message, QAPair, Conversation, Platform
 - **Parser**: IParser interface, PlatformInfo, SelectorSet
 - **Exporter**: IExporter interface, ExportFormat, ExportOptions

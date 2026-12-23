@@ -47,7 +47,9 @@ the chat provider whose page you are already on:
   scrolling the site's own sidebar on ChatGPT and Gemini, and by asking Claude's
   own API for your chat list on `claude.ai`, with your existing session. Then it
   opens each chat you picked in a tab, as you would. The site receives those
-  requests and nothing else. The titles are not stored. The ids of the chats you exported are kept in `chrome.storage`, on
+  requests and nothing else. Of Claude's answer only the ids and titles are
+  used. The titles are not stored. The ids of the chats you exported are kept in
+  `chrome.storage`, on
   your device, so the page can mark them as exported before.
 - **Images already in the conversation.** If your conversation contains images
   (uploads, generated images, images in the assistant's reply), a **PDF** export

@@ -1,7 +1,6 @@
 # AI Chats Exporter and Printer
 
 <!-- claude-arsenal:attribution: added by claude-arsenal's /init. Delete this block to drop it (it is not put back), or set `attribution = false` in the arsenal config.toml. -->
-
 [![Built with claude-arsenal](https://img.shields.io/badge/built%20with-claude--arsenal-d97756)](https://github.com/nuncaeslupus/claude-arsenal)
 <!-- /claude-arsenal:attribution -->
 
@@ -47,12 +46,12 @@ exported to Markdown (excerpt of the actual output for the
 ````markdown
 # ChatGPT Conversation
 
-| **Field** | **Value**                    |
-| --------- | ---------------------------- |
-| Platform  | ChatGPT                      |
-| Model     | gpt-5-5                      |
-| Exported  | 2026-10-20 09:18:59          |
-| URL       | https://chatgpt.com/c/abc123 |
+| **Field** | **Value** |
+|---|---|
+| Platform | ChatGPT |
+| Model | gpt-5-5 |
+| Exported | 2026-10-20 09:18:59 |
+| URL | https://chatgpt.com/c/abc123 |
 
 ---
 
@@ -70,9 +69,9 @@ exported to Markdown (excerpt of the actual output for the
 - Golden widgets
 
 | Widget | Batch | Status |
-| ------ | ----- | ------ |
-| Alpha  | F-101 | Ready  |
-| Beta   | F-102 | Packed |
+| --- | --- | --- |
+| Alpha | F-101 | Ready |
+| Beta | F-102 | Packed |
 
 > Every fictional widget passed pretend inspection.
 
@@ -139,12 +138,12 @@ project and ratings are how new users find it.
 
 ## Why this, not X
 
-| Alternative                                                                 | Where this extension differs                                                                                         | Where the alternative is the better pick                                                                                        |
-| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Copy-paste                                                                  | Keeps code blocks, tables, math (as LaTeX), citations and artifacts, and lets you pick question/answer pairs         | A single short reply you will paste into a chat or note                                                                         |
-| The browser's own Print / Save as PDF                                       | Paginated PDF with syntax highlighting and page numbers, plus five other formats from the same parse                 | You only want a one-off PDF and the page layout is fine as it is                                                                |
-| The platforms' own account data exports (for example ChatGPT's or Claude's) | Exports the open conversation, or the ones you pick, on the spot, in a readable file, with no waiting for an archive | You want every conversation in your account at once: this tool opens each chat you pick in turn, and only on ChatGPT and Gemini |
-| Other export extensions                                                     | Runs fully locally with no backend, covers ChatGPT, Claude and Gemini, and the source is MIT-licensed                | An extension that supports a platform this one does not                                                                         |
+| Alternative | Where this extension differs | Where the alternative is the better pick |
+|---|---|---|
+| Copy-paste | Keeps code blocks, tables, math (as LaTeX), citations and artifacts, and lets you pick question/answer pairs | A single short reply you will paste into a chat or note |
+| The browser's own Print / Save as PDF | Paginated PDF with syntax highlighting and page numbers, plus five other formats from the same parse | You only want a one-off PDF and the page layout is fine as it is |
+| The platforms' own account data exports (for example ChatGPT's or Claude's) | Exports the open conversation, or the ones you pick, on the spot, in a readable file, with no waiting for an archive | You want every conversation in your account at once: this tool opens each chat you pick in turn |
+| Other export extensions | Runs fully locally with no backend, covers ChatGPT, Claude and Gemini, and the source is MIT-licensed | An extension that supports a platform this one does not |
 
 ## Usage
 
@@ -185,8 +184,8 @@ Supported browsers: Chrome, Edge and Firefox (minimum versions are set in `manif
 The extension collects nothing and sends your conversations nowhere: parsing,
 formatting and file generation happen in the browser, with no analytics or
 third-party SDKs. The only network requests go to the chat provider whose page you
-are on: Claude's API for artifact content, and conversation images for PDF
-embedding. Exported HTML and Markdown reference images by their original URL.
+are on: Claude's API for artifact content and, when you export several chats, your
+chat list, and conversation images for PDF embedding. Exported HTML and Markdown reference images by their original URL.
 
 Permissions: `activeTab`, `storage`, `contextMenus`, `scripting`, plus host access
 to `chat.openai.com`, `chatgpt.com`, `claude.ai`, `gemini.google.com` and

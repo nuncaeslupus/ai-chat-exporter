@@ -414,6 +414,11 @@ describe('fetch_claude_chats message', () => {
     );
   });
 
+  it.each([{ error: 'x' }, { chats: [] }, null])('refuses %j, which is no list', async (body) => {
+    fetchMock.mockResolvedValue({ ok: true, json: () => Promise.resolve(body) });
+    expect(await send({ organizationId: ORG, offset: 50 })).toMatchObject({ success: false });
+  });
+
   it('reports a refused request', async () => {
     fetchMock.mockResolvedValue({ ok: false, status: 403, statusText: 'Forbidden' });
     expect(await send({ organizationId: ORG, offset: 0 })).toMatchObject({ success: false });

@@ -37,6 +37,9 @@ export interface ChatFile {
   base64: string;
 }
 
+/** How many chats one request for Claude's list asks for. */
+export const CLAUDE_CHATS_PER_PAGE = 50;
+
 /** Sites whose chat list can be read, by hostname. */
 const BULK_HOSTS: Partial<Record<string, Platform>> = {
   'chatgpt.com': 'chatgpt',
