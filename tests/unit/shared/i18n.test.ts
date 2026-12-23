@@ -16,11 +16,13 @@ const MESSAGES: Record<string, string> = {
   platformChatGPT: 'ChatGPT[locale]',
   platformClaude: 'Claude[locale]',
   platformGemini: 'Gemini[locale]',
+  platformDeepSeek: 'DeepSeek[locale]',
   platformMistral: 'Mistral[locale]',
   platformGrok: 'Grok[locale]',
   roleChatGPT: 'ChatGPT[locale]',
   roleClaude: 'Claude[locale]',
   roleGemini: 'Gemini[locale]',
+  roleDeepSeek: 'DeepSeek[locale]',
   roleUser: 'User[locale]',
   roleAssistant: 'Assistant[locale]',
 };
@@ -46,6 +48,7 @@ describe('getPlatformName', () => {
     ['chatgpt', 'ChatGPT[locale]'],
     ['claude', 'Claude[locale]'],
     ['gemini', 'Gemini[locale]'],
+    ['deepseek', 'DeepSeek[locale]'],
     ['mistral', 'Mistral[locale]'],
     ['grok', 'Grok[locale]'],
   ])('resolves the declared bundle key for %s', (id, expected) => {
@@ -73,6 +76,7 @@ describe('getRoleName', () => {
     ['chatgpt', 'ChatGPT[locale]'],
     ['claude', 'Claude[locale]'],
     ['gemini', 'Gemini[locale]'],
+    ['deepseek', 'DeepSeek[locale]'],
     ['user', 'User[locale]'],
     ['assistant', 'Assistant[locale]'],
   ])('resolves the declared bundle key for %s', (role, expected) => {

@@ -444,6 +444,7 @@ const SUPPORTED_URL_PATTERNS = [
   'https://chatgpt.com/*',
   'https://claude.ai/*',
   'https://gemini.google.com/*',
+  'https://chat.deepseek.com/*',
 ];
 
 /**

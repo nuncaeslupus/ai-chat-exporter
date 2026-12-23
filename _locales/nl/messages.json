@@ -269,6 +269,10 @@
     "message": "Gemini",
     "description": "Gemini assistant name"
   },
+  "roleDeepSeek": {
+    "message": "DeepSeek",
+    "description": "DeepSeek assistant name"
+  },
   "platformChatGPT": {
     "message": "ChatGPT",
     "description": "ChatGPT platform name"
@@ -280,6 +284,10 @@
   "platformGemini": {
     "message": "Gemini",
     "description": "Gemini platform name"
+  },
+  "platformDeepSeek": {
+    "message": "DeepSeek",
+    "description": "DeepSeek platform name"
   },
   "platformMistral": {
     "message": "Mistral",

@@ -96,6 +96,13 @@ export interface IParser {
   parse(config?: Partial<ParserConfig>): ParseResult;
 
   /**
+   * Length of the answer text on the page whose question is not rendered: a
+   * virtualized chat can open inside an answer taller than the screen, where
+   * there is no whole exchange to parse yet.
+   */
+  looseAnswerLength?(): number;
+
+  /**
    * Get the conversation title from the page
    */
   getTitle(): string;

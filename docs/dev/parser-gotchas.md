@@ -491,6 +491,26 @@ drift net assumed every pair has two sides:
   would publish every inline link as a cited source. An absent Sources list beats a
   fabricated one.
 
+---
+
+## 18. Changing the page while the scroll pass runs can stop it (2026-12, chat.deepseek.com)
+
+A DeepSeek Mermaid block shows its drawing and keeps its source out of the DOM
+until its "Code" tab is pressed, so the scroll-to-load pass presses it
+(`custom.sourceTab`). Three traps, all measured live:
+
+- **`click()` does nothing.** The tab reacts to `mousedown`.
+- **Do not switch back after each parse.** The turn changes height twice per
+  step and the virtual list moves the scroll position in return, so the walk
+  went up and down between two positions and never reached the top. Switch once,
+  put it back at the end of the walk.
+- **The drawing arrives after the row.** A selector that needs `.mermaid-svg`
+  misses the block in the first window, and the join between windows keeps the
+  *longer* reading of a turn: a wordy "could not read this" note beat the real
+  source. Select the tab itself, and keep placeholders short.
+
+---
+
 ## Diagnosing selector drift without a browser
 
 The parsers cannot be checked against the live sites from CI or from a cloud

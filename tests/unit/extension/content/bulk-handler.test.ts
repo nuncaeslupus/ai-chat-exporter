@@ -113,6 +113,23 @@ describe('list_chats', () => {
     expect((await list()).map((chat) => chat.id)).toEqual(['id0', 'id1', 'id2', 'id3']);
   });
 
+  it('reads DeepSeek chats by title, without the menu button', async () => {
+    setMockUrl('https://chat.deepseek.com/');
+    sidebar(
+      3,
+      3,
+      (i) =>
+        `<a href="https://chat.deepseek.com/a/chat/s/id-${i}"><div class="ds-focus-ring"></div><div>Chat ${i}</div><div><div role="button"></div></div></a>`
+    );
+    expect(await list()).toEqual(
+      [0, 1, 2].map((i) => ({
+        id: `id-${i}`,
+        title: `Chat ${i}`,
+        url: `https://chat.deepseek.com/a/chat/s/id-${i}`,
+      }))
+    );
+  });
+
   it('returns what it has when the user stops it', async () => {
     setMockUrl('https://gemini.google.com/app');
     sidebar(500, 5, (i) => `<a href="https://gemini.google.com/app/id${i}">Chat ${i}</a>`);

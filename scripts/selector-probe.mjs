@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const PLATFORMS = ['chatgpt', 'claude', 'gemini'];
+const PLATFORMS = ['chatgpt', 'claude', 'gemini', 'deepseek'];
 
 /**
  * `selectors.ts` imports only `import type { SelectorSet }`, which

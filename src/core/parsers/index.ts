@@ -5,6 +5,7 @@
 import type { Platform, ParserFactory, ParserRegistry } from '../types';
 import { ChatGPTParser } from './chatgpt';
 import { ClaudeParser } from './claude';
+import { DeepSeekParser } from './deepseek';
 import { GeminiParser } from './gemini';
 
 // Re-export parsers
@@ -15,6 +16,8 @@ export { ClaudeParser } from './claude';
 export { CLAUDE_SELECTORS, isClaudeUrl } from './claude';
 export { GeminiParser } from './gemini';
 export { GEMINI_SELECTORS, isGeminiUrl } from './gemini';
+export { DeepSeekParser } from './deepseek';
+export { DEEPSEEK_SELECTORS, isDeepSeekUrl } from './deepseek';
 
 /**
  * Registry of available parsers. Each factory takes the `Document` to parse,
@@ -25,6 +28,7 @@ export const parserRegistry: ParserRegistry = new Map<Platform, ParserFactory>([
   ['chatgpt', (doc) => new ChatGPTParser(doc)],
   ['claude', (doc) => new ClaudeParser(doc)],
   ['gemini', (doc) => new GeminiParser(doc)],
+  ['deepseek', (doc) => new DeepSeekParser(doc)],
 ]);
 
 /**

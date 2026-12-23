@@ -254,10 +254,10 @@ describe('popup secondary states — unsupported page', () => {
       [...document.querySelectorAll('#platform-links .platform-link-name')].map(
         (el) => el.textContent
       )
-    ).toEqual(['ChatGPT', 'Claude', 'Gemini']);
+    ).toEqual(['ChatGPT', 'Claude', 'Gemini', 'DeepSeek']);
   });
 
-  it('picks up a fourth platform the moment its parser is registered', async () => {
+  it('picks up another platform the moment its parser is registered', async () => {
     mockTabsQuery.mockResolvedValue([{ id: 1, url: 'https://example.com/' }]);
     const { parserRegistry } = await import('../../../../src/core/parsers');
     // The popup only reads the keys, so the factory never has to build one.
@@ -266,7 +266,9 @@ describe('popup secondary states — unsupported page', () => {
       await loadPopup();
 
       await vi.waitFor(() => {
-        expect(document.querySelectorAll('#platform-links .platform-link')).toHaveLength(4);
+        expect(document.querySelectorAll('#platform-links .platform-link')).toHaveLength(
+          parserRegistry.size
+        );
       });
     } finally {
       parserRegistry.delete('mistral');

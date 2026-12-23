@@ -5,7 +5,7 @@
 /**
  * Supported chatbot platforms
  */
-export type Platform = 'chatgpt' | 'claude' | 'gemini' | 'mistral' | 'grok';
+export type Platform = 'chatgpt' | 'claude' | 'gemini' | 'deepseek' | 'mistral' | 'grok';
 
 /**
  * Platform information

@@ -39,8 +39,9 @@ const hostArrays: [string, string[]][] = [
 ];
 
 describe('manifest host patterns', () => {
-  it.each(hostArrays)('%s includes Gemini', (_name, patterns) => {
+  it.each(hostArrays)('%s includes Gemini and DeepSeek', (_name, patterns) => {
     expect(patterns).toContain('https://gemini.google.com/*');
+    expect(patterns).toContain('https://chat.deepseek.com/*');
   });
 
   // Bard redirects to Gemini; no permission justification worth writing for it.

@@ -1,5 +1,5 @@
 /**
- * Read the site's own list of chats: off the sidebar on ChatGPT and Gemini,
+ * Read the site's own list of chats: off the sidebar on ChatGPT, Gemini and DeepSeek,
  * from claude.ai's own API on Claude (see `readClaudeChats`).
  *
  * The sidebars load the list a page at a time as it is scrolled (checked live
@@ -30,6 +30,13 @@ const CHAT_LISTS: Partial<Record<Platform, ChatListSelectors>> = {
     link: 'infinite-scroller a[href*="/app/"], bard-sidenav a[href*="/app/"]',
     title: '.title-text',
     id: /\/app\/([\w-]+)/,
+  },
+  // Loaded whole with 63 chats (checked live 2026-12-23). The link's only text
+  // is its title.
+  deepseek: {
+    link: 'a[href*="/a/chat/s/"]',
+    title: ':scope > div:not(:empty)',
+    id: /\/a\/chat\/s\/([\w-]+)/,
   },
 };
 

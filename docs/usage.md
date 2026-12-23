@@ -36,6 +36,7 @@ After installing the extension (see [Installation Guide](installation.md)):
    - ChatGPT: https://chat.openai.com or https://chatgpt.com
    - Claude: https://claude.ai
    - Gemini: https://gemini.google.com
+   - DeepSeek: https://chat.deepseek.com
 
 2. Open or start a conversation
 
@@ -253,7 +254,7 @@ first; plain-text formats are wrapped in a simple monospace page.
 Click the extension icon in your browser toolbar. The popup contains:
 
 ### Status Display
-- The detected platform (ChatGPT, Claude or Gemini), with its logo
+- The detected platform (ChatGPT, Claude, Gemini or DeepSeek), with its logo
 - The conversation title
 - The number of Q&A pairs found
 
@@ -342,7 +343,7 @@ Each chat is opened in a tab of its own, so a run takes a few seconds per chat.
 Keep that tab in front: sites only load older messages in a visible tab, and the
 run pauses while it is hidden. **Stop** keeps what is already exported.
 
-On ChatGPT and Gemini, the list holds the chats the sidebar shows. Chats inside a
+On ChatGPT, Gemini and DeepSeek, the list holds the chats the sidebar shows. Chats inside a
 ChatGPT project may not be there, and archived chats are not. On Claude, the list
 comes from your account's chat list. To get a whole Claude project as one
 document, export it from its project page.

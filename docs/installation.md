@@ -172,7 +172,7 @@ This can happen with manually installed extensions:
 
 ### Extension not working on target sites
 
-1. Check that you're on a supported platform (ChatGPT, Claude, Gemini)
+1. Check that you're on a supported platform (ChatGPT, Claude, Gemini, DeepSeek)
 2. Verify the extension has permission to access the site:
    - Chrome: `chrome://extensions/` → Details → Site access
    - Should be set to "On all sites" or specific allowed sites

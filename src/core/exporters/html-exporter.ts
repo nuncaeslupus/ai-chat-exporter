@@ -656,6 +656,10 @@ export class HtmlExporter extends BaseExporter {
             border-left-color: ${COLOR.brand.gemini};
         }
 
+        .assistant-message[data-platform="deepseek"] {
+            border-left-color: ${COLOR.brand.deepseek};
+        }
+
         .message-header {
             margin-bottom: 1rem;
         }
@@ -694,6 +698,10 @@ export class HtmlExporter extends BaseExporter {
 
         .assistant-message[data-platform="gemini"] .message-role {
             color: ${COLOR.brandTextOnLight.gemini};
+        }
+
+        .assistant-message[data-platform="deepseek"] .message-role {
+            color: ${COLOR.brandTextOnLight.deepseek};
         }
 
         .day-separator {
@@ -1116,6 +1124,10 @@ export class HtmlExporter extends BaseExporter {
 
             .assistant-message[data-platform="gemini"] .message-role {
                 color: #79aaff;
+            }
+
+            .assistant-message[data-platform="deepseek"] .message-role {
+                color: #8fa3ff;
             }
 
             .day-separator {
