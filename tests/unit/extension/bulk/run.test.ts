@@ -106,6 +106,25 @@ describe('runExport', () => {
     expect(result.stopped).toBe(false);
   });
 
+  it('opens a chat again when its messages did not load the first time', async () => {
+    let tries = 0;
+    answer = ({ chatId }) => {
+      if (chatId === 'b' && ++tries === 1) return { success: false, error: 'errorChatNotLoaded' };
+      return file(chatId);
+    };
+    const result = await runExport(chats, 'md', vi.fn());
+    expect(result.files.map(({ chat }) => chat.id)).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(result.failed).toEqual([]);
+    expect(update).toHaveBeenCalledTimes(6);
+  });
+
+  it('does not repeat a chat that would fail the same way', async () => {
+    answer = ({ chatId }) =>
+      chatId === 'b' ? { success: false, error: 'errorFileTooLarge' } : file(chatId);
+    await runExport(chats, 'md', vi.fn());
+    expect(update).toHaveBeenCalledTimes(5);
+  });
+
   it('gives up after several failures in a row', async () => {
     answer = () => ({ success: false, error: 'x' });
     const result = await runExport(chats, 'md', vi.fn());

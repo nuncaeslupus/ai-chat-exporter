@@ -8,6 +8,7 @@ import { mathToParts } from '../utils/math-text';
 import {
   AlignmentType,
   Footer,
+  ImageRun,
   PageNumber,
   Document,
   Paragraph,
@@ -22,6 +23,7 @@ import {
   WidthType,
 } from 'docx';
 import type { IRunOptions } from 'docx';
+import { loadImagesParallel, type LoadedImage } from '../utils/image-loader';
 
 // IRunOptions is declared readonly; the switch below builds one field by field.
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
@@ -32,6 +34,7 @@ import type {
   ExportResult,
   Conversation,
   QAPair,
+  ImageBlock,
   StructuredContentBlock,
   StructuredConversation,
   StructuredQAPair,
@@ -134,6 +137,9 @@ function docxHeading(docLevel: number): (typeof HeadingLevel)[keyof typeof Headi
   return DOCX_HEADING_BY_LEVEL[docLevel - 1] ?? HeadingLevel.HEADING_6;
 }
 
+/** Fits the text width of the page, and leaves room for text around a tall one. */
+const MAX_PICTURE_PX = { width: 600, height: 500 };
+
 /**
  * Exports conversations to DOCX (Word) format
  */
@@ -159,6 +165,9 @@ export class DocxExporter extends BaseExporter {
    * (same fallback as html-exporter).
    */
   private markdown: ((md: string) => string | null) | null = null;
+
+  /** Pictures loaded before rendering, by URL; null when one could not be read. */
+  private imageCache = new Map<string, LoadedImage | null>();
 
   /**
    * The DOM document used to parse hljs output into tokens.
@@ -194,6 +203,8 @@ export class DocxExporter extends BaseExporter {
         pairs: selectedPairs,
       });
 
+      this.imageCache = await loadImagesParallel(this.extractImageUrls(structured));
+
       const doc = this.generateDocx(structured, options);
       const blob = await Packer.toBlob(doc);
       return this.createSuccessResult(blob, options.filename);
@@ -202,6 +213,41 @@ export class DocxExporter extends BaseExporter {
         error instanceof Error ? error.message : 'Failed to export to DOCX'
       );
     }
+  }
+
+  /** The picture with its caption, or null when it has to stay a link. */
+  private renderPicture(block: ImageBlock): Paragraph[] | null {
+    const image = this.imageCache.get(block.url);
+    if (!image || image.format === 'WEBP') return null;
+    const scale = Math.min(
+      1,
+      MAX_PICTURE_PX.width / image.width,
+      MAX_PICTURE_PX.height / image.height
+    );
+    const picture = new Paragraph({
+      children: [
+        new ImageRun({
+          type: image.format === 'PNG' ? 'png' : 'jpg',
+          data: image.dataUrl,
+          transformation: {
+            width: Math.round(image.width * scale),
+            height: Math.round(image.height * scale),
+          },
+          ...(block.alt && {
+            altText: { name: 'Picture', title: block.alt, description: block.alt },
+          }),
+        }),
+      ],
+      spacing: { before: 100, after: block.alt ? 40 : 100 },
+    });
+    if (!block.alt) return [picture];
+    const caption = new Paragraph({
+      children: [
+        safeTextRun({ text: block.alt, italics: true, size: ptToHalfPt(this.sizes.meta) }),
+      ],
+      spacing: { after: 100 },
+    });
+    return [picture, caption];
   }
 
   /**
@@ -715,19 +761,20 @@ export class DocxExporter extends BaseExporter {
           elements.push(this.renderHorizontalRule());
           break;
 
-        // Word gets no embedded picture here; label it and keep the URL so the
-        // image is still reachable.
         case 'image':
           elements.push(
-            new Paragraph({
-              children: [
-                safeTextRun({
-                  text: `[Image: ${block.alt || 'image'}] ${block.url}`,
-                  italics: true,
-                }),
-              ],
-              spacing: { before: 100, after: 100 },
-            })
+            ...(this.renderPicture(block) ?? [
+              // Not readable: label it and keep the URL so it is still reachable.
+              new Paragraph({
+                children: [
+                  safeTextRun({
+                    text: `[Image: ${block.alt || 'image'}] ${block.url}`,
+                    italics: true,
+                  }),
+                ],
+                spacing: { before: 100, after: 100 },
+              }),
+            ])
           );
           break;
 

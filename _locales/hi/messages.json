@@ -936,5 +936,9 @@
   "bulkListHint": {
     "message": "सूची तभी लोड होती है जब चैट वाला टैब सामने हो।",
     "description": "Several-chats page, after \"Reading your chat list\""
+  },
+  "errorChatNotLoaded": {
+    "message": "चैट पूरी तरह लोड नहीं हुई।",
+    "description": "Several-chats page: reason why one chat was not exported"
   }
 }

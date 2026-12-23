@@ -34,7 +34,12 @@ afterEach(() => {
 });
 
 /** A sidebar that adds `pageSize` chats each time it is scrolled to its end. */
-function sidebar(total: number, pageSize: number, link: (i: number) => string): HTMLElement {
+function sidebar(
+  total: number,
+  pageSize: number,
+  link: (i: number) => string,
+  loadMs = 300
+): HTMLElement {
   document.body.innerHTML =
     '<nav><infinite-scroller id="s" style="overflow-y:auto"></infinite-scroller></nav>';
   const scroller = document.getElementById('s')!;
@@ -54,7 +59,7 @@ function sidebar(total: number, pageSize: number, link: (i: number) => string): 
       set: (value: number) => {
         const max = Math.max(0, count * 30 - 100);
         const next = Math.min(value, max);
-        if (next !== top && next === max && !hidden) setTimeout(add, 300);
+        if (next !== top && next === max && !hidden) setTimeout(add, loadMs);
         top = next;
       },
     },
@@ -71,6 +76,18 @@ async function list(): Promise<{ id: string; title: string; url: string }[]> {
 }
 
 describe('list_chats', () => {
+  it('waits for a slow Gemini page instead of ending the list there', async () => {
+    setMockUrl('https://gemini.google.com/app');
+    sidebar(
+      12,
+      5,
+      (i) =>
+        `<a href="https://gemini.google.com/app/id${i}"><span class="title-text">${i}</span></a>`,
+      9000
+    );
+    expect(await list()).toHaveLength(12);
+  });
+
   it('scrolls the Gemini sidebar until every chat is in, and puts it back', async () => {
     setMockUrl('https://gemini.google.com/app');
     const scroller = sidebar(
@@ -317,7 +334,7 @@ describe('export_chat_file', () => {
   it('never exports another chat than the one asked for', async () => {
     setMockUrl('https://chatgpt.com/');
     const answer = answerBulkMessage(message, detect, pipeline);
-    const failure = expect(answer).rejects.toThrow('errorNoConversationParsed');
+    const failure = expect(answer).rejects.toThrow('errorChatNotLoaded');
     await vi.advanceTimersByTimeAsync(READY_TIMEOUT_MS + 1000);
     await failure;
     expect(pipeline).not.toHaveBeenCalled();

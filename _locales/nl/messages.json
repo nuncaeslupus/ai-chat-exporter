@@ -936,5 +936,9 @@
   "bulkListHint": {
     "message": "De lijst laadt alleen als het chattabblad vooraan staat.",
     "description": "Several-chats page, after \"Reading your chat list\""
+  },
+  "errorChatNotLoaded": {
+    "message": "De chat is niet volledig geladen.",
+    "description": "Several-chats page: reason why one chat was not exported"
   }
 }
