@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- The invented conversation of the store pictures, in ChatGPT's markup (demo/prep.mjs serves it
+     as chatgpt.com on this machine only, with the texts of demo/i18n/<locale>.yaml). Styling only affects the photograph of the page. -->
+<html lang="{{lang}}">
+  <head>
+    <meta charset="utf-8" />
+    <title>{{title}}</title>
+    <style>
+      body { font: 17px/1.6 Inter, system-ui, sans-serif; background: #fff; color: #1f2937; margin: 0; }
+      main { width: 600px; margin: 0 0 0 44px; padding: 26px 0; }
+      h2 { font-size: 24px; line-height: 1.3; margin: 0 0 10px; }
+      h3 { font-size: 19px; margin: 18px 0 6px; }
+      p { margin: 0 0 12px; }
+      [data-turn='user'] { width: fit-content; background: #f1f1f1; border-radius: 18px; padding: 9px 18px; margin: 0 0 20px auto; }
+      table { border-collapse: collapse; margin: 0 0 14px; }
+      th, td { border-bottom: 1px solid #d9dee2; padding: 9px 22px 9px 0; text-align: left; }
+      pre { background: #f6f6f6; border-radius: 12px; padding: 14px; }
+      ::-webkit-scrollbar { display: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <article data-turn="user" data-testid="conversation-turn-1"><div data-message-author-role="user" data-message-id="m1"><div class="whitespace-pre-wrap">{{q1}}</div></div></article>
+      <article data-turn="assistant" data-testid="conversation-turn-2"><div data-message-author-role="assistant" data-message-id="m2" data-message-model-slug="gpt-5-5"><div class="markdown prose">
+        <h2>{{head}}</h2>
+        <p>{{intro}}</p>
+        {{plan}}
+        <h3>{{before}}</h3>
+        {{tips}}
+      </div></div></article>
+      <article data-turn="user" data-testid="conversation-turn-3"><div data-message-author-role="user" data-message-id="m3"><div class="whitespace-pre-wrap">{{q2}}</div></div></article>
+      <article data-turn="assistant" data-testid="conversation-turn-4"><div data-message-author-role="assistant" data-message-id="m4" data-message-model-slug="gpt-5-5"><div class="markdown prose">
+        <p>{{budget}}</p>
+        {{cost}}
+        <p>{{total}}</p>
+      </div></div></article>
+      <article data-turn="user" data-testid="conversation-turn-5"><div data-message-author-role="user" data-message-id="m5"><div class="whitespace-pre-wrap">{{q3}}</div></div></article>
+      <article data-turn="assistant" data-testid="conversation-turn-6"><div data-message-author-role="assistant" data-message-id="m6" data-message-model-slug="gpt-5-5"><div class="markdown prose">
+        <p>{{script}}</p>
+        <pre><div class="contain-inline-size rounded-md"><div class="flex items-center h-9">python</div><div class="overflow-y-auto p-4"><code class="whitespace-pre! language-python">paid = {"Ana": 270, "Leo": 210, "Mia": 45}
+share = sum(paid.values()) / len(paid)
+
+for name, amount in paid.items():
+    print(name, round(amount - share, 2))</code></div></div></pre>
+      </div></div></article>
+      <article data-turn="user" data-testid="conversation-turn-7"><div data-message-author-role="user" data-message-id="m7"><div class="whitespace-pre-wrap">{{q4}}</div></div></article>
+      <article data-turn="assistant" data-testid="conversation-turn-8"><div data-message-author-role="assistant" data-message-id="m8" data-message-model-slug="gpt-5-5"><div class="markdown prose">
+        {{pack}}
+      </div></div></article>
+    </main>
+  </body>
+</html>

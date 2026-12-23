@@ -128,7 +128,8 @@ dashboard. The manual steps below remain the fallback.
 2. Upload `dist/ai-chat-exporter-v{VERSION}-chrome.zip`
 3. Update the listing in every language with `scripts/cws-listing.mjs` (usage at its top): it
    fills each language's Description from `docs/store-listings/chrome-description/<locale>.txt`
-   and its screenshots from `docs/store-listings/screenshots/<locale>/` (English for the rest),
+   and its screenshots from `docs/store-listings/screenshots/<locale>/` (English for the rest; `make store-screenshots`
+   draws them),
    saving drafts. `--global` also replaces the promo tiles from `demo/build/store/`. It needs a
    Chrome you started with `--remote-debugging-port=9222` and signed in to by hand.
 4. Submit for review (1-3 business days)

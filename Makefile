@@ -12,7 +12,7 @@ CDP_PORT        ?= 9333
 # manifest.base.json agree, so all three move together or the tag refuses.
 VERSION         := $(shell node -p "require('./package.json').version")
 
-.PHONY: help install dev build test lint typecheck validate package release-check tag tag-push clean chrome update-skills update-arsenal hero demo store-assets
+.PHONY: help install dev build test lint typecheck validate package release-check tag tag-push clean chrome update-skills update-arsenal hero demo store-assets store-screenshots
 
 help:
 	@grep -E '^[a-z-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -74,19 +74,25 @@ chrome: ## Launch headless Chrome with the unpacked extension (CDP on $(CDP_PORT
 hero: ## Redraw the README banner, docs/hero.svg and docs/hero.png (needs Chromium)
 	uv run --with pillow python scripts/hero.py
 
-REELSPEC ?= git+https://github.com/nuncaeslupus/reelspec@3da0c16242bc60a531b0af1030430c82e207499b
+REELSPEC ?= git+https://github.com/nuncaeslupus/reelspec@6a2257aeddeb95a1f45ad96f2de5f7752542c144
 
 demo: ## Render the README promo video (demo/demo.gif + demo.mp4, reelspec) and the store art (needs uv, ffmpeg, openssl, poppler, libreoffice)
 	uvx --from $(REELSPEC) reelspec render demo/board.yaml --format gif -o demo/demo
 	uvx --from $(REELSPEC) reelspec render demo/board.yaml --preset youtube --format mp4 -o demo/demo
 	pnpm install --frozen-lockfile
-	pnpm build:chrome
-	node demo/prep.mjs
-	bash demo/store.sh
+	rm -rf demo/build
+	$(MAKE) store-assets
 
 store-assets: ## Store screenshots (5 x 1280x800), small promo tile (440x280), marquee (1400x560) in demo/build/store/
-	@test -f demo/build/chat.png || { pnpm build:chrome && node demo/prep.mjs; }
-	bash demo/store.sh
+	@test -f demo/build/en/chat-popup.png || { pnpm build:chrome && node demo/prep.mjs; }
+	uvx --from $(REELSPEC) reelspec pictures demo/store.yaml --locale all -o demo/build/pictures
+	mkdir -p demo/build/store
+	cp demo/build/pictures/en/chrome/screenshot-*.png demo/build/store/
+	cp demo/build/pictures/en/chrome/promo-small.png demo/build/store/promo-small-440x280.png
+	cp demo/build/pictures/en/chrome/promo-marquee.png demo/build/store/promo-marquee-1400x560.png
+
+store-screenshots: store-assets ## Copy the screenshots, in every language, to docs/store-listings/screenshots/
+	node demo/store/publish.mjs
 
 clean: ## Remove build output
 	rm -rf dist build/.vite

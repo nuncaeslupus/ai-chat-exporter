@@ -50,13 +50,13 @@ function run(env: Record<string, string> = {}) {
 }
 
 describe('amo-previews', () => {
-  it('uploads the four screenshots with captions, then deletes the old ones', () => {
+  it('uploads the five screenshots with captions, then deletes the old ones', () => {
     const { code, calls } = run();
     expect(code).toBe(0);
     const methods = calls.map((c) => c.split(' ')[0]);
     expect(methods).toEqual([
       'GET',
-      ...Array.from({ length: 4 }, () => ['POST', 'PATCH']).flat(),
+      ...Array.from({ length: 5 }, () => ['POST', 'PATCH']).flat(),
       'DELETE',
       'DELETE',
     ]);
@@ -64,7 +64,7 @@ describe('amo-previews', () => {
       caption: Record<string, string>;
     };
     const { caption } = patch;
-    expect(caption['en-US']).toBe('Save any AI chat in one click');
+    expect(caption['en-US']).toBe('Save or print your AI chats');
     expect(Object.keys(caption)).toEqual(
       expect.arrayContaining(['es-ES', 'de', 'fr', 'ja', 'zh-CN'])
     );

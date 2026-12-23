@@ -1,0 +1,103 @@
+# Store pictures (Chrome Web Store, Edge Add-ons, Firefox Add-ons): one scene is one picture.
+# Drawn by `make store-assets` with reelspec, in the look of the README video (board.yaml).
+# demo/build/* are photographs of the real extension and the files it saves (demo/prep.mjs).
+version: 1
+title: AI Chats Exporter store pictures
+stores: [chrome]
+locales: [en, es, de, fr, ja, zh-CN] # texts: i18n/<locale>.yaml; the tile and banner stay in English
+theme: theme.yaml
+defaults: { fit: shrink, bg: { type: gradient, colors: ["#0b1f1a", "#123a30", "#0b1f1a"], motion: none } }
+scenes:
+  # 1. What it is: the popup over a chat.
+  - shot:
+      text: "{{t.save}}"
+      image: "build/{{t.dir}}/chat-popup.png"
+      url: chatgpt.com
+      title: ChatGPT
+
+  # 2. The result: the first page of the saved PDF.
+  - canvas:
+      size: [1280, 800]
+      elements:
+        - { id: head, type: text, text: "{{t.document}}", font: heading, weight: 700, size: 56, align: center, at: [40, 32, 1200, 76] }
+        - { id: page, type: image, src: "build/{{t.dir}}/pdf.png", fit: cover, focal: [0.5, 0], at: [230, 136, 820, 664] }
+
+  # 3. The same chat in the six formats.
+  - canvas:
+      size: [1280, 800]
+      elements:
+        - { id: head, type: text, text: "{{t.formats}}", font: heading, weight: 700, size: 56, align: center, at: [40, 36, 1200, 76] }
+        - { id: c0, type: shape, kind: rect, radius: 14, fill: panel, at: [70, 142, 360, 296] }
+        - { id: p0, type: image, src: "build/{{t.dir}}/pdf.png", fit: cover, focal: [0, 0], radius: 8, at: [84, 156, 332, 206] }
+        - { id: i0, type: image, src: assets/pdf-icon.svg, at: [90, 378, 44, 44] }
+        - { id: n0, type: text, text: "PDF", font: heading, weight: 700, size: 28, align: left, at: [148, 380, 260, 40] }
+        - { id: c1, type: shape, kind: rect, radius: 14, fill: panel, at: [460, 142, 360, 296] }
+        - { id: p1, type: image, src: "build/{{t.dir}}/docx.png", fit: cover, focal: [0, 0], radius: 8, at: [474, 156, 332, 206] }
+        - { id: i1, type: image, src: assets/docx-icon.svg, at: [480, 378, 44, 44] }
+        - { id: n1, type: text, text: "Word", font: heading, weight: 700, size: 28, align: left, at: [538, 380, 260, 40] }
+        - { id: c2, type: shape, kind: rect, radius: 14, fill: panel, at: [850, 142, 360, 296] }
+        - { id: p2, type: image, src: "build/{{t.dir}}/md.png", fit: cover, focal: [0, 0], radius: 8, at: [864, 156, 332, 206] }
+        - { id: i2, type: image, src: assets/md-icon.svg, at: [870, 378, 44, 44] }
+        - { id: n2, type: text, text: "Markdown", font: heading, weight: 700, size: 28, align: left, at: [928, 380, 260, 40] }
+        - { id: c3, type: shape, kind: rect, radius: 14, fill: panel, at: [70, 460, 360, 296] }
+        - { id: p3, type: image, src: "build/{{t.dir}}/html.png", fit: cover, focal: [0, 0], radius: 8, at: [84, 474, 332, 206] }
+        - { id: i3, type: image, src: assets/html-icon.svg, at: [90, 696, 44, 44] }
+        - { id: n3, type: text, text: "{{t.web}}", font: heading, weight: 700, size: 28, align: left, at: [148, 698, 260, 40] }
+        - { id: c4, type: shape, kind: rect, radius: 14, fill: panel, at: [460, 460, 360, 296] }
+        - { id: p4, type: image, src: "build/{{t.dir}}/txt.png", fit: cover, focal: [0, 0], radius: 8, at: [474, 474, 332, 206] }
+        - { id: i4, type: image, src: assets/txt-icon.svg, at: [480, 696, 44, 44] }
+        - { id: n4, type: text, text: "{{t.text}}", font: heading, weight: 700, size: 28, align: left, at: [538, 698, 260, 40] }
+        - { id: c5, type: shape, kind: rect, radius: 14, fill: panel, at: [850, 460, 360, 296] }
+        - { id: p5, type: image, src: "build/{{t.dir}}/json.png", fit: cover, focal: [0, 0], radius: 8, at: [864, 474, 332, 206] }
+        - { id: i5, type: image, src: assets/json-icon.svg, at: [870, 696, 44, 44] }
+        - { id: n5, type: text, text: "JSON", font: heading, weight: 700, size: 28, align: left, at: [928, 698, 260, 40] }
+
+  # 4. Part of a chat: the real question chooser.
+  - shot:
+      text: "{{t.choose}}"
+      image: "build/{{t.dir}}/questions.png"
+      skin: none
+      layout: left
+
+  # 5. Where it works, and why it is safe to install.
+  - canvas:
+      size: [1280, 800]
+      elements:
+        - { id: head, type: text, text: "{{t.works}}", font: heading, weight: 700, size: 54, align: center, at: [40, 56, 1200, 76] }
+        - { id: l0, type: shape, kind: rect, radius: 18, fill: "#ffffff", at: [130, 176, 320, 270] }
+        - { id: m0, type: image, src: build/chatgpt-logo.svg, at: [220, 200, 140, 140] }
+        - { id: t0, type: text, text: "ChatGPT", font: heading, weight: 700, size: 34, align: center, color: "#1f2937", at: [130, 366, 320, 50] }
+        - { id: l1, type: shape, kind: rect, radius: 18, fill: "#ffffff", at: [480, 176, 320, 270] }
+        - { id: m1, type: image, src: build/claude-logo.svg, at: [570, 200, 140, 140] }
+        - { id: t1, type: text, text: "Claude", font: heading, weight: 700, size: 34, align: center, color: "#1f2937", at: [480, 366, 320, 50] }
+        - { id: l2, type: shape, kind: rect, radius: 18, fill: "#ffffff", at: [830, 176, 320, 270] }
+        - { id: m2, type: image, src: build/gemini-spark.svg, at: [920, 200, 140, 140] }
+        - { id: t2, type: text, text: "Gemini", font: heading, weight: 700, size: 34, align: center, color: "#1f2937", at: [830, 366, 320, 50] }
+        - { id: k0, type: icon, name: shield, color: accent, at: [140, 510, 56, 56] }
+        - { id: a0, type: text, text: "{{t.private}}", font: heading, weight: 700, size: 34, align: left, at: [214, 512, 236, 50] }
+        - { id: b0, type: text, text: "{{t.private_why}}", font: body, size: 27, weight: 500, align: left, at: [140, 588, 320, 84] }
+        - { id: k1, type: icon, name: check, color: accent, at: [490, 510, 56, 56] }
+        - { id: a1, type: text, text: "{{t.free}}", font: heading, weight: 700, size: 34, align: left, at: [564, 512, 236, 50] }
+        - { id: b1, type: text, text: "{{t.free_why}}", font: body, size: 27, weight: 500, align: left, at: [490, 588, 320, 84] }
+        - { id: k2, type: icon, name: zap, color: accent, at: [840, 510, 56, 56] }
+        - { id: a2, type: text, text: "{{t.easy}}", font: heading, weight: 700, size: 34, align: left, at: [914, 512, 236, 50] }
+        - { id: b2, type: text, text: "{{t.easy_why}}", font: body, size: 27, weight: 500, align: left, at: [840, 588, 320, 84] }
+
+  # The small tile, seen at half size too: icon and name only.
+  - for: tile
+    canvas:
+      size: [440, 280]
+      elements:
+        - { id: logo, type: image, src: build/icon.svg, at: [170, 42, 100, 100] }
+        - { id: name, type: html, src: { html: '<div style="font:800 44px/56px Inter,sans-serif;letter-spacing:-1px;color:#e9f0ed;white-space:nowrap">AI&nbsp;Chats&nbsp;<span style="color:#6fd3b5">Exporter</span></div>' }, at: [32, 168, 376, 56] }
+
+  # The wide banner: the name, what it does and the real popup.
+  - for: banner
+    canvas:
+      size: [1400, 560]
+      elements:
+        - { id: logo, type: image, src: build/icon.svg, at: [90, 118, 92, 92] }
+        - { id: name, type: html, src: { html: '<div style="font:800 64px/92px Inter,sans-serif;letter-spacing:-1.5px;color:#e9f0ed;white-space:nowrap">AI&nbsp;Chats&nbsp;<span style="color:#6fd3b5">Exporter</span></div>' }, at: [204, 118, 550, 92] }
+        - { id: big, type: text, text: "Save or print your chats\nwith ChatGPT, Claude and Gemini", font: heading, size: 40, weight: 700, align: left, at: [90, 252, 700, 110] }
+        - { id: sub, type: text, text: "PDF · Word · Markdown · Web page · Text · JSON", font: body, size: 26, align: left, color: dim, at: [90, 392, 700, 40] }
+        - { id: pop, type: image, src: build/en/popup.png, radius: 14, at: [846, 32, 462, 496] }

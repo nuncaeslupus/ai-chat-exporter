@@ -1,0 +1,81 @@
+{
+  "dir": "fr",
+  "save": "Gardez ou imprimez vos chats IA",
+  "document": "Votre chat en document soigné",
+  "formats": "Six formats au choix",
+  "choose": "Tout enregistrer, ou juste l’essentiel",
+  "works": "Compatible avec ChatGPT, Claude et Gemini",
+  "private": "Privé",
+  "private_why": "Vos chats restent sur\nvotre ordinateur",
+  "free": "Gratuit",
+  "free_why": "Sans compte,\nopen source",
+  "easy": "Facile",
+  "easy_why": "Cliquez sur l’icône ou\nCtrl+Maj+E",
+  "web": "Page web",
+  "text": "Texte",
+  "chat": {
+    "title": "Week-end à Lisbonne",
+    "q1": "Prévois un week-end à Lisbonne",
+    "q2": "Combien cela coûtera pour trois amis ?",
+    "q3": "Écris un petit script pour partager l’addition",
+    "q4": "Que mettre dans ma valise ?",
+    "head": "Deux jours à Lisbonne",
+    "intro": "À un rythme tranquille, surtout <strong>à pied</strong>, avec un trajet en tram et une soirée en musique.",
+    "plan": [
+      [
+        "Jour",
+        "Matin",
+        "Après-midi",
+        "Soir"
+      ],
+      [
+        "Samedi",
+        "Alfama",
+        "Tram 28",
+        "Fado"
+      ],
+      [
+        "Dimanche",
+        "Belém",
+        "Au bord du Tage",
+        "Coucher du soleil"
+      ]
+    ],
+    "before": "Avant de partir",
+    "tips": [
+      "Réservez le dîner fado une semaine avant",
+      "Allez à Belém tôt, avant la foule",
+      "Prenez des chaussures qui accrochent : ça grimpe"
+    ],
+    "budget": "Un budget approximatif pour vous trois, à ajuster aux prix réels :",
+    "cost": [
+      [
+        "Poste",
+        "Par personne",
+        "Total"
+      ],
+      [
+        "Deux nuits",
+        "90 €",
+        "270 €"
+      ],
+      [
+        "Repas",
+        "70 €",
+        "210 €"
+      ],
+      [
+        "Transport",
+        "15 €",
+        "45 €"
+      ]
+    ],
+    "total": "Soit <strong>175 € chacun</strong>.",
+    "script": "Indiquez ce que chacun a payé, et il dit qui doit quoi :",
+    "pack": [
+      "Des chaussures confortables",
+      "Une veste légère pour le vent du fleuve",
+      "De la crème solaire et une gourde"
+    ]
+  }
+}
