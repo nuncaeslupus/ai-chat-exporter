@@ -314,10 +314,16 @@ async function readTurns(
   doc: Document,
   opened: Set<Element>
 ): Promise<ParseResult> {
-  const base = await parseWindow(parser, doc, opened);
   const older = parser.selectors.olderTurns;
   const virtualized = parser.selectors.custom?.scrollContainer;
   const scroller = findScroller(doc, virtualized ?? older?.scroller);
+  // Where the user is, measured before `parseWindow` opens a diagram's source:
+  // that changes the height, and the drawing is back when this is restored.
+  // From the bottom where older pages may arrive above the user's turns;
+  // otherwise the same offset, as heights below may change.
+  const originalScrollTop = scroller?.scrollTop ?? 0;
+  const fromBottom = (scroller?.scrollHeight ?? 0) - originalScrollTop;
+  const base = await parseWindow(parser, doc, opened);
   if (!base.success || !base.conversation || !scroller || isStreaming(parser, doc)) {
     return base;
   }
@@ -332,10 +338,6 @@ async function readTurns(
   }
   const waitMs = older?.waitMs ?? 0;
 
-  // Restored from the bottom where older pages may arrive above the user's
-  // turns; otherwise to the same offset, as heights below may change.
-  const originalScrollTop = scroller.scrollTop;
-  const fromBottom = scroller.scrollHeight - scroller.scrollTop;
   const url = doc.location.href;
   const warnings = [...(base.warnings ?? [])];
   let pairs: QAPair[] = [];

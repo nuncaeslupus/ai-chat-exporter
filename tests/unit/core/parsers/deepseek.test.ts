@@ -137,6 +137,37 @@ describe('DeepSeekParser', () => {
     expect(new DeepSeekParser(doc).looseAnswerLength()).toBe('Silver tomatoes: 7'.length);
   });
 
+  it('does not take an answer that has not started for a question', () => {
+    // Live 2026-12-23: right after sending, the row is an empty message.
+    const row = doc.querySelector('[data-virtual-list-item-key="8"]')!;
+    row.innerHTML = '<div class="ds-message"><div></div></div>';
+    const parser = new DeepSeekParser(doc);
+    const now = parser.parse().conversation!.pairs;
+    expect(now).toHaveLength(4);
+    expect(now[3]!.question.content).toBe('What does the sign say?');
+    expect(doc.querySelector(parser.selectors.custom.streamingTurn)).not.toBeNull();
+  });
+
+  it('keeps an exchange stopped while reasoning, with no answer text', () => {
+    const row = doc.querySelector('[data-virtual-list-item-key="8"]')!;
+    row.querySelector('.ds-assistant-message-main-content')!.remove();
+    const parser = new DeepSeekParser(doc);
+    const now = parser.parse().conversation!.pairs;
+    expect(now).toHaveLength(4);
+    expect(now[3]!.answer.content).toBe('');
+    expect(doc.querySelector(parser.selectors.custom.streamingTurn)).toBeNull();
+  });
+
+  it('reads a question that is only a file', () => {
+    doc
+      .querySelector('[data-virtual-list-item-key="-4"] .ds-collapsible-text')!
+      .parentElement!.remove();
+    const now = new DeepSeekParser(doc).parse().conversation!.pairs;
+    expect(now).toHaveLength(4);
+    expect(now[2]!.question.content).toBe('[Attached: moon-tomato-notes.txt]');
+    expect(now[2]!.answer.content).toBe('Silver tomatoes: 7');
+  });
+
   it('knows an answer is being written until its action bar is there', () => {
     const selector = new DeepSeekParser(doc).selectors.custom.streamingTurn;
     expect(doc.querySelector(selector)).toBeNull();

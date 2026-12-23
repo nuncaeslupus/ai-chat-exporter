@@ -22,18 +22,20 @@ function virtualize(): void {
   const list = document.querySelector('.ds-virtual-list-visible-items')!;
   rows = [...list.children] as HTMLElement[];
   scroller = document.querySelector('.ds-virtual-list')!;
-  const height = rows.length * ROW;
+  // The source is taller than the drawing it replaces.
+  const height = (): number =>
+    rows.length * ROW + (rows[1]!.querySelector('pre[data-source]') ? 400 : 0);
   let top = 0;
-  Object.defineProperty(scroller, 'scrollHeight', { value: height });
+  Object.defineProperty(scroller, 'scrollHeight', { get: height });
   Object.defineProperty(scroller, 'clientHeight', { value: VIEW });
   Object.defineProperty(scroller, 'scrollTop', {
     get: () => top,
     set: (value: number) => {
-      top = Math.max(0, Math.min(value, height - VIEW));
+      top = Math.max(0, Math.min(value, height() - VIEW));
       list.replaceChildren(...rows.filter((_, i) => (i + 1) * ROW > top && i * ROW < top + VIEW));
     },
   });
-  scroller.scrollTop = height;
+  scroller.scrollTop = height();
 }
 
 const drawn = (): Element =>
@@ -46,6 +48,7 @@ function wireDiagram(): void {
   const [diagram, code] = [...block.querySelectorAll('[role="tab"]')];
   const drawing = block.querySelector('.kvfysmfp')!;
   const source = document.createElement('pre');
+  source.setAttribute('data-source', '');
   source.textContent = 'flowchart LR\nPebble --> Shine';
   const show = (tab: Element, on: Element, off: Element): void => {
     tab.addEventListener('mousedown', () => {
@@ -101,6 +104,14 @@ describe('DeepSeek page', () => {
     expect(presses).toBe(1);
     scroller.scrollTop = 0;
     expect(rows[1]!.querySelector('.mermaid-svg')).not.toBeNull();
+  });
+
+  it('leaves the reader where they were, with a diagram on screen', async () => {
+    scroller.scrollTop = 900;
+    const pass = parseAllTurns(new DeepSeekParser(document));
+    await vi.runAllTimersAsync();
+    await pass;
+    expect(scroller.scrollTop).toBe(900);
   });
 
   it('takes a chat opened inside one very long answer as ready', async () => {

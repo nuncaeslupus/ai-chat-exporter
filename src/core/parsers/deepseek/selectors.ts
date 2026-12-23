@@ -12,10 +12,13 @@ import type { SelectorSet } from '../../types';
 export const DEEPSEEK_SELECTORS = {
   conversationContainer: '.ds-virtual-list-items, .ds-virtual-list',
   // One row per message. The key is the message's own number (1, 2, 3...); a
-  // question sent since the page was loaded has a negative one until a reload.
+  // message sent since the page was loaded has a negative one until a reload.
   messageElement: '[data-virtual-list-item-key]',
-  userMessage: '.ds-message:not(:has(.ds-markdown))',
-  assistantMessage: '.ds-message:has(.ds-markdown)',
+  // A question has text, or only attachments. "No `.ds-markdown`" is not enough:
+  // an answer that has not started yet is an empty `.ds-message`.
+  userMessage:
+    '.ds-message:has(.ds-collapsible-text), .ds-message:not(:has(.ds-markdown)):has([tabindex]:not([role="button"]))',
+  assistantMessage: '.ds-message:not(:has(.ds-collapsible-text))',
   // The answer only: the DeepThink reasoning and the "Found 18 web pages" steps
   // are `.ds-markdown` too, but inside `.ds-think-content`. Left out like every
   // other platform's reasoning.
@@ -38,9 +41,10 @@ export const DEEPSEEK_SELECTORS = {
     taskCheckbox: '.ds-markdown-task-checkbox',
     // Rows are mounted and unmounted as the chat scrolls.
     scrollContainer: '.ds-virtual-list',
-    // The action bar joins the row, after the message, once the answer is done.
-    streamingTurn:
-      '[data-virtual-list-item-key]:last-child > .ds-message:has(.ds-markdown):last-child',
+    // The action bar joins the row, after the message, once the answer is done
+    // or stopped (also when stopped before any text). A question always has
+    // one, also when it failed to send.
+    streamingTurn: '[data-virtual-list-item-key]:last-child > .ds-message:last-child',
     // The "Code" tab of a Mermaid block: it opens on its drawing, with its
     // source not in the DOM. By position, as the label is translated; and not
     // by the drawing, which is only there a moment after the row is mounted.
