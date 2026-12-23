@@ -1,6 +1,7 @@
 # AI Chats Exporter and Printer
 
 <!-- claude-arsenal:attribution: added by claude-arsenal's /init. Delete this block to drop it (it is not put back), or set `attribution = false` in the arsenal config.toml. -->
+
 [![Built with claude-arsenal](https://img.shields.io/badge/built%20with-claude--arsenal-d97756)](https://github.com/nuncaeslupus/claude-arsenal)
 <!-- /claude-arsenal:attribution -->
 
@@ -46,12 +47,12 @@ exported to Markdown (excerpt of the actual output for the
 ````markdown
 # ChatGPT Conversation
 
-| **Field** | **Value** |
-|---|---|
-| Platform | ChatGPT |
-| Model | gpt-5-5 |
-| Exported | 2026-10-20 09:18:59 |
-| URL | https://chatgpt.com/c/abc123 |
+| **Field** | **Value**                    |
+| --------- | ---------------------------- |
+| Platform  | ChatGPT                      |
+| Model     | gpt-5-5                      |
+| Exported  | 2026-10-20 09:18:59          |
+| URL       | https://chatgpt.com/c/abc123 |
 
 ---
 
@@ -69,9 +70,9 @@ exported to Markdown (excerpt of the actual output for the
 - Golden widgets
 
 | Widget | Batch | Status |
-| --- | --- | --- |
-| Alpha | F-101 | Ready |
-| Beta | F-102 | Packed |
+| ------ | ----- | ------ |
+| Alpha  | F-101 | Ready  |
+| Beta   | F-102 | Packed |
 
 > Every fictional widget passed pretend inspection.
 
@@ -138,12 +139,12 @@ project and ratings are how new users find it.
 
 ## Why this, not X
 
-| Alternative | Where this extension differs | Where the alternative is the better pick |
-|---|---|---|
-| Copy-paste | Keeps code blocks, tables, math (as LaTeX), citations and artifacts, and lets you pick question/answer pairs | A single short reply you will paste into a chat or note |
-| The browser's own Print / Save as PDF | Paginated PDF with syntax highlighting and page numbers, plus five other formats from the same parse | You only want a one-off PDF and the page layout is fine as it is |
+| Alternative                                                                 | Where this extension differs                                                                                         | Where the alternative is the better pick                                                                                        |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Copy-paste                                                                  | Keeps code blocks, tables, math (as LaTeX), citations and artifacts, and lets you pick question/answer pairs         | A single short reply you will paste into a chat or note                                                                         |
+| The browser's own Print / Save as PDF                                       | Paginated PDF with syntax highlighting and page numbers, plus five other formats from the same parse                 | You only want a one-off PDF and the page layout is fine as it is                                                                |
 | The platforms' own account data exports (for example ChatGPT's or Claude's) | Exports the open conversation, or the ones you pick, on the spot, in a readable file, with no waiting for an archive | You want every conversation in your account at once: this tool opens each chat you pick in turn, and only on ChatGPT and Gemini |
-| Other export extensions | Runs fully locally with no backend, covers ChatGPT, Claude and Gemini, and the source is MIT-licensed | An extension that supports a platform this one does not |
+| Other export extensions                                                     | Runs fully locally with no backend, covers ChatGPT, Claude and Gemini, and the source is MIT-licensed                | An extension that supports a platform this one does not                                                                         |
 
 ## Usage
 
@@ -194,7 +195,6 @@ to `chat.openai.com`, `chatgpt.com`, `claude.ai`, `gemini.google.com` and
 ## Limitations
 
 - No in-page export buttons: use the popup, the context menu or the shortcut.
-- Exporting several chats at once works on ChatGPT and Gemini, not yet on Claude.
 - Parsers read each site's DOM, so a markup change on a platform can break
   extraction until the parser is updated. `pnpm probe` generates a DevTools snippet
   that reports selector matches for a bug report.

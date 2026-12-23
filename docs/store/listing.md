@@ -9,15 +9,15 @@ v1.3.0 was refused for it. Check with `node build/check-release.cjs keywords`.
 
 ## Identity
 
-| Field | Value |
-|---|---|
-| Name | AI Chats Exporter and Printer |
-| Category (Chrome) | Productivity |
-| Category (AMO) | Productivity |
-| Language | English (the extension ships ca, de, en, es, fr, it, pt) |
-| License (AMO) | MIT |
-| Homepage | https://github.com/nuncaeslupus/ai-chat-exporter |
-| Support URL | https://github.com/nuncaeslupus/ai-chat-exporter/issues |
+| Field              | Value                                                                      |
+| ------------------ | -------------------------------------------------------------------------- |
+| Name               | AI Chats Exporter and Printer                                              |
+| Category (Chrome)  | Productivity                                                               |
+| Category (AMO)     | Productivity                                                               |
+| Language           | English (the extension ships ca, de, en, es, fr, it, pt)                   |
+| License (AMO)      | MIT                                                                        |
+| Homepage           | https://github.com/nuncaeslupus/ai-chat-exporter                           |
+| Support URL        | https://github.com/nuncaeslupus/ai-chat-exporter/issues                    |
 | Privacy policy URL | https://github.com/nuncaeslupus/ai-chat-exporter/blob/main/docs/PRIVACY.md |
 
 ## Chrome: short summary (max 132 characters)
@@ -39,7 +39,7 @@ Export and print ChatGPT, Claude and Gemini conversations to PDF, Markdown, Word
 
 ## Full description (both stores)
 
-```
+````
 Export your AI conversations with professional formatting - AI Chats Exporter and Printer makes it easy to save and share your conversations with ChatGPT, Claude and Gemini in multiple formats.
 
 🎯 Key Features
@@ -139,8 +139,10 @@ Having issues or suggestions? Visit our GitHub repository (https://github.com/nu
 
 ## Single purpose statement (Chrome "Single purpose" field)
 
-```
+````
+
 Export the conversation open in a ChatGPT, Claude or Gemini tab to a downloadable file (PDF, Markdown, Word and other formats), or print it. Everything the extension does serves that one purpose.
+
 ```
 
 ## Permission justifications (Chrome "Permission justification" fields)
@@ -183,6 +185,7 @@ so AMO shows "no data collection". It matches the policy above.
 ## AMO: notes to reviewer (paste into "Notes to Reviewer")
 
 ```
+
 Source and build: the uploaded source zip contains BUILD_INSTRUCTIONS.md.
 Node >= 22 and pnpm 10.27.0 are required. Run "pnpm install" then
 "pnpm build:firefox"; the output in dist/firefox/ is what was uploaded (the zip is
@@ -191,7 +194,8 @@ made with "pnpm package:firefox"). Dependencies are pinned by pnpm-lock.yaml.
 Network use: the extension has no backend and no analytics. The only requests
 go to the chat site the user is already on: on claude.ai it calls
 /api/organizations and /api/organizations/<id>/chat_conversations/<id> with the
-user's own session to read artifact content; during PDF export it downloads
+user's own session to read artifact content, and lists the user's chats from
+/api/organizations/<id>/chat_conversations for "Export several chats"; during PDF export it downloads
 images that the chat page already shows. No remote code is loaded; there is no
 eval or Function use.
 
@@ -202,6 +206,7 @@ Research reports). Each is justified in the store listing.
 
 To test: log in to any of the three chat sites, open a conversation, click the
 toolbar icon and choose a format.
+
 ```
 
 ## Screenshots
@@ -235,3 +240,4 @@ Decided:
 - **Name:** "AI Chats Exporter and Printer" everywhere (manifest `extensionName`,
   both store listings, exported-file footers).
 - **Chrome data usage:** tick none of the categories (see above).
+```

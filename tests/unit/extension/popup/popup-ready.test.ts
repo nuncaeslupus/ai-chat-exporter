@@ -265,6 +265,6 @@ describe('popup — export several chats', () => {
   });
 
   it('is not offered on a site whose chat list cannot be read', async () => {
-    expect((await open('https://claude.ai/chat/abc')).hidden).toBe(true);
+    expect((await open('https://example.com/chat/abc')).hidden).toBe(true);
   });
 });

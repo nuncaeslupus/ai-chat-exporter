@@ -15,7 +15,9 @@ import type { ExportFormat } from '../../core/types';
 import { toChannelPage } from '../../core/services/claude-channel-service';
 import { sendTabMessage } from '../../shared/tab-messaging';
 import {
+  toClaudeChatNames,
   toClaudeProjectSummary,
+  type ClaudeChatName,
   type ClaudeProjectSummary,
 } from '../../core/services/claude-project-service';
 
@@ -108,6 +110,21 @@ chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) =
       })
       .catch((error) => {
         console.error(`[${EXTENSION_NAME}] Claude project fetch failed:`, error);
+        sendResponse({
+          success: false,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        });
+      });
+    return true; // Keep channel open for async response
+  }
+
+  if (isClaudeChatsFetchMessage(message)) {
+    handleClaudeChatsFetch(message.data)
+      .then((data) => {
+        sendResponse({ success: true, data });
+      })
+      .catch((error) => {
+        console.error(`[${EXTENSION_NAME}] Claude chat list fetch failed:`, error);
         sendResponse({
           success: false,
           error: error instanceof Error ? error.message : 'Unknown error',
@@ -352,6 +369,47 @@ async function handleClaudeProjectFetch(request: {
     getClaudeJson(`${base}/files`).catch(() => []),
   ]);
   return toClaudeProjectSummary(project, conversations, docs, files);
+}
+
+interface ClaudeChatsFetchMessage {
+  type: 'fetch_claude_chats';
+  data: { organizationId: string; offset: number };
+}
+
+function isClaudeChatsFetchMessage(message: unknown): message is ClaudeChatsFetchMessage {
+  if (
+    typeof message !== 'object' ||
+    message === null ||
+    (message as { type?: unknown }).type !== 'fetch_claude_chats'
+  ) {
+    return false;
+  }
+  const data = (message as { data?: unknown }).data;
+  if (typeof data !== 'object' || data === null) return false;
+  const { organizationId, offset } = data as { organizationId?: unknown; offset?: unknown };
+  return (
+    typeof organizationId === 'string' &&
+    UUID_RE.test(organizationId) &&
+    Number.isSafeInteger(offset) &&
+    (offset as number) >= 0
+  );
+}
+
+const CLAUDE_CHATS_PER_PAGE = 50;
+
+/** One page of the account's chats. Only ids and names leave the worker. */
+async function handleClaudeChatsFetch(
+  request: ClaudeChatsFetchMessage['data']
+): Promise<ClaudeChatName[]> {
+  const params = new URLSearchParams({
+    limit: String(CLAUDE_CHATS_PER_PAGE),
+    offset: String(request.offset),
+  });
+  return toClaudeChatNames(
+    await getClaudeJson(
+      `https://claude.ai/api/organizations/${request.organizationId}/chat_conversations?${params.toString()}`
+    )
+  );
 }
 
 /**

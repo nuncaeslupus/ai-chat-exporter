@@ -1,12 +1,14 @@
 /**
- * Read the site's own list of chats off its sidebar.
+ * Read the site's own list of chats: off the sidebar on ChatGPT and Gemini,
+ * from claude.ai's own API on Claude (see `readClaudeChats`).
  *
- * Both sites load the list a page at a time as it is scrolled (checked live
+ * The sidebars load the list a page at a time as it is scrolled (checked live
  * 2026-12-23: ChatGPT about 5 chats per page, Gemini 20). Scrolling only loads
  * more while the tab is visible: the caller keeps this tab in front, and the
  * reading pauses if the user looks elsewhere.
  */
 
+import { ClaudeApiService } from '../../core/services/claude-api-service';
 import type { Platform } from '../../core/types';
 import type { ChatListItem } from '../../shared/bulk';
 import { whenVisible } from './chat-ready';
@@ -61,12 +63,47 @@ function scrollerOf(link: Element | null): HTMLElement | null {
   return null;
 }
 
+/**
+ * Claude's list comes from the API the extension already reads artifacts and
+ * projects from, so it does not depend on how much of it the page shows.
+ *
+ * The paging has not been checked live. Hence the offset grows by what came
+ * back, not by what was asked for, and a page with nothing new ends the list,
+ * which also covers a server that ignores the offset. A page that fails is an
+ * error: a list cut short would look complete.
+ */
+async function readClaudeChats(
+  onProgress: (found: number) => void,
+  isStopped: () => boolean,
+  doc: Document
+): Promise<ChatListItem[]> {
+  const organizationId = await ClaudeApiService.organizationIdFor(doc);
+  if (!organizationId) throw new Error('No Claude organization to list chats from');
+  const found = new Map<string, ChatListItem>();
+  let offset = 0;
+  for (let page = 0; page < MAX_LIST_PAGES && !isStopped(); page += 1) {
+    const chats = await ClaudeApiService.fetchChatPage({ organizationId, offset });
+    if (!chats) throw new Error('Could not read the Claude chat list');
+    const before = found.size;
+    for (const { uuid, name } of chats) {
+      if (found.has(uuid)) continue;
+      const title = name.replace(/\s+/g, ' ').trim();
+      found.set(uuid, { id: uuid, title: title || uuid, url: `https://claude.ai/chat/${uuid}` });
+    }
+    if (found.size === before) break;
+    offset += chats.length;
+    onProgress(found.size);
+  }
+  return [...found.values()];
+}
+
 export async function readChatList(
   platform: Platform,
   onProgress: (found: number) => void,
   isStopped: () => boolean,
   doc: Document = document
 ): Promise<ChatListItem[]> {
+  if (platform === 'claude') return readClaudeChats(onProgress, isStopped, doc);
   const list = CHAT_LISTS[platform];
   if (!list) return [];
   const found = new Map<string, ChatListItem>();

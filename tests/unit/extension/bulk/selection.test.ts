@@ -47,7 +47,8 @@ describe('bulkPlatformFor', () => {
   it.each([
     ['https://chatgpt.com/c/1', 'chatgpt'],
     ['https://gemini.google.com/app', 'gemini'],
-    ['https://claude.ai/new', null],
+    ['https://claude.ai/new', 'claude'],
+    ['https://example.com/chat/abc', null],
     ['https://chatgpt.com.example.org/', null],
     ['not a url', null],
     [undefined, null],
