@@ -37,13 +37,14 @@ export interface ChatFile {
   base64: string;
 }
 
-/**
- * Sites whose chat list can be read, by hostname. Claude is missing on
- * purpose: its list has not been checked live yet.
- */
+/** How many chats one request for Claude's list asks for. */
+export const CLAUDE_CHATS_PER_PAGE = 50;
+
+/** Sites whose chat list can be read, by hostname. */
 const BULK_HOSTS: Partial<Record<string, Platform>> = {
   'chatgpt.com': 'chatgpt',
   'chat.openai.com': 'chatgpt',
+  'claude.ai': 'claude',
   'gemini.google.com': 'gemini',
 };
 

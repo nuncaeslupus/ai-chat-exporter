@@ -145,6 +145,105 @@ describe('list_chats', () => {
   });
 });
 
+describe('list_chats on Claude', () => {
+  const ORG = '11111111-1111-4111-8111-111111111111';
+  const uuid = (i: number): string => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`;
+  const send = vi.fn();
+  const original = chrome.runtime.sendMessage;
+
+  /** An account with `total` chats whose API answers `pageSize` at a time. */
+  function account(total: number, pageSize: number, failAt = Infinity): void {
+    send.mockImplementation((message: { type: string; data: { offset: number } }) => {
+      if (message.type !== 'fetch_claude_chats') return Promise.resolve({ success: true });
+      const { offset } = message.data;
+      if (offset >= failAt) return Promise.resolve({ success: false, error: 'API 500' });
+      const count = Math.max(0, Math.min(pageSize, total - offset));
+      const data = Array.from({ length: count }, (_, i) => ({
+        uuid: uuid(offset + i),
+        name: `Chat\n ${offset + i} `,
+      }));
+      return Promise.resolve({ success: true, data });
+    });
+  }
+
+  beforeEach(() => {
+    setMockUrl('https://claude.ai/new');
+    document.cookie = `lastActiveOrg=${ORG}`;
+    send.mockReset();
+    chrome.runtime.sendMessage = send;
+  });
+
+  afterEach(() => {
+    chrome.runtime.sendMessage = original;
+  });
+
+  it('reads every page, also when the API gives fewer than asked for', async () => {
+    account(45, 20);
+    const chats = await list();
+    expect(chats).toHaveLength(45);
+    expect(chats[44]).toEqual({
+      id: uuid(44),
+      title: 'Chat 44',
+      url: `https://claude.ai/chat/${uuid(44)}`,
+    });
+    expect(send).toHaveBeenCalledWith({
+      type: 'fetch_claude_chats',
+      data: { organizationId: ORG, offset: 15 },
+    });
+    expect(panel()).toBeUndefined();
+  });
+
+  const chat = (i: number): object => ({ uuid: uuid(i), name: `Chat ${i}` });
+
+  it('names an untitled chat by its id', async () => {
+    send.mockResolvedValue({ success: true, data: [{ uuid: uuid(1), name: '' }] });
+    expect(await list()).toEqual([
+      { id: uuid(1), title: uuid(1), url: `https://claude.ai/chat/${uuid(1)}` },
+    ]);
+  });
+
+  it('fails when the API ignores the offset and keeps sending the first page', async () => {
+    send.mockResolvedValue({ success: true, data: Array.from({ length: 50 }, (_, i) => chat(i)) });
+    await expect(answerBulkMessage({ type: 'list_chats' }, () => null, never)).rejects.toThrow();
+  });
+
+  it('takes a list that comes whole, ignoring limit and offset', async () => {
+    send.mockResolvedValue({ success: true, data: Array.from({ length: 120 }, (_, i) => chat(i)) });
+    expect(await list()).toHaveLength(120);
+  });
+
+  it.each([1, 5, 6, 49, 50, 51, 95, 120])('reads all of %i chats', async (total) => {
+    account(total, 50);
+    expect(await list()).toHaveLength(total);
+  });
+
+  it('misses no chat when another is deleted between two pages', async () => {
+    const all = Array.from({ length: 120 }, (_, i) => chat(i));
+    send.mockImplementation(({ data }: { data: { offset: number } }) => {
+      const page = all.slice(data.offset, data.offset + 50);
+      if (data.offset === 0) all.splice(3, 1);
+      return Promise.resolve({ success: true, data: page });
+    });
+    expect(await list()).toHaveLength(120);
+  });
+
+  it('fails instead of returning a list cut short', async () => {
+    account(45, 20, 15);
+    await expect(answerBulkMessage({ type: 'list_chats' }, () => null, never)).rejects.toThrow();
+    expect(panel()).toBeUndefined();
+  });
+
+  it('returns what it has when the user stops it', async () => {
+    account(500, 20);
+    const answerPage = send.getMockImplementation()!;
+    send.mockImplementation((message: { data: { offset: number } }) => {
+      if (message.data.offset === 30) panel()!.querySelector('button')!.click();
+      return answerPage(message) as unknown;
+    });
+    expect(await list()).toHaveLength(50);
+  });
+});
+
 describe('export_chat_file', () => {
   const message = {
     type: 'export_chat_file',

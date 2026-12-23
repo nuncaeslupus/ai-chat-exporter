@@ -387,6 +387,54 @@ describe('fetch_claude_channel message', () => {
 // UUID-shaped input to validate; the gap is the request/response plumbing
 // itself, most importantly that a failed fetch surfaces as failure (TYPE-1)
 // rather than a silently empty result.
+describe('fetch_claude_chats message', () => {
+  const ORG = '11111111-1111-4111-8111-111111111111';
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    fetchMock.mockReset().mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve([{ uuid: 'c1', name: 'Trip', summary: 'private', extra: 1 }]),
+    });
+    globalThis.fetch = fetchMock;
+  });
+
+  const send = (data: unknown): Promise<unknown> =>
+    new Promise((resolve) => {
+      onMessageHandler({ type: 'fetch_claude_chats', data }, {}, resolve);
+    });
+
+  it('reads one page and keeps only ids and names', async () => {
+    expect(await send({ organizationId: ORG, offset: 50 })).toEqual({
+      success: true,
+      data: [{ uuid: 'c1', name: 'Trip' }],
+    });
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      `https://claude.ai/api/organizations/${ORG}/chat_conversations?limit=50&offset=50`
+    );
+  });
+
+  it.each([{ error: 'x' }, { chats: [] }, null])('refuses %j, which is no list', async (body) => {
+    fetchMock.mockResolvedValue({ ok: true, json: () => Promise.resolve(body) });
+    expect(await send({ organizationId: ORG, offset: 50 })).toMatchObject({ success: false });
+  });
+
+  it('reports a refused request', async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 403, statusText: 'Forbidden' });
+    expect(await send({ organizationId: ORG, offset: 0 })).toMatchObject({ success: false });
+  });
+
+  it.each([
+    { organizationId: '../../evil', offset: 0 },
+    { organizationId: ORG, offset: '0&x=1' },
+    { organizationId: ORG, offset: -1 },
+    undefined,
+  ])('never calls fetch for %j', async (data) => {
+    await send(data);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
 describe('fetch_claude_organizations message', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
 

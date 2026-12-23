@@ -191,7 +191,8 @@ made with "pnpm package:firefox"). Dependencies are pinned by pnpm-lock.yaml.
 Network use: the extension has no backend and no analytics. The only requests
 go to the chat site the user is already on: on claude.ai it calls
 /api/organizations and /api/organizations/<id>/chat_conversations/<id> with the
-user's own session to read artifact content; during PDF export it downloads
+user's own session to read artifact content, and lists the user's chats from
+/api/organizations/<id>/chat_conversations for "Export several chats"; during PDF export it downloads
 images that the chat page already shows. No remote code is loaded; there is no
 eval or Function use.
 
