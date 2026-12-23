@@ -139,6 +139,8 @@ dashboard. The manual steps below remain the fallback.
 The same zip as Chrome. The first submission is made by hand: `docs/store/edge.md`.
 After it, the release workflow submits updates (`build/edge-publish.cjs`, secrets
 `EDGE_PRODUCT_ID`, `EDGE_CLIENT_ID`, `EDGE_API_KEY`) and skips Edge while they are missing.
+That API cannot edit the listing: update it in every language with `scripts/edge-listing.mjs`,
+which saves drafts and needs the same signed-in Chrome as `scripts/cws-listing.mjs`.
 
 ### Firefox Add-ons
 

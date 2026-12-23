@@ -26,6 +26,10 @@ side: Edge reads a full-width bracket after it as part of the link and refuses t
 | Store listing | Small tile 440x280, large tile 1400x560 | `store/` on the `demo` branch |
 | Store listing | Screenshots (up to 6, 1280x800) | `docs/store-listings/screenshots/<locale>/` |
 
+`scripts/edge-listing.mjs` (usage at its top) does the Store listing rows and the search
+terms in all 19 languages, saving drafts. The other pages, the certification statements and
+**Publish** stay manual.
+
 ## Search terms (at most 7, 30 characters each, 21 words in all)
 
 ```
