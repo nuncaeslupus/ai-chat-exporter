@@ -23,6 +23,7 @@ const MESSAGES: Record<string, string> = {
   roleClaude: 'Claude[locale]',
   roleGemini: 'Gemini[locale]',
   roleDeepSeek: 'DeepSeek[locale]',
+  roleGrok: 'Grok[locale]',
   roleUser: 'User[locale]',
   roleAssistant: 'Assistant[locale]',
 };
@@ -77,6 +78,7 @@ describe('getRoleName', () => {
     ['claude', 'Claude[locale]'],
     ['gemini', 'Gemini[locale]'],
     ['deepseek', 'DeepSeek[locale]'],
+    ['grok', 'Grok[locale]'],
     ['user', 'User[locale]'],
     ['assistant', 'Assistant[locale]'],
   ])('resolves the declared bundle key for %s', (role, expected) => {

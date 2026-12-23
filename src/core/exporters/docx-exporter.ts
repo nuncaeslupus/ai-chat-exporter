@@ -8,6 +8,7 @@ import { mathToParts } from '../utils/math-text';
 import {
   AlignmentType,
   Footer,
+  ImageRun,
   PageNumber,
   Document,
   Paragraph,
@@ -67,7 +68,11 @@ import {
   mmToTwips,
   ptToHalfPt,
 } from './style-tokens';
+import { loadImageAsDataUrl, type LoadedImage } from '../utils/image-loader';
 import type { HeadingLevelMap } from './style-tokens';
+
+/** pixels: fits the text width of a page */
+const MAX_PICTURE_WIDTH = 560;
 
 const NONE = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
 const NO_CELL_BORDERS = { top: NONE, bottom: NONE, left: NONE, right: NONE };
@@ -153,6 +158,9 @@ export class DocxExporter extends BaseExporter {
   /** Loaded once per export; null degrades to uncoloured code (R-8). */
   private highlighter: Highlighter | null = null;
 
+  /** The pictures embedded in the conversation, by `data:` URL, decoded once per export. */
+  private pictures = new Map<string, LoadedImage>();
+
   /**
    * Markdown -> sanitized HTML, for prose artifacts. Null when `marked` could
    * not be loaded, in which case a prose artifact falls back to a code block
@@ -194,6 +202,7 @@ export class DocxExporter extends BaseExporter {
         pairs: selectedPairs,
       });
 
+      await this.loadPictures(selectedPairs);
       const doc = this.generateDocx(structured, options);
       const blob = await Packer.toBlob(doc);
       return this.createSuccessResult(blob, options.filename);
@@ -202,6 +211,44 @@ export class DocxExporter extends BaseExporter {
         error instanceof Error ? error.message : 'Failed to export to DOCX'
       );
     }
+  }
+
+  private async loadPictures(pairs: QAPair[]): Promise<void> {
+    const urls = pairs
+      .flatMap((pair) => [pair.question, pair.answer])
+      .flatMap((message) => message.metadata?.media ?? [])
+      .map((item) => item.src)
+      .filter((src) => src.startsWith('data:image/'));
+    await Promise.all(
+      [...new Set(urls)].map(async (url) => {
+        const picture = await loadImageAsDataUrl(url);
+        if (picture) this.pictures.set(url, picture);
+      })
+    );
+  }
+
+  /** A picture embedded in the conversation, or its label if it cannot be decoded. */
+  private renderPicture(block: { url: string; alt?: string }): Paragraph {
+    const picture = this.pictures.get(block.url);
+    const label = xmlSafe(block.alt || 'image');
+    if (!picture) {
+      return new Paragraph({
+        children: [safeTextRun({ text: `[Image: ${label}]`, italics: true })],
+        spacing: { before: 100, after: 100 },
+      });
+    }
+    const width = Math.min(picture.width, MAX_PICTURE_WIDTH);
+    return new Paragraph({
+      children: [
+        new ImageRun({
+          type: picture.format === 'JPEG' ? 'jpg' : 'png',
+          data: picture.dataUrl.slice(picture.dataUrl.indexOf(',') + 1),
+          transformation: { width, height: (picture.height * width) / picture.width },
+          altText: { name: label, description: label, title: label },
+        }),
+      ],
+      spacing: { before: 100, after: 100 },
+    });
   }
 
   /**
@@ -715,9 +762,13 @@ export class DocxExporter extends BaseExporter {
           elements.push(this.renderHorizontalRule());
           break;
 
-        // Word gets no embedded picture here; label it and keep the URL so the
-        // image is still reachable.
+        // Only a picture the conversation itself holds is embedded in Word. Any
+        // other is labelled, with its URL so that it is still reachable.
         case 'image':
+          if (block.url.startsWith('data:')) {
+            elements.push(this.renderPicture(block));
+            break;
+          }
           elements.push(
             new Paragraph({
               children: [

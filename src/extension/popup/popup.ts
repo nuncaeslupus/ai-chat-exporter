@@ -91,6 +91,8 @@ function getUrlsForPlatform(platform: string): string[] {
       return ['gemini.google.com'];
     case 'deepseek':
       return ['chat.deepseek.com'];
+    case 'grok':
+      return ['grok.com'];
     default:
       return [];
   }
@@ -105,6 +107,7 @@ const PLATFORM_ICONS: Record<string, string> = {
   claude: '../assets/icons/claude-logo.svg',
   gemini: '../assets/icons/gemini-spark.svg',
   deepseek: '../assets/icons/deepseek-logo.svg',
+  grok: '../assets/icons/grok-mark.svg',
 };
 
 /**

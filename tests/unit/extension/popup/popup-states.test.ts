@@ -254,7 +254,7 @@ describe('popup secondary states — unsupported page', () => {
       [...document.querySelectorAll('#platform-links .platform-link-name')].map(
         (el) => el.textContent
       )
-    ).toEqual(['ChatGPT', 'Claude', 'Gemini', 'DeepSeek']);
+    ).toEqual(['ChatGPT', 'Claude', 'Gemini', 'DeepSeek', 'Grok']);
   });
 
   it('picks up another platform the moment its parser is registered', async () => {

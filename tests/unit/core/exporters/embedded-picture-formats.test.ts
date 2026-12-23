@@ -1,0 +1,73 @@
+/**
+ * A picture the conversation holds as a `data:` URL (DeepSeek, Grok). Word and
+ * plain text printed the whole URL: pages of base64.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { DocxExporter } from '../../../../src/core/exporters/docx-exporter';
+import { TextExporter } from '../../../../src/core/exporters/txt-exporter';
+import { loadImageAsDataUrl } from '../../../../src/core/utils/image-loader';
+import { sanitizeTextForPDF } from '../../../../src/core/utils/pdf-characters';
+import type { ExportOptions, QAPair } from '../../../../src/core/types';
+import {
+  blobToText,
+  createTestConversation,
+  createTestQAPair,
+} from '../../../utils/exporter-helpers';
+import { extractDocxEntry } from '../../../utils/docx-helpers';
+
+vi.mock('../../../../src/core/utils/image-loader', () => ({ loadImageAsDataUrl: vi.fn() }));
+
+const DATA_URL = 'data:image/png;base64,iVBORw0KGgo=';
+const options: ExportOptions = { format: 'docx', filename: 'test', showMetaInfo: false };
+
+const plain = createTestQAPair(0, 'Look', 'Nice');
+const pair: QAPair = {
+  ...plain,
+  question: {
+    ...plain.question,
+    metadata: { media: [{ kind: 'image', src: DATA_URL, alt: 'red-square.png' }] },
+  },
+};
+const conversation = createTestConversation([pair]);
+
+const docx = async (): Promise<string> => {
+  const result = await new DocxExporter().export(conversation, [pair], options);
+  return extractDocxEntry(result.blob!, 'word/document.xml');
+};
+
+describe('a picture embedded in the conversation', () => {
+  beforeEach(() => {
+    vi.mocked(loadImageAsDataUrl).mockResolvedValue({
+      dataUrl: DATA_URL,
+      format: 'PNG',
+      width: 1120,
+      height: 560,
+    });
+  });
+
+  it('is a picture in Word, no wider than the text', async () => {
+    const xml = await docx();
+    expect(xml).toContain('<w:drawing>');
+    expect(xml).toContain('red-square.png');
+    expect(xml).toContain(`cx="${560 * 9525}" cy="${280 * 9525}"`);
+    expect(xml).not.toContain('base64');
+  });
+
+  it('is named in Word when it cannot be decoded', async () => {
+    vi.mocked(loadImageAsDataUrl).mockResolvedValue(null);
+    const xml = await docx();
+    expect(xml).toContain('[Image: red-square.png]');
+    expect(xml).not.toContain('base64');
+  });
+
+  it('is named in plain text', async () => {
+    const result = await new TextExporter().export(conversation, [pair], options);
+    const text = await blobToText(result.blob!);
+    expect(text).toContain('[Image: red-square.png]');
+    expect(text).not.toContain('base64');
+  });
+});
+
+it('writes checklist boxes in PDF, whose fonts have none', () => {
+  expect(sanitizeTextForPDF('☐ open ☑ done')).toBe('[ ] open [x] done');
+});

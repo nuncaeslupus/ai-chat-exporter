@@ -3,7 +3,7 @@
 _Last updated: 2026-12-23_
 
 AI Chat Exporter is a browser extension that exports your ChatGPT, Claude,
-Gemini, and DeepSeek conversations to PDF, Markdown, DOCX, HTML, TXT, and JSON. This page
+Gemini, DeepSeek, and Grok conversations to PDF, Markdown, DOCX, HTML, TXT, and JSON. This page
 explains what data it touches and where any network requests go.
 
 **In short: your conversations never leave your browser.** We have no server,
@@ -41,13 +41,19 @@ the chat provider whose page you are already on:
   does not reveal which organization the conversation belongs to, the extension
   first asks `https://claude.ai/api/organizations` for your organization list
   (account membership data) to pick the right one; nothing from that response is
-  stored or sent anywhere else. Exports from other platforms make no API call at
-  all.
+  stored or sent anywhere else.
+- **Grok (grok.com) only.** When you export a Grok conversation, the extension asks
+  Grok's own API (`grok.com/rest/app-chat/`) for that conversation, with your
+  existing logged-in session: the pages an answer cites, the source of its
+  diagrams and the message times are not on the page. Pictures you attached are
+  read from `assets.grok.com` with the same session, as Grok serves them to you
+  only, and are put inside the exported file.
+- Exports from ChatGPT, Gemini and DeepSeek make no API call at all.
 - **Several chats at once.** "Export several chats" reads your chat titles, by
-  scrolling the site's own sidebar on ChatGPT, Gemini and DeepSeek, and by asking Claude's
-  own API for your chat list on `claude.ai`, with your existing session. Then it
+  scrolling the site's own sidebar on ChatGPT, Gemini and DeepSeek, and by asking
+  the site's own API for your chat list on Claude and Grok, with your existing session. Then it
   opens each chat you picked in a tab, as you would. The site receives those
-  requests and nothing else. Of Claude's answer only the ids and titles are
+  requests and nothing else. Of the API's answer only the ids and titles are
   used. The titles are not stored. The ids of the chats you exported are kept in
   `chrome.storage`, on
   your device, so the page can mark them as exported before.
@@ -87,8 +93,9 @@ the chat provider whose page you are already on:
 
 The extension requests `activeTab`, `storage`, `contextMenus`, and `scripting`,
 plus host access limited to `chat.openai.com`, `chatgpt.com`, `claude.ai`,
-`gemini.google.com`, `chat.deepseek.com`, and `*.web-sandbox.oaiusercontent.com`. It cannot read or
-make requests to any other site.
+`gemini.google.com`, `chat.deepseek.com`, `grok.com`, and `*.web-sandbox.oaiusercontent.com`. It cannot read
+any other site. The pictures of a conversation are the one thing it loads from
+elsewhere: from the address the chat page itself uses (see above).
 
 `scripting` is used for one thing: putting the content script back into a chat
 tab that was already open when the extension was installed, updated or reloaded.

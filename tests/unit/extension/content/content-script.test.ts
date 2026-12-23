@@ -23,14 +23,15 @@ const mockExtractIds = vi.fn();
 const mockFetchApiData = vi.fn();
 const mockEnrich = vi.fn();
 
-vi.mock('../../../../src/core/parsers', () => ({
-  detectParser: () => ({
-    platformInfo: { id: 'chatgpt', name: 'ChatGPT', urlPatterns: [] },
-    // A real parser always carries its selector set, and the scroll-to-load
-    // pass reads it (`custom.scrollContainer`) before parsing.
-    selectors: CHATGPT_SELECTORS,
-    parse: mockParse,
-  }),
+vi.mock('../../../../src/core/parsers/load-detector', () => ({
+  loadDetector: () =>
+    Promise.resolve(() => ({
+      platformInfo: { id: 'chatgpt', name: 'ChatGPT', urlPatterns: [] },
+      // A real parser always carries its selector set, and the scroll-to-load
+      // pass reads it (`custom.scrollContainer`) before parsing.
+      selectors: CHATGPT_SELECTORS,
+      parse: mockParse,
+    })),
 }));
 
 vi.mock('../../../../src/core/services/claude-api-service', () => ({
@@ -107,7 +108,7 @@ describe('content-script export failure reporting', () => {
     expect(mockExport).not.toHaveBeenCalled();
   });
 
-  // TYPE-1 (high): detectParser() returning null (DOM drift, or every parser's
+  // TYPE-1 (high): the detector returning null (DOM drift, or every parser's
   // canParse() false) used to fall into the exact same `undefined` return as
   // "completed with nothing to warn about", so the listener replied
   // `{success: true}` for a page nothing was ever read from.

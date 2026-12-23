@@ -40,13 +40,14 @@ export interface ChatFile {
 /** How many chats one request for Claude's list asks for. */
 export const CLAUDE_CHATS_PER_PAGE = 50;
 
-/** Sites whose chat list can be read, by hostname. */
+/** The supported sites, whose chat lists can be read, by hostname. */
 const BULK_HOSTS: Partial<Record<string, Platform>> = {
   'chatgpt.com': 'chatgpt',
   'chat.openai.com': 'chatgpt',
   'claude.ai': 'claude',
   'gemini.google.com': 'gemini',
   'chat.deepseek.com': 'deepseek',
+  'grok.com': 'grok',
 };
 
 export function bulkPlatformFor(url: string | undefined): Platform | null {

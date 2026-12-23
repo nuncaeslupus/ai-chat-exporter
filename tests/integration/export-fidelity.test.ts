@@ -23,6 +23,7 @@ import { ChatGPTParser } from '../../src/core/parsers/chatgpt/parser';
 import { ClaudeParser } from '../../src/core/parsers/claude/parser';
 import { DeepSeekParser } from '../../src/core/parsers/deepseek/parser';
 import { GeminiParser } from '../../src/core/parsers/gemini/parser';
+import { GrokParser } from '../../src/core/parsers/grok/parser';
 import { exporterRegistry } from '../../src/core/exporters';
 import type { Conversation, ExportFormat } from '../../src/core/types';
 
@@ -32,6 +33,7 @@ const PROVIDERS = {
   claude: { Parser: ClaudeParser, url: 'https://claude.ai/chat/fixture' },
   gemini: { Parser: GeminiParser, url: 'https://gemini.google.com/app/fixture' },
   deepseek: { Parser: DeepSeekParser, url: 'https://chat.deepseek.com/a/chat/s/fixture' },
+  grok: { Parser: GrokParser, url: 'https://grok.com/c/fixture' },
 } as const;
 const FORMATS: ExportFormat[] = ['md', 'txt', 'html', 'docx', 'json'];
 

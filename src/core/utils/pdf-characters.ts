@@ -18,6 +18,9 @@ import { EMBEDDED_FONT_COVERAGE } from '../exporters/pdf-fonts.generated';
  * Characters that are not in Windows-1252 or cause rendering issues
  */
 const PDF_CHARACTER_REPLACEMENTS: Record<string, string> = {
+  // Checklist boxes, as Markdown writes them
+  '☐': '[ ]',
+  '☑': '[x]',
   // Currency symbols not in Windows-1252
   '฿': 'THB', // Thai Baht (U+0E3F)
   '₹': 'INR', // Indian Rupee (U+20B9)

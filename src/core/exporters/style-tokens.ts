@@ -171,6 +171,7 @@ export const COLOR = {
     claude: '#D97757',
     gemini: '#4285f4',
     deepseek: '#4D6BFE',
+    grok: '#71767B',
     default: GRAY[500],
   },
   /**
@@ -191,6 +192,7 @@ export const COLOR = {
     claude: '#BA4D2A',
     gemini: '#1163EC',
     deepseek: '#2F52FE',
+    grok: '#536471',
     default: TEXT_MUTED_ON_SURFACE_MUTED,
   },
 } as const;
