@@ -90,6 +90,18 @@ describe('list_chats', () => {
     expect(panel()).toBeUndefined();
   });
 
+  it('shortens a title that is a whole message', async () => {
+    setMockUrl('https://gemini.google.com/app');
+    sidebar(
+      1,
+      1,
+      () => `<a href="https://gemini.google.com/app/id0">${'Plan 🍕 '.repeat(500)}</a>`
+    );
+    const title = (await list())[0]!.title;
+    expect([...title].length).toBeLessThanOrEqual(120);
+    expect(title).toMatch(/^Plan 🍕 .*…$/u);
+  });
+
   it('reads ChatGPT chats once each, project chats included', async () => {
     setMockUrl('https://chatgpt.com/');
     sidebar(
