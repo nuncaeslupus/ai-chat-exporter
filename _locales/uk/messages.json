@@ -788,5 +788,129 @@
         "example": "Merge it"
       }
     }
+  },
+  "bulkTitle": {
+    "message": "Експортувати кілька чатів",
+    "description": "Several-chats page: Export several chats"
+  },
+  "bulkSearch": {
+    "message": "Пошук за назвою",
+    "description": "Several-chats page: Search chat titles"
+  },
+  "bulkFilterNew": {
+    "message": "Ще не експортовані",
+    "description": "Several-chats page: Not exported yet"
+  },
+  "bulkSelectAll": {
+    "message": "Вибрати всі ($1)",
+    "description": "Several-chats page: Select all ($1)"
+  },
+  "bulkSelected": {
+    "message": "Вибрано: $1",
+    "description": "Several-chats page: Selected: $1"
+  },
+  "bulkReview": {
+    "message": "Переглянути вибране",
+    "description": "Several-chats page: Review selection"
+  },
+  "bulkBack": {
+    "message": "Назад до всіх чатів",
+    "description": "Several-chats page: Back to all chats"
+  },
+  "bulkClear": {
+    "message": "Очистити",
+    "description": "Button: untick every chat"
+  },
+  "bulkUndo": {
+    "message": "Скасувати",
+    "description": "Button: bring back the ticks that Clear removed"
+  },
+  "bulkZipName": {
+    "message": "Назва ZIP",
+    "description": "Several-chats page: ZIP name"
+  },
+  "bulkExport": {
+    "message": "Експортувати ZIP",
+    "description": "Several-chats page: Export ZIP"
+  },
+  "bulkExportedBefore": {
+    "message": "Уже експортовано",
+    "description": "Badge on one chat"
+  },
+  "bulkNoResults": {
+    "message": "Чатів не знайдено",
+    "description": "Several-chats page: No chats found"
+  },
+  "bulkListing": {
+    "message": "Читання списку чатів… $1",
+    "description": "While the chat list loads. $1 = chats found so far, may be empty"
+  },
+  "bulkKeepOpen": {
+    "message": "Не перемикайте цю вкладку, доки не завершиться.",
+    "description": "Several-chats page: Keep this tab in front until it finishes."
+  },
+  "bulkListStop": {
+    "message": "Використати ці",
+    "description": "Button while the chat list loads: stop and use the chats found so far"
+  },
+  "bulkListFailed": {
+    "message": "Не вдалося прочитати список чатів. Відкрийте бічну панель на сторінці чату й спробуйте ще раз.",
+    "description": "Several-chats page: Couldn't read your chat list. Show the sidebar on the chat page, then try again."
+  },
+  "bulkRetry": {
+    "message": "Спробувати ще раз",
+    "description": "Several-chats page: Try again"
+  },
+  "bulkExporting": {
+    "message": "Експорт чату $1 з $2",
+    "description": "Several-chats page: Exporting chat $1 of $2"
+  },
+  "bulkStop": {
+    "message": "Зупинити",
+    "description": "Several-chats page: Stop"
+  },
+  "bulkRunning": {
+    "message": "Експорт триває в іншій вкладці. Тримайте її відкритою попереду.",
+    "description": "Several-chats page: The export runs in another tab. Keep that tab in front."
+  },
+  "bulkGoToTab": {
+    "message": "Показати ту вкладку",
+    "description": "Several-chats page: Show that tab"
+  },
+  "bulkDone": {
+    "message": "Збережено чатів: $1",
+    "description": "Several-chats page: Chats saved: $1"
+  },
+  "bulkStopped": {
+    "message": "Зупинено. Готово чатів: $1",
+    "description": "Several-chats page: Stopped. Chats ready: $1"
+  },
+  "bulkSaveReady": {
+    "message": "Зберегти готові",
+    "description": "Several-chats page: Save what's ready"
+  },
+  "bulkFailed": {
+    "message": "Не вдалося експортувати ($1)",
+    "description": "Several-chats page: Couldn't be exported ($1)"
+  },
+  "bulkPartial": {
+    "message": "Можуть бути неповними ($1)",
+    "description": "Several-chats page: May be incomplete ($1)"
+  },
+  "bulkSelectFailed": {
+    "message": "Вибрати невдалі",
+    "description": "Several-chats page, button after a run: select the chats that failed"
+  },
+  "bulkClose": {
+    "message": "Закрити",
+    "description": "Several-chats page: Close"
+  },
+  "bulkDefaultName": {
+    "message": "Чати $1",
+    "description": "Default name of the ZIP. $1 = ChatGPT, Gemini..."
+  },
+  "errorFileTooLarge": {
+    "message": "Файл цього чату завеликий для ZIP.",
+    "description": "Several-chats page: This chat's file is too large to add to the ZIP."
   }
 }

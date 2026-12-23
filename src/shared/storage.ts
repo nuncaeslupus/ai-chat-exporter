@@ -226,4 +226,29 @@ export class StorageService {
       console.error('Failed to save last export format:', error);
     }
   }
+
+  /** Keys (`platform:id`) of the chats already exported from the several-chats page. */
+  static async getExportedChats(): Promise<Set<string>> {
+    try {
+      const result: Record<string, unknown> = await chrome.storage.local.get(
+        STORAGE_KEYS.EXPORTED_CHATS
+      );
+      const stored = result[STORAGE_KEYS.EXPORTED_CHATS];
+      return new Set(Array.isArray(stored) ? (stored as string[]) : []);
+    } catch (error) {
+      console.error('Failed to get exported chats:', error);
+      return new Set();
+    }
+  }
+
+  static async addExportedChats(keys: string[]): Promise<void> {
+    try {
+      const all = await this.getExportedChats();
+      for (const key of keys) all.add(key);
+      // The newest 10,000 are plenty, and keep the list far below the quota.
+      await chrome.storage.local.set({ [STORAGE_KEYS.EXPORTED_CHATS]: [...all].slice(-10_000) });
+    } catch (error) {
+      console.error('Failed to save exported chats:', error);
+    }
+  }
 }

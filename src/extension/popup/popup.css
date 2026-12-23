@@ -612,8 +612,13 @@ body {
 
 /* Nothing to configure on the screens that have no conversation. */
 .popup-body[data-ui-state='unsupported'] .setting-rows,
-.popup-body[data-ui-state='noConversation'] .setting-rows,
 .popup-body[data-ui-state='reload'] .setting-rows {
+  display: none;
+}
+
+/* ...except exporting several chats, which works from any page of the site. */
+.popup-body[data-ui-state='noConversation'] .setting-row[data-nav],
+.setting-row[hidden] {
   display: none;
 }
 

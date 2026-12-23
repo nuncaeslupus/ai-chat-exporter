@@ -32,6 +32,8 @@ import {
   type ThemePreference,
 } from '../../core/types/config';
 import { StorageService } from '../../shared/storage';
+import { bulkPlatformFor } from '../../shared/bulk';
+import { localizeHtmlPage } from '../../shared/localize-page';
 import { MESSAGE_TYPES, RETRYABLE_WARNING_KEYS, WARNING_KEYS } from '../../shared/constants';
 import { SelectionService } from '../../core/services/selection-service';
 import { FilenameService } from '../../core/services/filename-service';
@@ -171,35 +173,6 @@ function renderPlatformLinks(): void {
       return link;
     })
   );
-}
-
-/**
- * Replace all elements with data-i18n attribute with their translated text.
- *
- * `data-i18n-label` is the icon-only variant: those buttons have no text node
- * to translate, so the string becomes their accessible name and tooltip.
- */
-function localizeHtmlPage(): void {
-  document.querySelectorAll('[data-i18n]').forEach((element) => {
-    const key = element.getAttribute('data-i18n');
-    if (key) {
-      element.textContent = getMessage(key);
-    }
-  });
-
-  document.querySelectorAll('[data-i18n-label]').forEach((element) => {
-    const key = element.getAttribute('data-i18n-label');
-    if (key) {
-      const message = getMessage(key);
-      element.setAttribute('aria-label', message);
-      element.setAttribute('title', message);
-    }
-  });
-
-  document.querySelectorAll('[data-i18n-placeholder]').forEach((element) => {
-    const key = element.getAttribute('data-i18n-placeholder');
-    if (key) element.setAttribute('placeholder', getMessage(key));
-  });
 }
 
 /** Short, menu-ready name of each export format (`Export Markdown`). */
@@ -701,6 +674,16 @@ class PopupController {
   }
 
   private setupEventListeners(): void {
+    // Opened behind the chat tab: the chat list only loads while that tab is
+    // in front, and the page brings itself forward once it has the list.
+    document.getElementById('bulk-row')?.addEventListener('click', () => {
+      if (this.currentTabId === undefined) return;
+      const url = chrome.runtime.getURL(`bulk/bulk.html?tab=${this.currentTabId}`);
+      void chrome.tabs.create({ url, active: false }).then(() => {
+        window.close();
+      });
+    });
+
     // View router (delegated so later views need no wiring here). These sit on
     // the document — Esc must work with nothing focused — so they outlive a
     // re-render of the popup markup: bind them once, or a second initialize
@@ -946,6 +929,8 @@ class PopupController {
 
       const url = tab.url ? new URL(tab.url) : null;
       if (url) this.pageOrigin = url.origin;
+      const bulkRow = document.getElementById('bulk-row');
+      if (bulkRow) bulkRow.hidden = bulkPlatformFor(tab.url) === null;
       if (!url || !supportedDomains.some((domain) => url.hostname.includes(domain))) {
         this.setUiState('unsupported');
         this.updateStatus('inactive', getMessage('statusNotSupported'));

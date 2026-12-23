@@ -1,0 +1,239 @@
+/** What the chat page answers to the several-chats page. All chats are invented. */
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import {
+  answerBulkMessage,
+  type ExportPipeline,
+} from '../../../../src/extension/content/bulk-handler';
+import { LIST_WAIT_MS } from '../../../../src/extension/content/chat-list';
+import { READY_TIMEOUT_MS } from '../../../../src/extension/content/chat-ready';
+import type { IParser } from '../../../../src/core/types';
+import { setMockUrl } from '../../../setup/vitest.setup';
+import { createTestQAPair } from '../../../utils/exporter-helpers';
+
+const panel = (): ShadowRoot | null | undefined =>
+  document.getElementById('ai-chat-exporter-bulk-panel')?.shadowRoot;
+
+let hidden = false;
+function setHidden(value: boolean): void {
+  hidden = value;
+  document.dispatchEvent(new Event('visibilitychange'));
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  hidden = false;
+  vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden);
+  document.body.innerHTML = '';
+  document.getElementById('ai-chat-exporter-bulk-panel')?.remove();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  setMockUrl('https://chat.openai.com/c/test-conversation');
+});
+
+/** A sidebar that adds `pageSize` chats each time it is scrolled to its end. */
+function sidebar(total: number, pageSize: number, link: (i: number) => string): HTMLElement {
+  document.body.innerHTML =
+    '<nav><infinite-scroller id="s" style="overflow-y:auto"></infinite-scroller></nav>';
+  const scroller = document.getElementById('s')!;
+  let count = 0;
+  let top = 0;
+  const add = (): void => {
+    for (let i = 0; i < pageSize && count < total; i += 1, count += 1) {
+      scroller.insertAdjacentHTML('beforeend', link(count));
+    }
+  };
+  add();
+  Object.defineProperties(scroller, {
+    clientHeight: { value: 100 },
+    scrollHeight: { get: () => count * 30 },
+    scrollTop: {
+      get: () => top,
+      set: (value: number) => {
+        const max = Math.max(0, count * 30 - 100);
+        const next = Math.min(value, max);
+        if (next !== top && next === max) setTimeout(add, 300);
+        top = next;
+      },
+    },
+  });
+  return scroller;
+}
+
+const never: ExportPipeline = () => Promise.reject(new Error('not expected'));
+
+async function list(): Promise<{ id: string; title: string; url: string }[]> {
+  const answer = answerBulkMessage({ type: 'list_chats' }, () => null, never);
+  await vi.runAllTimersAsync();
+  return (await answer).data as { id: string; title: string; url: string }[];
+}
+
+describe('list_chats', () => {
+  it('scrolls the Gemini sidebar until every chat is in, and puts it back', async () => {
+    setMockUrl('https://gemini.google.com/app');
+    const scroller = sidebar(
+      23,
+      5,
+      (i) =>
+        `<a href="https://gemini.google.com/app/id${i}?x=1"><span class="title-text"> Chat\n ${i} </span><b>new</b></a>`
+    );
+    const chats = await list();
+    expect(chats).toHaveLength(23);
+    expect(chats[22]).toEqual({
+      id: 'id22',
+      title: 'Chat 22',
+      url: 'https://gemini.google.com/app/id22',
+    });
+    expect(scroller.scrollTop).toBe(0);
+    expect(panel()).toBeUndefined();
+  });
+
+  it('reads ChatGPT chats once each, project chats included', async () => {
+    setMockUrl('https://chatgpt.com/');
+    sidebar(
+      6,
+      6,
+      (i) =>
+        `<a href="https://chatgpt.com/${i % 2 ? 'g/g-p-1/' : ''}c/id${i % 4}"><span data-thread-title>Chat ${i % 4}</span></a>`
+    );
+    expect((await list()).map((chat) => chat.id)).toEqual(['id0', 'id1', 'id2', 'id3']);
+  });
+
+  it('returns what it has when the user stops it', async () => {
+    setMockUrl('https://gemini.google.com/app');
+    sidebar(500, 5, (i) => `<a href="https://gemini.google.com/app/id${i}">Chat ${i}</a>`);
+    const answer = answerBulkMessage({ type: 'list_chats' }, () => null, never);
+    await vi.advanceTimersByTimeAsync(1000);
+    panel()!.querySelector('button')!.click();
+    await vi.runAllTimersAsync();
+    const found = (await answer).data as unknown[];
+    expect(found.length).toBeGreaterThan(5);
+    expect(found.length).toBeLessThan(100);
+  });
+
+  it('answers with no chats when there is no list to read', async () => {
+    setMockUrl('https://chatgpt.com/');
+    const started = Date.now();
+    expect(await list()).toEqual([]);
+    expect(Date.now() - started).toBeLessThanOrEqual(3 * LIST_WAIT_MS);
+  });
+});
+
+describe('export_chat_file', () => {
+  const message = {
+    type: 'export_chat_file',
+    chatId: 'abc',
+    title: 'Trip to Japan',
+    format: 'md',
+    position: 2,
+    total: 5,
+  };
+  let pairs = [createTestQAPair(0, 'Where?', 'Kyoto')];
+  const detect = (): IParser =>
+    ({ parse: () => ({ success: true, conversation: { pairs } }) }) as unknown as IParser;
+  const pipeline = vi.fn<ExportPipeline>();
+
+  beforeEach(() => {
+    setMockUrl('https://chatgpt.com/c/abc');
+    pairs = [createTestQAPair(0, 'Where?', 'Kyoto')];
+    pipeline.mockResolvedValue({
+      result: { blob: new Blob(['hello']) },
+      conversation: {
+        title: 'Trip to Japan',
+        platform: 'chatgpt',
+        pairs,
+        exportedAt: new Date(2026, 11, 23, 16, 48),
+      } as never,
+      prefs: { filenameTemplate: '{title}_{date}_{time}' } as never,
+      exporter: { extension: 'md' },
+      warning: 'warningParserContentUnreadable',
+    });
+  });
+
+  it('returns the file, its name and the warning', async () => {
+    const answer = answerBulkMessage(message, detect, pipeline);
+    await vi.runAllTimersAsync();
+    expect(await answer).toEqual({
+      success: true,
+      data: { filename: 'Trip-to-Japan_2026-12-23_16-48.md', base64: btoa('hello') },
+      warning: 'warningParserContentUnreadable',
+    });
+    expect(pipeline).toHaveBeenCalledWith('md', 'Trip to Japan');
+  });
+
+  it('waits until the messages stop changing', async () => {
+    const answer = answerBulkMessage(message, detect, pipeline);
+    for (let i = 0; i < 8; i += 1) {
+      pairs = [createTestQAPair(0, 'Where?', 'Kyoto'.repeat(i + 1))];
+      await vi.advanceTimersByTimeAsync(300);
+    }
+    expect(pipeline).not.toHaveBeenCalled();
+    await vi.runAllTimersAsync();
+    expect((await answer).success).toBe(true);
+  });
+
+  it('never exports another chat than the one asked for', async () => {
+    setMockUrl('https://chatgpt.com/');
+    const answer = answerBulkMessage(message, detect, pipeline);
+    const failure = expect(answer).rejects.toThrow('errorNoConversationParsed');
+    await vi.advanceTimersByTimeAsync(READY_TIMEOUT_MS + 1000);
+    await failure;
+    expect(pipeline).not.toHaveBeenCalled();
+  });
+
+  it('pauses in a hidden tab, and reads again what was read while hidden', async () => {
+    hidden = true;
+    const answer = answerBulkMessage(message, detect, pipeline);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(pipeline).not.toHaveBeenCalled();
+
+    const file = await pipeline('md', '');
+    pipeline.mockClear();
+    pipeline.mockImplementationOnce(() => {
+      setHidden(true);
+      return Promise.resolve(file);
+    });
+    setHidden(false);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(pipeline).toHaveBeenCalledTimes(1);
+    setHidden(false);
+    await vi.runAllTimersAsync();
+    expect((await answer).success).toBe(true);
+    expect(pipeline).toHaveBeenCalledTimes(2);
+  });
+
+  it('waits for a Deep Research frame to hand over its report', async () => {
+    document.body.innerHTML = '<iframe title="internal://deep-research"></iframe>';
+    const answer = answerBulkMessage(message, detect, pipeline);
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(pipeline).not.toHaveBeenCalled();
+    document.querySelector('iframe')!.setAttribute('data-ai-chat-exporter-report-text', 'Report');
+    await vi.runAllTimersAsync();
+    expect((await answer).success).toBe(true);
+  });
+
+  it('refuses a file too large to hand over', async () => {
+    const blob = new Blob(['x']);
+    Object.defineProperty(blob, 'size', { value: 60 * 1024 * 1024 });
+    pipeline.mockResolvedValue({ ...(await pipeline('md', '')), result: { blob } });
+    const failure = expect(answerBulkMessage(message, detect, pipeline)).rejects.toThrow(
+      'errorFileTooLarge'
+    );
+    await vi.runAllTimersAsync();
+    await failure;
+  });
+
+  it('tells the several-chats page when Stop is pressed', async () => {
+    const answer = answerBulkMessage(message, detect, pipeline);
+    panel()!.querySelector('button')!.click();
+    expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({ type: 'bulk_cancel' });
+    await vi.runAllTimersAsync();
+    await answer;
+  });
+});
+
+it('refuses anything else', async () => {
+  expect((await answerBulkMessage({ type: 'other' }, () => null, never)).success).toBe(false);
+});

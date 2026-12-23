@@ -20,7 +20,9 @@ const { resolve, dirname, join } = require('path');
 // imports a whole exporter (e.g. ~111 KB for the HTML exporter path) still
 // reported `ok`. Bump this deliberately when a genuine increase is
 // accepted; that is what turns the log line into a gate.
-const LIMIT_BYTES = 80 * 1024;
+// 80 -> 84 KB (2026-12-23): the graph was already at 79.5 KB and routing the
+// several-chats messages adds 1 KB; their handlers are a lazy chunk.
+const LIMIT_BYTES = 84 * 1024;
 const ROOT = resolve(__dirname, '..');
 const TARGETS = ['dist/chrome', 'dist/firefox'];
 

@@ -231,3 +231,40 @@ describe('popup ready view — split action bar', () => {
     expect(html).not.toMatch(/data-nav="options"/);
   });
 });
+
+describe('popup — export several chats', () => {
+  const open = async (url: string): Promise<HTMLElement> => {
+    mockTabsQuery.mockReset().mockResolvedValue([{ id: 9, url }]);
+    mockTabsSendMessage.mockReset();
+    Object.assign(chrome, {
+      tabs: {
+        query: mockTabsQuery,
+        sendMessage: mockTabsSendMessage,
+        create: vi.fn().mockResolvedValue({}),
+      },
+      runtime: {
+        getManifest: () => ({ version: '1.1.1' }),
+        getURL: (path: string) => `chrome-extension://mock-id/${path}`,
+      },
+      i18n: mockI18n(),
+    });
+    vi.resetModules();
+    await loadPopup(conversationWith([pairAt(0)]));
+    return document.getElementById('bulk-row')!;
+  };
+
+  it('opens the page behind the chat tab, which has to stay in front', async () => {
+    vi.spyOn(window, 'close').mockImplementation(() => undefined);
+    const row = await open('https://gemini.google.com/app/abc');
+    expect(row.hidden).toBe(false);
+    row.click();
+    expect(chrome.tabs.create).toHaveBeenCalledWith({
+      url: 'chrome-extension://mock-id/bulk/bulk.html?tab=9',
+      active: false,
+    });
+  });
+
+  it('is not offered on a site whose chat list cannot be read', async () => {
+    expect((await open('https://claude.ai/chat/abc')).hidden).toBe(true);
+  });
+});

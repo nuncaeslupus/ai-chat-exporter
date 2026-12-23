@@ -788,5 +788,129 @@
         "example": "Merge it"
       }
     }
+  },
+  "bulkTitle": {
+    "message": "Meerdere chats exporteren",
+    "description": "Several-chats page: Export several chats"
+  },
+  "bulkSearch": {
+    "message": "Zoeken in chattitels",
+    "description": "Several-chats page: Search chat titles"
+  },
+  "bulkFilterNew": {
+    "message": "Nog niet geëxporteerd",
+    "description": "Several-chats page: Not exported yet"
+  },
+  "bulkSelectAll": {
+    "message": "Alles selecteren ($1)",
+    "description": "Several-chats page: Select all ($1)"
+  },
+  "bulkSelected": {
+    "message": "Geselecteerd: $1",
+    "description": "Several-chats page: Selected: $1"
+  },
+  "bulkReview": {
+    "message": "Selectie bekijken",
+    "description": "Several-chats page: Review selection"
+  },
+  "bulkBack": {
+    "message": "Terug naar alle chats",
+    "description": "Several-chats page: Back to all chats"
+  },
+  "bulkClear": {
+    "message": "Wissen",
+    "description": "Button: untick every chat"
+  },
+  "bulkUndo": {
+    "message": "Ongedaan maken",
+    "description": "Button: bring back the ticks that Clear removed"
+  },
+  "bulkZipName": {
+    "message": "Naam van ZIP",
+    "description": "Several-chats page: ZIP name"
+  },
+  "bulkExport": {
+    "message": "ZIP exporteren",
+    "description": "Several-chats page: Export ZIP"
+  },
+  "bulkExportedBefore": {
+    "message": "Al geëxporteerd",
+    "description": "Badge on one chat"
+  },
+  "bulkNoResults": {
+    "message": "Geen chats gevonden",
+    "description": "Several-chats page: No chats found"
+  },
+  "bulkListing": {
+    "message": "Je chatlijst wordt gelezen… $1",
+    "description": "While the chat list loads. $1 = chats found so far, may be empty"
+  },
+  "bulkKeepOpen": {
+    "message": "Houd dit tabblad vooraan tot het klaar is.",
+    "description": "Several-chats page: Keep this tab in front until it finishes."
+  },
+  "bulkListStop": {
+    "message": "Deze gebruiken",
+    "description": "Button while the chat list loads: stop and use the chats found so far"
+  },
+  "bulkListFailed": {
+    "message": "Je chatlijst kon niet worden gelezen. Toon de zijbalk op de chatpagina en probeer het opnieuw.",
+    "description": "Several-chats page: Couldn't read your chat list. Show the sidebar on the chat page, then try again."
+  },
+  "bulkRetry": {
+    "message": "Opnieuw proberen",
+    "description": "Several-chats page: Try again"
+  },
+  "bulkExporting": {
+    "message": "Chat $1 van $2 wordt geëxporteerd",
+    "description": "Several-chats page: Exporting chat $1 of $2"
+  },
+  "bulkStop": {
+    "message": "Stoppen",
+    "description": "Several-chats page: Stop"
+  },
+  "bulkRunning": {
+    "message": "De export loopt in een ander tabblad. Houd dat vooraan.",
+    "description": "Several-chats page: The export runs in another tab. Keep that tab in front."
+  },
+  "bulkGoToTab": {
+    "message": "Dat tabblad tonen",
+    "description": "Several-chats page: Show that tab"
+  },
+  "bulkDone": {
+    "message": "Opgeslagen chats: $1",
+    "description": "Several-chats page: Chats saved: $1"
+  },
+  "bulkStopped": {
+    "message": "Gestopt. Chats klaar: $1",
+    "description": "Several-chats page: Stopped. Chats ready: $1"
+  },
+  "bulkSaveReady": {
+    "message": "Opslaan wat klaar is",
+    "description": "Several-chats page: Save what's ready"
+  },
+  "bulkFailed": {
+    "message": "Niet geëxporteerd ($1)",
+    "description": "Several-chats page: Couldn't be exported ($1)"
+  },
+  "bulkPartial": {
+    "message": "Mogelijk onvolledig ($1)",
+    "description": "Several-chats page: May be incomplete ($1)"
+  },
+  "bulkSelectFailed": {
+    "message": "Mislukte chats selecteren",
+    "description": "Several-chats page, button after a run: select the chats that failed"
+  },
+  "bulkClose": {
+    "message": "Sluiten",
+    "description": "Several-chats page: Close"
+  },
+  "bulkDefaultName": {
+    "message": "$1-chats",
+    "description": "Default name of the ZIP. $1 = ChatGPT, Gemini..."
+  },
+  "errorFileTooLarge": {
+    "message": "Het bestand van deze chat is te groot voor de ZIP.",
+    "description": "Several-chats page: This chat's file is too large to add to the ZIP."
   }
 }

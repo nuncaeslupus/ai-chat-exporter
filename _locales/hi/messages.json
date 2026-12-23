@@ -788,5 +788,129 @@
         "example": "Merge it"
       }
     }
+  },
+  "bulkTitle": {
+    "message": "कई चैट एक्सपोर्ट करें",
+    "description": "Several-chats page: Export several chats"
+  },
+  "bulkSearch": {
+    "message": "चैट के शीर्षक खोजें",
+    "description": "Several-chats page: Search chat titles"
+  },
+  "bulkFilterNew": {
+    "message": "अभी तक एक्सपोर्ट नहीं हुई",
+    "description": "Several-chats page: Not exported yet"
+  },
+  "bulkSelectAll": {
+    "message": "सभी चुनें ($1)",
+    "description": "Several-chats page: Select all ($1)"
+  },
+  "bulkSelected": {
+    "message": "चुनी गई: $1",
+    "description": "Several-chats page: Selected: $1"
+  },
+  "bulkReview": {
+    "message": "चयन देखें",
+    "description": "Several-chats page: Review selection"
+  },
+  "bulkBack": {
+    "message": "सभी चैट पर वापस जाएँ",
+    "description": "Several-chats page: Back to all chats"
+  },
+  "bulkClear": {
+    "message": "चयन हटाएँ",
+    "description": "Button: untick every chat"
+  },
+  "bulkUndo": {
+    "message": "वापस लाएँ",
+    "description": "Button: bring back the ticks that Clear removed"
+  },
+  "bulkZipName": {
+    "message": "ZIP का नाम",
+    "description": "Several-chats page: ZIP name"
+  },
+  "bulkExport": {
+    "message": "ZIP एक्सपोर्ट करें",
+    "description": "Several-chats page: Export ZIP"
+  },
+  "bulkExportedBefore": {
+    "message": "पहले एक्सपोर्ट हो चुकी",
+    "description": "Badge on one chat"
+  },
+  "bulkNoResults": {
+    "message": "कोई चैट नहीं मिली",
+    "description": "Several-chats page: No chats found"
+  },
+  "bulkListing": {
+    "message": "आपकी चैट सूची पढ़ी जा रही है… $1",
+    "description": "While the chat list loads. $1 = chats found so far, may be empty"
+  },
+  "bulkKeepOpen": {
+    "message": "पूरा होने तक इस टैब को सामने रखें।",
+    "description": "Several-chats page: Keep this tab in front until it finishes."
+  },
+  "bulkListStop": {
+    "message": "इन्हीं का उपयोग करें",
+    "description": "Button while the chat list loads: stop and use the chats found so far"
+  },
+  "bulkListFailed": {
+    "message": "आपकी चैट सूची पढ़ी नहीं जा सकी। चैट पेज पर साइडबार खोलें और फिर कोशिश करें।",
+    "description": "Several-chats page: Couldn't read your chat list. Show the sidebar on the chat page, then try again."
+  },
+  "bulkRetry": {
+    "message": "फिर कोशिश करें",
+    "description": "Several-chats page: Try again"
+  },
+  "bulkExporting": {
+    "message": "चैट एक्सपोर्ट हो रही है: $1 / $2",
+    "description": "Several-chats page: Exporting chat $1 of $2"
+  },
+  "bulkStop": {
+    "message": "रोकें",
+    "description": "Several-chats page: Stop"
+  },
+  "bulkRunning": {
+    "message": "एक्सपोर्ट दूसरे टैब में चल रहा है। उस टैब को सामने रखें।",
+    "description": "Several-chats page: The export runs in another tab. Keep that tab in front."
+  },
+  "bulkGoToTab": {
+    "message": "वह टैब दिखाएँ",
+    "description": "Several-chats page: Show that tab"
+  },
+  "bulkDone": {
+    "message": "सहेजी गई चैट: $1",
+    "description": "Several-chats page: Chats saved: $1"
+  },
+  "bulkStopped": {
+    "message": "रोक दिया गया। तैयार चैट: $1",
+    "description": "Several-chats page: Stopped. Chats ready: $1"
+  },
+  "bulkSaveReady": {
+    "message": "जो तैयार है उसे सहेजें",
+    "description": "Several-chats page: Save what's ready"
+  },
+  "bulkFailed": {
+    "message": "एक्सपोर्ट नहीं हो सकीं ($1)",
+    "description": "Several-chats page: Couldn't be exported ($1)"
+  },
+  "bulkPartial": {
+    "message": "अधूरी हो सकती हैं ($1)",
+    "description": "Several-chats page: May be incomplete ($1)"
+  },
+  "bulkSelectFailed": {
+    "message": "असफल चैट चुनें",
+    "description": "Several-chats page, button after a run: select the chats that failed"
+  },
+  "bulkClose": {
+    "message": "बंद करें",
+    "description": "Several-chats page: Close"
+  },
+  "bulkDefaultName": {
+    "message": "$1 चैट",
+    "description": "Default name of the ZIP. $1 = ChatGPT, Gemini..."
+  },
+  "errorFileTooLarge": {
+    "message": "इस चैट की फ़ाइल ZIP में जोड़ने के लिए बहुत बड़ी है।",
+    "description": "Several-chats page: This chat's file is too large to add to the ZIP."
   }
 }

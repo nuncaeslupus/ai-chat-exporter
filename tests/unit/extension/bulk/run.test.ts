@@ -1,0 +1,144 @@
+/** The export run: one tab, one chat at a time, and every way it can end early. */
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { MAX_FAILURES_IN_A_ROW, runExport } from '../../../../src/extension/bulk/run';
+import type { ExportChatFileMessage } from '../../../../src/shared/bulk';
+
+const TAB = 7;
+interface Answer {
+  success: boolean;
+  data?: unknown;
+  error?: string;
+  warning?: string;
+}
+
+function listeners<T extends unknown[]>() {
+  const all = new Set<(...args: T) => void>();
+  return {
+    addListener: (fn: (...args: T) => void) => all.add(fn),
+    removeListener: (fn: (...args: T) => void) => all.delete(fn),
+    emit: (...args: T) => {
+      [...all].forEach((fn) => {
+        fn(...args);
+      });
+    },
+    count: () => all.size,
+  };
+}
+
+const onUpdated = listeners<[number, { status?: string }]>();
+const onRemoved = listeners<[number]>();
+const onMessage = listeners<[unknown, unknown]>();
+let answer: (message: ExportChatFileMessage) => Answer | Promise<Answer>;
+const remove = vi.fn();
+const update = vi.fn();
+
+const chats = ['a', 'b', 'c', 'd', 'e'].map((id) => ({
+  id,
+  title: `Chat ${id}`,
+  url: `https://chatgpt.com/c/${id}`,
+}));
+const file = (id: string): Answer => ({
+  success: true,
+  data: { filename: `${id}.md`, base64: 'eA==' },
+});
+
+beforeEach(() => {
+  answer = ({ chatId }) => file(chatId);
+  remove.mockResolvedValue(undefined);
+  update.mockImplementation(() => {
+    queueMicrotask(() => {
+      // A leftover "complete" of the previous page must not count.
+      onUpdated.emit(TAB, { status: 'complete' });
+      onUpdated.emit(TAB, { status: 'loading' });
+      onUpdated.emit(TAB, { status: 'complete' });
+    });
+    return Promise.resolve({});
+  });
+  vi.stubGlobal('chrome', {
+    runtime: { onMessage },
+    tabs: {
+      create: vi.fn().mockResolvedValue({ id: TAB }),
+      sendMessage: (_tab: number, message: ExportChatFileMessage) =>
+        Promise.resolve(answer(message)),
+      update,
+      remove,
+      onUpdated,
+      onRemoved,
+    },
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('runExport', () => {
+  it('opens each chat in turn and returns the files in order', async () => {
+    const progress = vi.fn();
+    const result = await runExport(chats, 'md', progress);
+
+    expect(update.mock.calls.map((call) => (call[1] as { url: string }).url)).toEqual(
+      chats.map((chat) => chat.url)
+    );
+    expect(result.files.map(({ file }) => file.filename)).toEqual(
+      chats.map((chat) => `${chat.id}.md`)
+    );
+    expect(result).toMatchObject({ failed: [], partial: [], stopped: false });
+    expect(progress).toHaveBeenLastCalledWith(5, chats[4], TAB);
+  });
+
+  it('closes its tab and leaves no listener behind', async () => {
+    await runExport(chats, 'md', vi.fn());
+    expect(remove).toHaveBeenCalledWith(TAB);
+    expect([onUpdated.count(), onRemoved.count(), onMessage.count()]).toEqual([0, 0, 0]);
+  });
+
+  it('goes on after a chat that fails, and reports degraded ones', async () => {
+    answer = ({ chatId }) => {
+      if (chatId === 'b') return { success: false, error: 'errorNoConversationParsed' };
+      return chatId === 'c' ? { ...file('c'), warning: 'something' } : file(chatId);
+    };
+    const result = await runExport(chats, 'md', vi.fn());
+
+    expect(result.files).toHaveLength(4);
+    expect(result.failed).toEqual([{ chat: chats[1], reason: 'errorNoConversationParsed' }]);
+    expect(result.partial).toEqual([chats[2]]);
+    expect(result.stopped).toBe(false);
+  });
+
+  it('gives up after several failures in a row', async () => {
+    answer = () => ({ success: false, error: 'x' });
+    const result = await runExport(chats, 'md', vi.fn());
+    expect(result.failed).toHaveLength(MAX_FAILURES_IN_A_ROW);
+    expect(result.stopped).toBe(true);
+  });
+
+  it('keeps the finished files when Stop is pressed on the chat page', async () => {
+    answer = ({ chatId }) => {
+      if (chatId !== 'c') return file(chatId);
+      onMessage.emit({ type: 'bulk_cancel' }, { tab: { id: TAB } });
+      return new Promise<Answer>(() => undefined);
+    };
+    const result = await runExport(chats, 'md', vi.fn());
+    expect(result.files.map(({ chat }) => chat.id)).toEqual(['a', 'b']);
+    expect(result).toMatchObject({ stopped: true, failed: [] });
+  });
+
+  it('ignores a Stop from another tab', async () => {
+    answer = ({ chatId }) => {
+      onMessage.emit({ type: 'bulk_cancel' }, { tab: { id: TAB + 1 } });
+      return file(chatId);
+    };
+    expect((await runExport(chats, 'md', vi.fn())).stopped).toBe(false);
+  });
+
+  it('stops when the user closes the tab', async () => {
+    answer = ({ chatId }) => {
+      if (chatId === 'b') onRemoved.emit(TAB);
+      return file(chatId);
+    };
+    const result = await runExport(chats, 'md', vi.fn());
+    expect(result.files.map(({ chat }) => chat.id)).toEqual(['a']);
+    expect(result.stopped).toBe(true);
+  });
+});
