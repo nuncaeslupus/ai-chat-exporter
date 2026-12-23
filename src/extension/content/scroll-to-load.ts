@@ -208,6 +208,14 @@ function containsAll(haystack: QAPair[], needles: QAPair[]): boolean {
   return true;
 }
 
+/**
+ * The chat the address names. The rest of the address may change without a
+ * switch: Grok keeps a message id in `rid`. Its project chats differ in `chat`.
+ */
+function openChat({ location }: Document): string {
+  return `${location.pathname} ${new URLSearchParams(location.search).get('chat') ?? ''}`;
+}
+
 function settle(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
 }
@@ -237,7 +245,7 @@ async function loadOlder(
   waitMs: number
 ): Promise<ParseResult> {
   const fromBottom = scroller.scrollHeight - scroller.scrollTop;
-  const url = doc.location.href;
+  const chat = openChat(doc);
   let result: ParseResult;
   try {
     for (let round = 0; round < MAX_LOAD_ROUNDS; round += 1) {
@@ -256,7 +264,7 @@ async function loadOlder(
   // and never another chat the user switched to while the pages loaded.
   return result.success &&
     pairs.length > 0 &&
-    doc.location.href === url &&
+    openChat(doc) === chat &&
     containsAll(pairs, base.conversation.pairs)
     ? result
     : base;
@@ -344,9 +352,9 @@ async function readTurns(parser: IParser, doc: Document, pass: Pass): Promise<Pa
   // otherwise the same offset, as heights below may change.
   const originalScrollTop = scroller?.scrollTop ?? 0;
   const fromBottom = (scroller?.scrollHeight ?? 0) - originalScrollTop;
-  const { pathname } = doc.location;
+  const chat = openChat(doc);
   const base = await parseWindow(parser, doc, pass);
-  if (doc.location.pathname !== pathname) {
+  if (openChat(doc) !== chat) {
     return { success: false, error: 'Another chat was opened during the export' };
   }
   if (!base.success || !base.conversation || !scroller || isStreaming(parser, doc)) {
@@ -363,7 +371,6 @@ async function readTurns(parser: IParser, doc: Document, pass: Pass): Promise<Pa
   }
   const waitMs = older?.waitMs ?? 0;
 
-  const url = doc.location.href;
   const warnings = [...(base.warnings ?? [])];
   let pairs: QAPair[] = [];
 
@@ -409,7 +416,7 @@ async function readTurns(parser: IParser, doc: Document, pass: Pass): Promise<Pa
   }
 
   // The user moved to another chat during the walk: its turns are not this one's.
-  if (doc.location.href !== url) {
+  if (openChat(doc) !== chat) {
     return base;
   }
 

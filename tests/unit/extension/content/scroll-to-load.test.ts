@@ -417,14 +417,33 @@ describe('scroll-to-load', () => {
     );
   });
 
-  it('does not export the chat opened while it waited', async () => {
+  it.each([
+    ['/c/c1', '/c/c2'],
+    ['/project/p?chat=c1', '/project/p?chat=c2'],
+  ])('does not export the chat opened while it waited: %s to %s', async (from, to) => {
     vi.useFakeTimers();
     const { doc } = buildGrok(12, 900);
+    doc.defaultView!.history.pushState({}, '', from);
     const pending = parseAllTurns(new GrokParser(doc), doc);
     await vi.advanceTimersByTimeAsync(SETTLE_MS);
-    doc.defaultView!.history.pushState({}, '', '/c/c2');
+    doc.defaultView!.history.pushState({}, '', to);
     await vi.advanceTimersByTimeAsync(PENDING_TURN_MS * 2);
     expect((await pending).success).toBe(false);
+  });
+
+  it('keeps the whole chat when only the message id in the address changes', async () => {
+    vi.useFakeTimers();
+    const { doc, scroller } = buildGrok(12, 0);
+    const inner = Object.getOwnPropertyDescriptor(scroller, 'scrollTop')!;
+    Object.defineProperty(scroller, 'scrollTop', {
+      get: () => inner.get!.call(scroller) as number,
+      set: (next: number) => {
+        inner.set!.call(scroller, next);
+        doc.defaultView!.history.replaceState({}, '', `/c/c1?rid=${next}`);
+      },
+    });
+    const result = await run(new GrokParser(doc), doc);
+    expect(result.conversation!.pairs).toHaveLength(6);
   });
 
   it('waits only once for a Grok answer that is never drawn', async () => {
