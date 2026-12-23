@@ -434,7 +434,7 @@ Currently, styling is preset for each format. Advanced customization may be adde
 There is no built-in limit. Long conversations simply take longer to export, and PDF is the slowest format.
 
 ### Can I export conversation images?
-Yes. **PDF** embeds them in the file. **HTML** and **Markdown** link to them at their original URL, so they load only while you are still signed in to the chat provider. **DOCX** and **TXT** put a `[Image: ...]` placeholder in their place, and **JSON** records the URLs as data.
+Yes. **PDF** embeds them in the file. **HTML** and **Markdown** link to them at their original URL, so they load only while you are still signed in to the chat provider. **DOCX** embeds those it can read, **TXT** puts an `[Image: ...]` placeholder in their place, and **JSON** records the URLs as data. Pictures you attached in Grok are embedded in every format but TXT.
 
 ### Is my data sent to any servers?
 Your conversations are never sent to us — the extension has no backend, no analytics and no telemetry, and it sends nothing to any third party.

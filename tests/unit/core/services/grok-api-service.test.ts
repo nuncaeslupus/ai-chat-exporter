@@ -168,6 +168,50 @@ describe('GrokApiService.enrich', () => {
     }
   );
 
+  it('says so when an answer the API has was not on the page', async () => {
+    serve(responses());
+    const unread = chat();
+    Object.assign(unread.pairs[4]!.answer, { id: 'generated', content: '' });
+    expect((await GrokApiService.enrich(unread)).complete).toBe(false);
+  });
+
+  it('accepts a last question that has no answer yet', async () => {
+    serve(responses().slice(0, -1));
+    const unanswered = chat();
+    Object.assign(unanswered.pairs[4]!.answer, { id: 'generated', content: '' });
+    expect((await GrokApiService.enrich(unanswered)).complete).toBe(true);
+  });
+
+  it('says so when the API leaves out a message it listed', async () => {
+    serve(responses());
+    const whole = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((url: string, init?: RequestInit) =>
+      url.endsWith('/load-responses')
+        ? Promise.resolve(json({ responses: responses().slice(2) }))
+        : (whole(url, init) as unknown)
+    );
+    expect((await GrokApiService.enrich(chatWithoutDiagram())).complete).toBe(false);
+  });
+
+  it('sends the session to no other site for a picture', async () => {
+    serve(responses());
+    const elsewhere = chat();
+    elsewhere.pairs[3]!.question.metadata!.media![0]!.src = 'https://example.org/a.png';
+    expect((await GrokApiService.enrich(elsewhere)).complete).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalledWith('https://example.org/a.png', expect.anything());
+  });
+
+  it('puts a diagram in its place when the text mentions the placeholder', async () => {
+    serve(responses());
+    const mention = chat();
+    const { answer } = mention.pairs[0]!;
+    answer.content = `Say [Diagram]. ${answer.content}`;
+    answer.htmlContent = `<p>Say [Diagram].</p>${answer.htmlContent}`;
+    const { content } = (await GrokApiService.enrich(mention)).conversation.pairs[0]!.answer;
+    expect(content).toMatch(/^Say \[Diagram\]\./);
+    expect(content).toContain(SOURCE);
+  });
+
   it('has nothing to compare a shared chat with', async () => {
     serve([]);
     const shared = chat('https://grok.com/share/x');
@@ -212,6 +256,25 @@ describe("Grok's chat list", () => {
       { id: 'a', title: 'Moon pie', url: 'https://grok.com/c/a' },
       { id: 'b', title: 'b', url: 'https://grok.com/c/b' },
     ]);
+  });
+
+  it.each([
+    { conversations: [{ conversationId: 'a' }, {}] },
+    { conversations: [{ conversationId: 'a' }], nextPageToken: 7 },
+  ])('fails on a page it cannot read whole: %j', async (page) => {
+    fetchMock.mockResolvedValue(json(page));
+    await expect(list()).rejects.toThrow('Unexpected Grok chat list');
+  });
+
+  it('fails when the list never ends', async () => {
+    let page = 0;
+    fetchMock.mockImplementation(() => {
+      page += 1;
+      return Promise.resolve(
+        json({ conversations: [{ conversationId: `c${page}` }], nextPageToken: `t${page}` })
+      );
+    });
+    await expect(list()).rejects.toThrow('does not end');
   });
 
   it('fails rather than return a list cut short', async () => {

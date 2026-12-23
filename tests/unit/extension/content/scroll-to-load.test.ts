@@ -417,6 +417,16 @@ describe('scroll-to-load', () => {
     );
   });
 
+  it('does not export the chat opened while it waited', async () => {
+    vi.useFakeTimers();
+    const { doc } = buildGrok(12, 900);
+    const pending = parseAllTurns(new GrokParser(doc), doc);
+    await vi.advanceTimersByTimeAsync(SETTLE_MS);
+    doc.defaultView!.history.pushState({}, '', '/c/c2');
+    await vi.advanceTimersByTimeAsync(PENDING_TURN_MS * 2);
+    expect((await pending).success).toBe(false);
+  });
+
   it('waits only once for a Grok answer that is never drawn', async () => {
     vi.useFakeTimers();
     const { doc } = buildGrok(12, 1e9);

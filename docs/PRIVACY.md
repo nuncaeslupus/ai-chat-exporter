@@ -67,9 +67,13 @@ the chat provider whose page you are already on:
 
 ## What the exported files do when you open them
 
-- **PDF** embeds its images directly in the file. **DOCX** and **TXT** replace
+- **PDF** and **DOCX** embed the images they can read. **TXT** replaces
   images with a text placeholder, and **JSON** records their URLs as plain data.
   None of these four fetch anything when you open them.
+- **Pictures you attached in Grok** are readable only with your session, so the
+  extension fetches them with it and puts the picture itself in the **HTML**,
+  **Markdown** and **JSON** file. Anyone you give the file to can see it, also
+  after you sign out.
 - **HTML** and **Markdown** exports reference conversation images by their
   original URL rather than embedding them, so opening one asks the provider's
   servers for those images. Those URLs are usually session-scoped, which means

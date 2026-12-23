@@ -155,10 +155,11 @@ async function readGrokChats(
       });
     }
     onProgress(found.size);
-    if (!nextPageToken) break;
+    if (!nextPageToken) return [...found.values()];
     if (nextPageToken === pageToken) throw new Error('The Grok chat list repeats itself');
     pageToken = nextPageToken;
   }
+  if (!isStopped()) throw new Error('The Grok chat list does not end');
   return [...found.values()];
 }
 

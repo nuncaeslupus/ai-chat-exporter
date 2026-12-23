@@ -189,7 +189,7 @@ The extension collects nothing and sends your conversations nowhere: parsing,
 formatting and file generation happen in the browser, with no analytics or
 third-party SDKs. The only network requests go to the chat provider whose page you
 are on: Claude's API for artifact content, Grok's for cited pages and diagram sources,
-either one's for your chat list when you export several chats, and conversation images. Exported HTML and Markdown reference images by their original URL.
+either one's for your chat list when you export several chats, and conversation images. Exported HTML and Markdown reference images by their original URL, except pictures you attached in Grok, which are embedded.
 
 Permissions: `activeTab`, `storage`, `contextMenus`, `scripting`, plus host access
 to `chat.openai.com`, `chatgpt.com`, `claude.ai`, `gemini.google.com`,

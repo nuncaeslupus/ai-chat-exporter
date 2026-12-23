@@ -7,9 +7,12 @@
  */
 
 import type { Conversation, Message, WebSearchResult } from '../types';
+import { flattenElementText } from '../utils/dom-text';
 import { GROK_DIAGRAM_PLACEHOLDER } from '../parsers/grok/selectors';
 
 const API = 'https://grok.com/rest/app-chat/conversations';
+/** The only place the session's cookies are sent for a picture. */
+const PICTURES = 'https://assets.grok.com/';
 const TIMEOUT_MS = 15_000;
 /** Grok returns 60 at most, whatever is asked for. */
 const CHATS_PER_PAGE = 60;
@@ -96,13 +99,11 @@ function fillDiagrams(answer: Message, markdown: string): { answer: Message; com
   const html = new DOMParser().parseFromString(answer.htmlContent ?? '', 'text/html');
   const blocks = [...html.querySelectorAll('code.language-mermaid')];
   if (blocks.length !== sources.length) return { answer, complete: false };
-  let { content } = answer;
   blocks.forEach((block, i) => {
-    if (block.textContent !== GROK_DIAGRAM_PLACEHOLDER) return;
-    block.textContent = sources[i] ?? '';
-    // A function, as `$&` in a source would otherwise be a pattern.
-    content = content.replace(GROK_DIAGRAM_PLACEHOLDER, () => sources[i] ?? '');
+    if (block.textContent === GROK_DIAGRAM_PLACEHOLDER) block.textContent = sources[i] ?? '';
   });
+  // Read again from the page's HTML: the answer's own text may hold the placeholder too.
+  const content = flattenElementText(html.body).trim();
   return { answer: { ...answer, content, htmlContent: html.body.innerHTML }, complete: true };
 }
 
@@ -115,6 +116,7 @@ async function embedPictures(question: Message): Promise<{ question: Message; co
     media.map(async (item) => {
       if (!isWebAddress(item.src)) return item;
       try {
+        if (!item.src.startsWith(PICTURES)) throw new Error('Not a Grok picture');
         const response = await fetch(item.src, {
           credentials: 'include',
           signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -147,7 +149,10 @@ function toDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-/** Whether the export has each question of its branch, up to the last one, once. */
+/**
+ * Whether the export has each question of its branch, up to the last one, once,
+ * and no answer the API has is missing from it.
+ */
 function hasEveryQuestion(conversation: Conversation, byId: Map<string, GrokResponse>): boolean {
   const exported = new Set(conversation.pairs.map((pair) => pair.question.id));
   if (exported.size !== conversation.pairs.length) return false;
@@ -156,6 +161,12 @@ function hasEveryQuestion(conversation: Conversation, byId: Map<string, GrokResp
   if (!last || !current) return false;
   const ends = [last.question.id, last.answer.id];
   if ([...byId.values()].some((r) => r.fromUser && ends.includes(r.parentId))) return false;
+  const everyAnswer = conversation.pairs.every(
+    ({ question, answer }) =>
+      byId.has(answer.id) ||
+      (!answer.content && ![...byId.values()].some((r) => r.parentId === question.id))
+  );
+  if (!everyAnswer) return false;
   const seen = new Set<string>();
   while (current && !seen.has(current.id)) {
     if (current.fromUser && !exported.has(current.id)) return false;
@@ -173,13 +184,18 @@ export const GrokApiService = {
     return id && /^[\w-]+$/.test(id) ? id : null;
   },
 
-  async fetchResponses(conversationId: string): Promise<GrokResponse[]> {
+  /** `complete` is false when the API left out a message it had listed. */
+  async fetchResponses(
+    conversationId: string
+  ): Promise<{ responses: GrokResponse[]; complete: boolean }> {
     const nodes = await request(`/${conversationId}/response-node`);
     if (!Array.isArray(nodes.responseNodes)) throw new Error('Unexpected Grok chat');
     const responseIds = objects(nodes.responseNodes).map((node) => text(node.responseId));
     const loaded = await request(`/${conversationId}/load-responses`, { responseIds });
     if (!Array.isArray(loaded.responses)) throw new Error('Unexpected Grok chat');
-    return objects(loaded.responses).map(toResponse);
+    const responses = objects(loaded.responses).map(toResponse);
+    const ids = new Set(responses.map(({ id }) => id));
+    return { responses, complete: responseIds.every((id) => ids.has(id)) };
   },
 
   /**
@@ -195,9 +211,9 @@ export const GrokApiService = {
     // Without an id this is a page like a shared chat, which the API does not serve.
     if (conversationId) {
       try {
-        const responses = await this.fetchResponses(conversationId);
-        byId = new Map(responses.map((response) => [response.id, response]));
-        complete = hasEveryQuestion(conversation, byId);
+        const loaded = await this.fetchResponses(conversationId);
+        byId = new Map(loaded.responses.map((response) => [response.id, response]));
+        complete = loaded.complete && hasEveryQuestion(conversation, byId);
       } catch {
         complete = false;
       }
@@ -236,12 +252,19 @@ export const GrokApiService = {
     if (pageToken) params.set('pageToken', pageToken);
     const data = await request(`?${params.toString()}`);
     // Read as "no more chats", an answer of another shape would cut the list short.
-    if (!Array.isArray(data.conversations)) throw new Error('Unexpected Grok chat list');
-    return {
-      chats: objects(data.conversations)
-        .map((chat) => ({ id: text(chat.conversationId), title: text(chat.title) }))
-        .filter((chat) => chat.id !== ''),
-      nextPageToken: text(data.nextPageToken),
-    };
+    const { conversations, nextPageToken } = data;
+    const chats = objects(conversations).map((chat) => ({
+      id: text(chat.conversationId),
+      title: text(chat.title),
+    }));
+    if (
+      !Array.isArray(conversations) ||
+      chats.length !== conversations.length ||
+      chats.some(({ id }) => !id) ||
+      typeof (nextPageToken ?? '') !== 'string'
+    ) {
+      throw new Error('Unexpected Grok chat list');
+    }
+    return { chats, nextPageToken: text(nextPageToken) };
   },
 };

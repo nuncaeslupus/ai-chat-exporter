@@ -344,7 +344,11 @@ async function readTurns(parser: IParser, doc: Document, pass: Pass): Promise<Pa
   // otherwise the same offset, as heights below may change.
   const originalScrollTop = scroller?.scrollTop ?? 0;
   const fromBottom = (scroller?.scrollHeight ?? 0) - originalScrollTop;
+  const { pathname } = doc.location;
   const base = await parseWindow(parser, doc, pass);
+  if (doc.location.pathname !== pathname) {
+    return { success: false, error: 'Another chat was opened during the export' };
+  }
   if (!base.success || !base.conversation || !scroller || isStreaming(parser, doc)) {
     return base;
   }

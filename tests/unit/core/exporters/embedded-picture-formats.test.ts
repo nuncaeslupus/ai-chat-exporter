@@ -4,6 +4,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DocxExporter } from '../../../../src/core/exporters/docx-exporter';
+import { StructuredMarkdownExporter } from '../../../../src/core/exporters/structured-md-exporter';
 import { TextExporter } from '../../../../src/core/exporters/txt-exporter';
 import { loadImagesParallel } from '../../../../src/core/utils/image-loader';
 import { sanitizeTextForPDF } from '../../../../src/core/utils/pdf-characters';
@@ -68,4 +69,28 @@ describe('a picture embedded in the conversation', () => {
 
 it('writes checklist boxes in PDF, whose fonts have none', () => {
   expect(sanitizeTextForPDF('☐ open ☑ done')).toBe('[ ] open [x] done');
+});
+
+it('keeps the title of a cited page as text in Markdown', async () => {
+  const cited: QAPair = {
+    ...plain,
+    answer: {
+      ...plain.answer,
+      metadata: {
+        webSearches: [
+          {
+            query: 'Web search',
+            resultCount: 1,
+            results: [{ title: '![x](y) *z*', url: 'https://example.org/', domain: '' }],
+          },
+        ],
+      },
+    },
+  };
+  const result = await new StructuredMarkdownExporter().export(
+    createTestConversation([cited]),
+    [cited],
+    { ...options, format: 'md' }
+  );
+  expect(await blobToText(result.blob!)).toContain('[!\\[x\\](y) \\*z\\*](https://example.org/)');
 });

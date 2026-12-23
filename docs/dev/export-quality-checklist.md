@@ -78,7 +78,8 @@ Keep one synthetic fixture per type. Missing types are work to do.
 | DeepSeek | edited question, shared link                                                              | **no**  |
 | DeepSeek | answer that ended in a server error, with no action bar (may stop the scroll pass)        | **no**  |
 | Grok     | formatting, checklist, code, diagram, formulas, web search, generated picture (2026-12)   | yes     |
-| Grok     | attached file and picture, answer stopped midway or before it began (2026-12)             | yes     |
+| Grok     | attached file and picture, answer stopped before it began (2026-12)                       | yes     |
+| Grok     | answer stopped midway (read right live, 2026-12-23)                                       | **no**  |
 | Grok     | edited question, regenerated answer, project chat, shared link, video, files Grok makes   | **no**  |
 
 ## Daily run: close one gap
