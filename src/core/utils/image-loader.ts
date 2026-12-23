@@ -10,21 +10,30 @@ import { getMessage } from '../../shared/i18n';
  */
 export interface LoadedImage {
   dataUrl: string;
-  format: 'PNG' | 'JPEG' | 'WEBP';
+  format: 'PNG' | 'JPEG';
   width: number;
   height: number;
+}
+
+/** About 300 KB of picture, as base64. */
+const LARGE_PNG_CHARS = 400_000;
+
+function isOpaque(ctx: CanvasRenderingContext2D, width: number, height: number): boolean {
+  const { data } = ctx.getImageData(0, 0, width, height);
+  for (let i = 3; i < data.length; i += 4) if (data[i] !== 255) return false;
+  return true;
 }
 
 /**
  * Load an image from a URL and convert it to a base64 data URL
  * @param url - The image URL to load
- * @param maxWidth - Maximum width to scale the image (default: 800)
+ * @param maxWidth - Maximum width to scale the image (default: 1600)
  * @param timeoutMs - Give up and skip the image if it hasn't decoded by then (default: 5000)
  * @returns Promise with loaded image data or null if loading fails
  */
 export async function loadImageAsDataUrl(
   url: string,
-  maxWidth = 800,
+  maxWidth = 1600,
   timeoutMs = 5000
 ): Promise<LoadedImage | null> {
   try {
@@ -79,17 +88,18 @@ export async function loadImageAsDataUrl(
     // what the browser actually produced: toDataURL falls back to PNG for a
     // type it cannot encode (image/gif), and `data:,` means an empty canvas.
     const urlLower = url.toLowerCase();
-    const wanted =
-      urlLower.includes('.jpg') || urlLower.includes('.jpeg')
-        ? 'jpeg'
-        : urlLower.includes('.webp')
-          ? 'webp'
-          : 'png';
-    const dataUrl = canvas.toDataURL(`image/${wanted}`, 0.9);
+    const wanted = urlLower.includes('.jpg') || urlLower.includes('.jpeg') ? 'jpeg' : 'png';
+    let dataUrl = canvas.toDataURL(`image/${wanted}`, 0.9);
+    // Chatbots serve pictures from addresses without an extension. A painting
+    // or photo as PNG takes megabytes, so a large one without transparency is
+    // stored as JPEG when that is smaller.
+    if (wanted === 'png' && dataUrl.length > LARGE_PNG_CHARS && isOpaque(ctx, width, height)) {
+      const jpeg = canvas.toDataURL('image/jpeg', 0.9);
+      if (jpeg.startsWith('data:image/jpeg') && jpeg.length < dataUrl.length) dataUrl = jpeg;
+    }
     const FORMATS: Record<string, LoadedImage['format']> = {
       png: 'PNG',
       jpeg: 'JPEG',
-      webp: 'WEBP',
     };
     const format = FORMATS[/^data:image\/(\w+)/.exec(dataUrl)?.[1] ?? ''];
     if (!format) {
@@ -156,7 +166,7 @@ function notifyEmbedFailures(failedCount: number): void {
  */
 export async function loadImagesParallel(
   urls: string[],
-  maxWidth = 800,
+  maxWidth = 1600,
   concurrency = 3
 ): Promise<Map<string, LoadedImage | null>> {
   const results = new Map<string, LoadedImage | null>();

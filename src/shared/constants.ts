@@ -122,6 +122,8 @@ export const ERROR_KEYS = {
   FILE_TOO_LARGE: 'errorFileTooLarge',
   /** Another chat was opened in the tab while the several-chats page exported from it. */
   CHAT_CHANGED: 'errorChatChanged',
+  /** A chat opened by the several-chats page never showed its messages. */
+  CHAT_NOT_LOADED: 'errorChatNotLoaded',
   /** `getExporter(format)` returned nothing — should be unreachable from the popup's format list, kept as a defensive guard. */
   NO_EXPORTER: 'errorNoExporterForFormat',
 } as const;

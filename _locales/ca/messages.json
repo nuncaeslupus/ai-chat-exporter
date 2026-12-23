@@ -936,5 +936,9 @@
   "bulkListHint": {
     "message": "La llista només es carrega mentre la pestanya del xat és al davant.",
     "description": "Several-chats page, after \"Reading your chat list\""
+  },
+  "errorChatNotLoaded": {
+    "message": "El xat no s'ha acabat de carregar.",
+    "description": "Several-chats page: reason why one chat was not exported"
   }
 }

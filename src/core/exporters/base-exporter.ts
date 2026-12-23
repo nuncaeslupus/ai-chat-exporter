@@ -10,6 +10,8 @@ import type {
   Conversation,
   MediaBlock,
   QAPair,
+  StructuredContentBlock,
+  StructuredConversation,
   StructuredMessage,
 } from '../types';
 import {
@@ -50,6 +52,35 @@ export abstract class BaseExporter implements IExporter {
     selectedPairs: QAPair[],
     options: ExportOptions
   ): Promise<ExportResult>;
+
+  /**
+   * Extract all image URLs from the structured conversation
+   */
+  protected extractImageUrls(conversation: StructuredConversation): string[] {
+    const urls: string[] = [];
+
+    for (const pair of conversation.pairs) {
+      // Extract from question blocks
+      this.extractImageUrlsFromBlocks(pair.question.blocks, urls);
+      // Extract from answer blocks
+      this.extractImageUrlsFromBlocks(pair.answer.blocks, urls);
+    }
+
+    return urls;
+  }
+
+  /**
+   * Recursively extract image URLs from content blocks
+   */
+  private extractImageUrlsFromBlocks(blocks: StructuredContentBlock[], urls: string[]): void {
+    for (const block of blocks) {
+      if (block.type === 'image') {
+        urls.push(block.url);
+      } else if (block.type === 'blockquote') {
+        this.extractImageUrlsFromBlocks(block.content, urls);
+      }
+    }
+  }
 
   /**
    * Validate options for this exporter

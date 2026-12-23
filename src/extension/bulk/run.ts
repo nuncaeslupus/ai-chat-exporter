@@ -14,7 +14,7 @@ import {
   type ChatListItem,
   type ExportChatFileMessage,
 } from '../../shared/bulk';
-import { MESSAGE_TYPES } from '../../shared/constants';
+import { ERROR_KEYS, MESSAGE_TYPES } from '../../shared/constants';
 import { sendTabMessage } from '../../shared/tab-messaging';
 
 /** A Blob, because the browser can keep those out of the page's memory. */
@@ -36,6 +36,8 @@ export interface RunResult {
 const LOAD_TIMEOUT_MS = 45_000;
 /** Signed out or rate limited: going on would only fail for every other chat. */
 export const MAX_FAILURES_IN_A_ROW = 3;
+/** Loading the page again would end the same way. */
+const FINAL_ERRORS: readonly string[] = [ERROR_KEYS.FILE_TOO_LARGE, ERROR_KEYS.CHAT_CHANGED];
 
 function toReadyFile({ filename, base64 }: ChatFile): ReadyFile {
   const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
@@ -112,12 +114,25 @@ export async function runExport(
     if (response.warning) result.partial.push(chat);
   };
 
+  // Gemini sometimes opens a chat without its messages (4 of 12, live
+  // 2026-12-23); the same chats were fine a minute later.
+  const exportWithRetry = async (chat: ChatListItem, position: number): Promise<void> => {
+    try {
+      await exportOne(chat, position);
+    } catch (error) {
+      if (result.stopped || (error instanceof Error && FINAL_ERRORS.includes(error.message))) {
+        throw error;
+      }
+      await exportOne(chat, position);
+    }
+  };
+
   try {
     let failuresInARow = 0;
     for (const [index, chat] of chats.entries()) {
       onProgress(index + 1, chat, tabId);
       const outcome = await Promise.race([
-        exportOne(chat, index + 1).then(
+        exportWithRetry(chat, index + 1).then(
           () => 'done' as const,
           (error: unknown) => (error instanceof Error ? error : new Error(String(error)))
         ),

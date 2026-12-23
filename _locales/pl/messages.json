@@ -936,5 +936,9 @@
   "bulkListHint": {
     "message": "Lista wczytuje się tylko wtedy, gdy karta czatu jest na wierzchu.",
     "description": "Several-chats page, after \"Reading your chat list\""
+  },
+  "errorChatNotLoaded": {
+    "message": "Czat nie wczytał się do końca.",
+    "description": "Several-chats page: reason why one chat was not exported"
   }
 }

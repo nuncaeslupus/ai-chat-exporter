@@ -16,6 +16,8 @@ All notable changes to AI Chats Exporter and Printer are recorded here.
 
 ### Fixed
 
+- **Pictures in every format.** PDFs show them sharp and up to the full text width, with the caption below; Word files now contain them; Markdown and web pages hold Gemini's pictures inside the file instead of links that stopped working.
+- **Gemini files and suggestions.** A question names the files attached to it, a picture's caption is short instead of its whole prompt, and "You can also:" is left out.
 - **Long titles keep the date in the file name.** A very long title is cut instead of the date and time after it, in every script.
 - **Hindi in PDFs.** Hindi, Marathi and other Devanagari text is drawn with its letters joined, instead of `????`. The font loads only when needed.
 - **PDF labels in the interface language.** "Platform", "Exported" and the other labels printed as `????` when the interface was in a language such as Japanese or Ukrainian and the chat was in English.

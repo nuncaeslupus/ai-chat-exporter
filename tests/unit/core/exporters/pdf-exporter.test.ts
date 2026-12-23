@@ -647,9 +647,9 @@ describe('R-2b: the question turn fill', () => {
     const pageHeight = 297; // MockJsPDF's fixed page size
     const topMargin = margins.top;
     const bottomLimit = pageHeight - margins.bottom;
-    // Matches the exporter's private QUESTION_FILL_PADDING_MM (top/bottom: 2).
-    const fillPaddingTop = 2;
-    const fillPaddingBottom = 2;
+    // Matches the exporter's private QUESTION_FILL_PADDING_MM (top: 5.5, bottom: -1).
+    const fillPaddingTop = 5.5;
+    const fillPaddingBottom = -1;
 
     const addPageCount = calls.filter((c) => c.method === 'addPage').length;
     // The question must actually span multiple pages, or this test proves

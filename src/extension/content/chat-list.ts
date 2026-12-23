@@ -11,6 +11,7 @@
 import { ClaudeApiService } from '../../core/services/claude-api-service';
 import type { Platform } from '../../core/types';
 import { CLAUDE_CHATS_PER_PAGE, type ChatListItem } from '../../shared/bulk';
+import { shorten } from '../../core/utils/shorten';
 import { whenVisible } from './chat-ready';
 
 interface ChatListSelectors {
@@ -18,6 +19,8 @@ interface ChatListSelectors {
   /** The title inside the link, without unread badges and the like. */
   title: string;
   id: RegExp;
+  /** How long the site gets to deliver the next page before the list counts as complete. */
+  pageWaitMs: number;
 }
 
 const CHAT_LISTS: Partial<Record<Platform, ChatListSelectors>> = {
@@ -25,11 +28,14 @@ const CHAT_LISTS: Partial<Record<Platform, ChatListSelectors>> = {
     link: 'nav a[href*="/c/"]',
     title: '[data-thread-title]',
     id: /\/c\/([\w-]+)/,
+    pageWaitMs: 5000,
   },
   gemini: {
     link: 'infinite-scroller a[href*="/app/"], bard-sidenav a[href*="/app/"]',
     title: '.title-text',
     id: /\/app\/([\w-]+)/,
+    // One of 27 pages took 5.2 s (live 2026-12-23): 5 s lost the last 100 chats.
+    pageWaitMs: 15_000,
   },
   // Loaded whole with 63 chats (checked live 2026-12-23). The link's only text
   // is its title.
@@ -37,13 +43,16 @@ const CHAT_LISTS: Partial<Record<Platform, ChatListSelectors>> = {
     link: 'a[href*="/a/chat/s/"]',
     title: ':scope > div:not(:empty)',
     id: /\/a\/chat\/s\/([\w-]+)/,
+    pageWaitMs: 5000,
   },
 };
 
 /** Stop asking for more after this many pages, whatever the site does. */
 export const MAX_LIST_PAGES = 1000;
-/** How long the site gets to deliver the next page before the list counts as complete. */
+/** How long the sidebar gets to appear. */
 export const LIST_WAIT_MS = 5000;
+/** How often the bottom is left for one step, see below. */
+const NUDGE_EVERY_MS = 2400;
 const POLL_MS = 150;
 /** Chats each page of Claude's list shares with the one before. */
 const PAGE_OVERLAP = 5;
@@ -53,15 +62,6 @@ const PAGE_OVERLAP = 5;
  */
 const MAX_TITLE_LENGTH = 120;
 
-function shorten(title: string): string {
-  const letters = [...title];
-  if (letters.length <= MAX_TITLE_LENGTH) return title;
-  return `${letters
-    .slice(0, MAX_TITLE_LENGTH - 1)
-    .join('')
-    .trimEnd()}…`;
-}
-
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 function collect(doc: Document, list: ChatListSelectors, into: Map<string, ChatListItem>): void {
@@ -69,7 +69,11 @@ function collect(doc: Document, list: ChatListSelectors, into: Map<string, ChatL
     const id = list.id.exec(link.pathname)?.[1];
     if (!id || into.has(id)) continue;
     const title = (link.querySelector(list.title) ?? link).textContent.replace(/\s+/g, ' ').trim();
-    into.set(id, { id, title: shorten(title) || id, url: `${link.origin}${link.pathname}` });
+    into.set(id, {
+      id,
+      title: shorten(title, MAX_TITLE_LENGTH) || id,
+      url: `${link.origin}${link.pathname}`,
+    });
   }
 }
 
@@ -115,7 +119,7 @@ async function readClaudeChats(
       const title = name.replace(/\s+/g, ' ').trim();
       found.set(uuid, {
         id: uuid,
-        title: shorten(title || uuid),
+        title: shorten(title || uuid, MAX_TITLE_LENGTH),
         url: `https://claude.ai/chat/${uuid}`,
       });
     }
@@ -157,15 +161,15 @@ export async function readChatList(
   try {
     for (let page = 0; page < MAX_LIST_PAGES && !isStopped(); page += 1) {
       const before = found.size;
-      for (let waited = 0; waited < LIST_WAIT_MS && !isStopped(); waited += POLL_MS) {
+      for (let waited = 0; waited < list.pageWaitMs && !isStopped(); waited += POLL_MS) {
         if (doc.hidden) {
           // Nothing loads in a hidden tab, which must not read as "no more chats".
           await whenVisible(doc);
           waited = 0;
         }
-        // Half way through, leave the bottom for one step: a page that missed
-        // the first scroll only reacts to the next one.
-        const nudge = Math.abs(waited - LIST_WAIT_MS / 2) < POLL_MS / 2;
+        // Leave the bottom for one step now and then: a page that missed the
+        // first scroll only reacts to the next one.
+        const nudge = waited > 0 && waited % NUDGE_EVERY_MS === 0;
         const scroller = scrollerOf(doc.querySelector(list.link));
         if (scroller) {
           original ??= { scroller, top: scroller.scrollTop };

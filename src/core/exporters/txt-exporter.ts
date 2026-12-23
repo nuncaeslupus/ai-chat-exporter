@@ -333,7 +333,10 @@ export class TextExporter extends BaseExporter {
         // Plain text can't show it; the URL is the only way back to the picture.
         case 'image':
           lines.push('');
-          lines.push(`[Image: ${block.alt || 'image'}] ${block.url}`);
+          // A blob: or data: address leads nowhere outside the page.
+          lines.push(
+            `[Image: ${block.alt || 'image'}]${/^https?:/.test(block.url) ? ` ${block.url}` : ''}`
+          );
           lines.push('');
           break;
 
