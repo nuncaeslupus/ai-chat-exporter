@@ -445,6 +445,7 @@ const SUPPORTED_URL_PATTERNS = [
   'https://claude.ai/*',
   'https://gemini.google.com/*',
   'https://chat.deepseek.com/*',
+  'https://grok.com/*',
 ];
 
 /**

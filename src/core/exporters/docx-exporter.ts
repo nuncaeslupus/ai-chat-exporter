@@ -764,11 +764,11 @@ export class DocxExporter extends BaseExporter {
         case 'image':
           elements.push(
             ...(this.renderPicture(block) ?? [
-              // Not readable: label it and keep the URL so it is still reachable.
+              // Not readable: label it, with its URL if that leads anywhere outside the page.
               new Paragraph({
                 children: [
                   safeTextRun({
-                    text: `[Image: ${block.alt || 'image'}] ${block.url}`,
+                    text: `[Image: ${block.alt || 'image'}]${/^https?:/.test(block.url) ? ` ${block.url}` : ''}`,
                     italics: true,
                   }),
                 ],

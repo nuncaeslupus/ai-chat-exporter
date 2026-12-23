@@ -16,8 +16,9 @@ const mockFetchApiData = vi.fn();
 const mockEnrich = vi.fn();
 const mockFetchChannel = vi.fn();
 
-vi.mock('../../../../src/core/parsers', () => ({
-  detectParser: () => ({ platformInfo: { id: 'claude' }, selectors: {}, parse: mockParse }),
+vi.mock('../../../../src/core/parsers/load-detector', () => ({
+  loadDetector: () =>
+    Promise.resolve(() => ({ platformInfo: { id: 'claude' }, selectors: {}, parse: mockParse })),
 }));
 
 vi.mock('../../../../src/core/services/claude-api-service', () => ({

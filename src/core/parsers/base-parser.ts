@@ -169,6 +169,18 @@ export abstract class BaseParser implements IParser {
     // overridden per platform
   }
 
+  /** A question's line breaks are characters, which HTML would swallow. */
+  protected breakLines(clone: Element): void {
+    const lines = clone.textContent.split('\n').filter((line) => line.trim() !== '');
+    clone.replaceChildren(
+      ...lines.map((line) => {
+        const paragraph = clone.ownerDocument.createElement('p');
+        paragraph.textContent = line;
+        return paragraph;
+      })
+    );
+  }
+
   /**
    * Extract text content from an element, optionally preserving HTML
    */

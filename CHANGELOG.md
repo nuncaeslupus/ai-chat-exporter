@@ -7,7 +7,8 @@ All notable changes to AI Chats Exporter and Printer are recorded here.
 ### Added
 
 - **DeepSeek.** Export and print chats from chat.deepseek.com: code, tables, formulas, Mermaid diagrams, cited web pages and attached pictures. Its chats also work in "Export several chats".
-- **Export several chats at once** (ChatGPT, Claude, Gemini and DeepSeek). Search your chat list, tick the chats you want across several searches, and get them in one ZIP with the name you choose, in any format. Chats you exported before are marked.
+- **Grok.** Export and print chats from grok.com: code, tables, checklists, formulas, Mermaid diagrams, cited web pages, generated pictures and the pictures you attached. Its chats also work in "Export several chats".
+- **Export several chats at once** (ChatGPT, Claude, Gemini, DeepSeek and Grok). Search your chat list, tick the chats you want across several searches, and get them in one ZIP with the name you choose, in any format. Chats you exported before are marked.
 
 ### Changed
 
@@ -18,6 +19,8 @@ All notable changes to AI Chats Exporter and Printer are recorded here.
 
 - **Pictures in every format.** PDFs show them sharp and up to the full text width, with the caption below; Word files now contain them; Markdown and web pages hold Gemini's pictures inside the file instead of links that stopped working.
 - **Gemini files and suggestions.** A question names the files attached to it, a picture's caption is short instead of its whole prompt, and "You can also:" is left out.
+- Plain-text exports name an attached picture instead of printing pages of raw data.
+- A ticked checklist box is no longer missing from PDF.
 - **Long titles keep the date in the file name.** A very long title is cut instead of the date and time after it, in every script.
 - **Hindi in PDFs.** Hindi, Marathi and other Devanagari text is drawn with its letters joined, instead of `????`. The font loads only when needed.
 - **PDF labels in the interface language.** "Platform", "Exported" and the other labels printed as `????` when the interface was in a language such as Japanese or Ukrainian and the chat was in English.

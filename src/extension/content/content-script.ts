@@ -4,7 +4,7 @@
  */
 
 import { inlineBlobImages } from '../../core/utils/inline-images';
-import { detectParser } from '../../core/parsers';
+import { loadDetector } from '../../core/parsers/load-detector';
 import { getExporter } from '../../core/exporters';
 import { FilenameService } from '../../core/services/filename-service';
 import { ClaudeApiService, type EnrichmentResult } from '../../core/services/claude-api-service';
@@ -168,7 +168,7 @@ class ContentScript {
       return this.projectCache.result;
     }
 
-    const parser = detectParser();
+    const parser = (await loadDetector())();
     if (!parser) {
       this.drift = undefined;
       return null;
@@ -419,6 +419,14 @@ class ContentScript {
       const enrichment = await this.enrichClaudeConversation(conversation);
       conversation = enrichment.conversation;
       warning = enrichment.warning ?? warning;
+    }
+
+    // Grok keeps cited pages, diagram sources and times off the page.
+    if (conversation.platform === 'grok') {
+      const { GrokApiService } = await import('../../core/services/grok-api-service');
+      const enrichment = await GrokApiService.enrich(conversation);
+      conversation = enrichment.conversation;
+      if (!enrichment.complete) warning = WARNING_KEYS.PARSER_CONTENT;
     }
 
     // Only the pairs the user left selected in the popup go into the export.
@@ -793,7 +801,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         // Built here and only here: the popup has no access to the page DOM,
         // and building it lazily means a user who never opens the report view
         // never has one in memory.
-        const parser = detectParser();
+        const parser = (await loadDetector())();
         const container = parser
           ? document.querySelector(parser.selectors.conversationContainer)
           : null;
@@ -814,7 +822,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         const { answerBulkMessage } = await import('./bulk-handler');
         await applyExportLanguage();
         sendResponse(
-          await answerBulkMessage(message, detectParser, (format, title) =>
+          await answerBulkMessage(message, await loadDetector(), (format, title) =>
             contentScript.runExportPipeline(format, undefined, 'statusExportFailed', title)
           )
         );

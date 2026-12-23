@@ -273,6 +273,10 @@
     "message": "DeepSeek",
     "description": "Nom de l'assistant DeepSeek"
   },
+  "roleGrok": {
+    "message": "Grok",
+    "description": "Nom de l'assistant Grok"
+  },
   "platformChatGPT": {
     "message": "ChatGPT",
     "description": "Nom de la plateforme ChatGPT"

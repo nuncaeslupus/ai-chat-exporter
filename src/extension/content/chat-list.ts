@@ -1,6 +1,6 @@
 /**
  * Read the site's own list of chats: off the sidebar on ChatGPT, Gemini and DeepSeek,
- * from claude.ai's own API on Claude (see `readClaudeChats`).
+ * from the site's own API on Claude and Grok (see `readClaudeChats`, `readGrokChats`).
  *
  * The sidebars load the list a page at a time as it is scrolled (checked live
  * 2026-12-23: ChatGPT about 5 chats per page, Gemini 20). Scrolling only loads
@@ -9,6 +9,7 @@
  */
 
 import { ClaudeApiService } from '../../core/services/claude-api-service';
+import { GrokApiService } from '../../core/services/grok-api-service';
 import type { Platform } from '../../core/types';
 import { CLAUDE_CHATS_PER_PAGE, type ChatListItem } from '../../shared/bulk';
 import { shorten } from '../../core/utils/shorten';
@@ -136,6 +137,32 @@ async function readClaudeChats(
   return [...found.values()];
 }
 
+/** Grok's sidebar holds buttons without an address, so its API is asked. */
+async function readGrokChats(
+  onProgress: (found: number) => void,
+  isStopped: () => boolean
+): Promise<ChatListItem[]> {
+  const found = new Map<string, ChatListItem>();
+  let pageToken = '';
+  for (let page = 0; page < MAX_LIST_PAGES && !isStopped(); page += 1) {
+    const { chats, nextPageToken } = await GrokApiService.fetchChatPage(pageToken);
+    for (const { id, title } of chats) {
+      if (found.has(id)) continue;
+      found.set(id, {
+        id,
+        title: shorten(title.replace(/\s+/g, ' ').trim() || id, MAX_TITLE_LENGTH),
+        url: `https://grok.com/c/${id}`,
+      });
+    }
+    onProgress(found.size);
+    if (!nextPageToken) return [...found.values()];
+    if (nextPageToken === pageToken) throw new Error('The Grok chat list repeats itself');
+    pageToken = nextPageToken;
+  }
+  if (!isStopped()) throw new Error('The Grok chat list does not end');
+  return [...found.values()];
+}
+
 export async function readChatList(
   platform: Platform,
   onProgress: (found: number) => void,
@@ -143,6 +170,7 @@ export async function readChatList(
   doc: Document = document
 ): Promise<ChatListItem[]> {
   if (platform === 'claude') return readClaudeChats(onProgress, isStopped, doc);
+  if (platform === 'grok') return readGrokChats(onProgress, isStopped);
   const list = CHAT_LISTS[platform];
   if (!list) return [];
   const found = new Map<string, ChatListItem>();

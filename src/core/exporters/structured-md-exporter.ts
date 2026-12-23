@@ -233,7 +233,7 @@ export class StructuredMarkdownExporter extends BaseExporter {
           lines.push('');
           for (const result of search.results) {
             lines.push(
-              `- [${result.title}](${result.url})${result.domain ? ` — *${result.domain}*` : ''}`
+              `- [${result.title.replace(/[\\[\]<>`*_]/g, '\\$&')}](${result.url})${result.domain ? ` — *${result.domain}*` : ''}`
             );
           }
           lines.push('');

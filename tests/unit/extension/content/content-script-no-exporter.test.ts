@@ -14,14 +14,15 @@ import { ERROR_KEYS } from '../../../../src/shared/constants';
 
 const mockParse = vi.fn();
 
-vi.mock('../../../../src/core/parsers', () => ({
-  detectParser: () => ({
-    platformInfo: { id: 'chatgpt', name: 'ChatGPT', urlPatterns: [] },
-    // A real parser always carries its selector set, and the scroll-to-load
-    // pass reads it (`custom.scrollContainer`) before parsing.
-    selectors: CHATGPT_SELECTORS,
-    parse: mockParse,
-  }),
+vi.mock('../../../../src/core/parsers/load-detector', () => ({
+  loadDetector: () =>
+    Promise.resolve(() => ({
+      platformInfo: { id: 'chatgpt', name: 'ChatGPT', urlPatterns: [] },
+      // A real parser always carries its selector set, and the scroll-to-load
+      // pass reads it (`custom.scrollContainer`) before parsing.
+      selectors: CHATGPT_SELECTORS,
+      parse: mockParse,
+    })),
 }));
 
 vi.mock('../../../../src/core/exporters', () => ({

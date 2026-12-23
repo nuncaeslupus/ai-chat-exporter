@@ -17,7 +17,7 @@
   <img src="https://raw.githubusercontent.com/nuncaeslupus/ai-chat-exporter/main/docs/hero.png" width="100%" alt="AI Chats Exporter and Printer: a conversation from ChatGPT, Claude or Gemini, with one question-and-answer pair selected and one left out, goes through the extension's download icon, triggered by Ctrl+Shift+E, the popup or a right-click, and comes out as Markdown, PDF, HTML, Word, plain text or JSON">
 </p>
 
-**Export or print your ChatGPT, Claude, Gemini and DeepSeek conversations as Markdown, PDF, HTML, Word, plain text or JSON.**
+**Export or print your ChatGPT, Claude, Gemini, DeepSeek and Grok conversations as Markdown, PDF, HTML, Word, plain text or JSON.**
 
 Chat platforms keep your conversations behind their own UI, and copy-paste loses
 code blocks, tables, math, citations and artifacts. AI Chats Exporter and Printer is a Chrome,
@@ -31,7 +31,7 @@ and writes a clean file. Everything runs locally in your browser; there is no ba
 
 Install from the [Chrome Web Store](https://chromewebstore.google.com/detail/ai-chat-exporter/jnllafelflonllnhccgofcakopbpjahf)
 (Chrome, Edge) or [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/ai-chat-exporter-and-printer/).
-Open a conversation on ChatGPT, Claude, Gemini or DeepSeek and press `Ctrl+Shift+E`
+Open a conversation on ChatGPT, Claude, Gemini, DeepSeek or Grok and press `Ctrl+Shift+E`
 (`Cmd+Shift+E` on Mac). The file downloads in the format you last used.
 
 **Find it useful?** A rating helps other people find it:
@@ -127,7 +127,7 @@ project and ratings are how new users find it.
 
 ## Features
 
-- **Platforms**: ChatGPT (`chatgpt.com`, `chat.openai.com`), Claude (`claude.ai`), Gemini (`gemini.google.com`), DeepSeek (`chat.deepseek.com`).
+- **Platforms**: ChatGPT (`chatgpt.com`, `chat.openai.com`), Claude (`claude.ai`), Gemini (`gemini.google.com`), DeepSeek (`chat.deepseek.com`), Grok (`grok.com`).
 - **Formats**: Markdown, PDF (paginated, syntax-highlighted, page numbers), standalone HTML, Word (.docx), plain text, JSON.
 - **Content kept**: code blocks, tables, lists, headings, blockquotes, inline formatting, images, artifacts and canvas content, web search citations (link, title, domain), math as its LaTeX source.
 - **Q&A selection**: pick which question/answer pairs to export instead of all or nothing.
@@ -143,7 +143,7 @@ project and ratings are how new users find it.
 | Copy-paste | Keeps code blocks, tables, math (as LaTeX), citations and artifacts, and lets you pick question/answer pairs | A single short reply you will paste into a chat or note |
 | The browser's own Print / Save as PDF | Paginated PDF with syntax highlighting and page numbers, plus five other formats from the same parse | You only want a one-off PDF and the page layout is fine as it is |
 | The platforms' own account data exports (for example ChatGPT's or Claude's) | Exports the open conversation, or the ones you pick, on the spot, in a readable file, with no waiting for an archive | You want every conversation in your account at once: this tool opens each chat you pick in turn |
-| Other export extensions | Runs fully locally with no backend, covers ChatGPT, Claude, Gemini and DeepSeek, and the source is MIT-licensed | An extension that supports a platform this one does not |
+| Other export extensions | Runs fully locally with no backend, covers ChatGPT, Claude, Gemini, DeepSeek and Grok, and the source is MIT-licensed | An extension that supports a platform this one does not |
 
 ## Usage
 
@@ -162,6 +162,9 @@ Platform notes:
   export still succeeds and tells you the bodies are missing.
 - **Gemini**: the thinking panel and action bars are left out.
 - **DeepSeek**: the DeepThink reasoning is left out; attached files are named, not included.
+- **Grok**: the reasoning is left out; attached files are named, not included. Cited pages, diagram
+  sources and message times come from Grok's own API, through your logged-in session. If that call
+  fails the export still succeeds and tells you that something may be missing.
 - **ChatGPT**: Deep Research reports are read from their sandboxed frame.
 
 Full guide: [docs/usage.md](./docs/usage.md).
@@ -185,12 +188,12 @@ Supported browsers: Chrome, Edge and Firefox (minimum versions are set in `manif
 The extension collects nothing and sends your conversations nowhere: parsing,
 formatting and file generation happen in the browser, with no analytics or
 third-party SDKs. The only network requests go to the chat provider whose page you
-are on: Claude's API for artifact content and, when you export several chats, your
-chat list, and conversation images for PDF embedding. Exported HTML and Markdown reference images by their original URL.
+are on: Claude's API for artifact content, Grok's for cited pages and diagram sources,
+either one's for your chat list when you export several chats, and conversation images. Exported HTML and Markdown reference images by their original URL, except pictures you attached in Grok, which are embedded.
 
 Permissions: `activeTab`, `storage`, `contextMenus`, `scripting`, plus host access
 to `chat.openai.com`, `chatgpt.com`, `claude.ai`, `gemini.google.com`,
-`chat.deepseek.com` and
+`chat.deepseek.com`, `grok.com` and
 `*.web-sandbox.oaiusercontent.com`. Each is explained in [docs/PRIVACY.md](./docs/PRIVACY.md).
 
 ## Limitations

@@ -76,6 +76,11 @@ Keep one synthetic fixture per type. Missing types are work to do.
 | DeepSeek | formatting, code, diagram, formulas, web search, attached file and picture (2026-12)      | yes     |
 | DeepSeek | answer stopped midway or while reasoning, question that is only a file (2026-12)          | yes     |
 | DeepSeek | edited question, shared link                                                              | **no**  |
+| DeepSeek | answer that ended in a server error, with no action bar (may stop the scroll pass)        | **no**  |
+| Grok     | formatting, checklist, code, diagram, formulas, web search, generated picture (2026-12)   | yes     |
+| Grok     | attached file and picture, answer stopped before it began (2026-12)                       | yes     |
+| Grok     | answer stopped midway (read right live, 2026-12-23)                                       | **no**  |
+| Grok     | edited question, regenerated answer, project chat, shared link, video, files Grok makes   | **no**  |
 
 ## Daily run: close one gap
 

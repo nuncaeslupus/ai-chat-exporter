@@ -37,6 +37,7 @@ After installing the extension (see [Installation Guide](installation.md)):
    - Claude: https://claude.ai
    - Gemini: https://gemini.google.com
    - DeepSeek: https://chat.deepseek.com
+   - Grok: https://grok.com
 
 2. Open or start a conversation
 
@@ -254,7 +255,7 @@ first; plain-text formats are wrapped in a simple monospace page.
 Click the extension icon in your browser toolbar. The popup contains:
 
 ### Status Display
-- The detected platform (ChatGPT, Claude, Gemini or DeepSeek), with its logo
+- The detected platform (ChatGPT, Claude, Gemini, DeepSeek or Grok), with its logo
 - The conversation title
 - The number of Q&A pairs found
 
@@ -344,8 +345,8 @@ Keep that tab in front: sites only load older messages in a visible tab, and the
 run pauses while it is hidden. **Stop** keeps what is already exported.
 
 On ChatGPT, Gemini and DeepSeek, the list holds the chats the sidebar shows. Chats inside a
-ChatGPT project may not be there, and archived chats are not. On Claude, the list
-comes from your account's chat list. To get a whole Claude project as one
+ChatGPT project may not be there, and archived chats are not. On Claude and Grok, the
+list comes from your account's chat list. To get a whole Claude project as one
 document, export it from its project page.
 
 ### Integrating with Workflows
@@ -433,7 +434,7 @@ Currently, styling is preset for each format. Advanced customization may be adde
 There is no built-in limit. Long conversations simply take longer to export, and PDF is the slowest format.
 
 ### Can I export conversation images?
-Yes. **PDF** embeds them in the file. **HTML** and **Markdown** link to them at their original URL, so they load only while you are still signed in to the chat provider. **DOCX** and **TXT** put a `[Image: ...]` placeholder in their place, and **JSON** records the URLs as data.
+Yes. **PDF** embeds them in the file. **HTML** and **Markdown** link to them at their original URL, so they load only while you are still signed in to the chat provider. **DOCX** embeds those it can read, **TXT** puts an `[Image: ...]` placeholder in their place, and **JSON** records the URLs as data. Pictures you attached in Grok are embedded in every format but TXT.
 
 ### Is my data sent to any servers?
 Your conversations are never sent to us — the extension has no backend, no analytics and no telemetry, and it sends nothing to any third party.
@@ -441,6 +442,7 @@ Your conversations are never sent to us — the extension has no backend, no ana
 It does make three kinds of request, all to the chat provider whose page you are already on:
 
 - Exporting from **claude.ai** calls Claude's own API with your existing logged-in session, to fetch artifact content the page does not render in the DOM.
+- Exporting from **grok.com** calls Grok's own API the same way, for cited pages, diagram sources, message times and the pictures you attached.
 - **Export several chats** on **claude.ai** asks the same API for your chat list. Only the ids and titles are used.
 - A **PDF** export downloads the conversation's own images from the provider so it can embed them.
 

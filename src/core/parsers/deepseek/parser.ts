@@ -101,18 +101,6 @@ export class DeepSeekParser extends BaseParser {
     });
   }
 
-  /** The question's line breaks are characters, which HTML would swallow. */
-  private breakLines(clone: Element): void {
-    const lines = clone.textContent.split('\n').filter((line) => line.trim() !== '');
-    clone.replaceChildren(
-      ...lines.map((line) => {
-        const paragraph = clone.ownerDocument.createElement('p');
-        paragraph.textContent = line;
-        return paragraph;
-      })
-    );
-  }
-
   /**
    * Pair each question with the answer in the next row.
    *

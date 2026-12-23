@@ -89,6 +89,7 @@ describe('R-1: the redesigned type system', () => {
       COLOR.brandTextOnLight.claude,
       COLOR.brandTextOnLight.gemini,
       COLOR.brandTextOnLight.deepseek,
+      COLOR.brandTextOnLight.grok,
       COLOR.brandTextOnLight.default,
     ];
     expect(new Set(hexes).size).toBe(hexes.length);

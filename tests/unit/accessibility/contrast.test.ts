@@ -810,6 +810,12 @@ function makeExporterPairs(exporterColor: Resolve): Pair[] {
       threshold: 4.5,
     },
     {
+      label: 'assistant-message .message-role (grok)',
+      fg: exporterColor('.assistant-message[data-platform="grok"] .message-role {', 'color'),
+      bg: assistantMsgBg,
+      threshold: 4.5,
+    },
+    {
       label: 'pre code text',
       fg: exporterColor('.message-content pre {', 'color'),
       bg: preBg,

@@ -16,10 +16,12 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { ClaudeParser } from '../../../../src/core/parsers/claude';
 import { ChatGPTParser } from '../../../../src/core/parsers/chatgpt';
+import { GrokParser } from '../../../../src/core/parsers/grok';
 import type { IParser, QAPair } from '../../../../src/core/types';
 import {
   parseAllTurns,
   MAX_SCROLL_STEPS,
+  PENDING_TURN_MS,
   SETTLE_MS,
 } from '../../../../src/extension/content/scroll-to-load';
 
@@ -365,6 +367,92 @@ describe('scroll-to-load', () => {
     expect(result.conversation?.pairs[2]?.answer.content).toBe(
       'answer 2 part 1\n\nanswer 2 part 2\n\nanswer 2 part 3'
     );
+  });
+
+  /** A Grok chat of `total` messages whose answers are drawn `delay` ms after they mount. */
+  function buildGrok(total: number, delay: number) {
+    const row = (index: number, drawn: boolean): string => {
+      const n = Math.floor(index / 2);
+      if (index % 2 === 0) {
+        return `<div data-plane-row=""><div id="response-q${n}"><div data-testid="user-message">
+          <div data-bubble-text="">question ${n}</div></div></div></div>`;
+      }
+      return drawn
+        ? `<div data-plane-row=""><div id="response-a${n}"><div data-testid="assistant-message">
+          <div data-response-markdown=""><p>answer ${n}</p></div></div></div></div>`
+        : '<div data-plane-row=""></div>';
+    };
+    let mounts = 0;
+    const built = buildScroller(
+      {
+        contentHeight: total * TURN_HEIGHT,
+        mount: (scrollTop) => {
+          const first = Math.floor(scrollTop / TURN_HEIGHT);
+          const last = Math.min(total - 1, Math.floor((scrollTop + VIEWPORT - 1) / TURN_HEIGHT));
+          const html = (drawn: boolean): string => {
+            let rows = '';
+            for (let index = first; index <= last; index += 1) rows += row(index, drawn);
+            return rows;
+          };
+          const mount = (mounts += 1);
+          setTimeout(() => {
+            if (mount === mounts) built.doc.getElementById('inner')!.innerHTML = html(true);
+          }, delay);
+          return html(false);
+        },
+      },
+      'https://grok.com/c/c1',
+      `<!DOCTYPE html><html><body><div data-testid="chat-transcript-scroller" id="scroller">
+        <div id="inner"></div></div></body></html>`
+    );
+    return built;
+  }
+
+  it('waits for Grok answers that are drawn after their questions', async () => {
+    vi.useFakeTimers();
+    const { doc } = buildGrok(12, 900);
+    const result = await run(new GrokParser(doc), doc);
+    expect(result.conversation!.pairs.map((p) => [p.question.content, p.answer.content])).toEqual(
+      Array.from({ length: 6 }, (_, n) => [`question ${n}`, `answer ${n}`])
+    );
+  });
+
+  it.each([
+    ['/c/c1', '/c/c2'],
+    ['/project/p?chat=c1', '/project/p?chat=c2'],
+  ])('does not export the chat opened while it waited: %s to %s', async (from, to) => {
+    vi.useFakeTimers();
+    const { doc } = buildGrok(12, 900);
+    doc.defaultView!.history.pushState({}, '', from);
+    const pending = parseAllTurns(new GrokParser(doc), doc);
+    await vi.advanceTimersByTimeAsync(SETTLE_MS);
+    doc.defaultView!.history.pushState({}, '', to);
+    await vi.advanceTimersByTimeAsync(PENDING_TURN_MS * 2);
+    expect((await pending).success).toBe(false);
+  });
+
+  it('keeps the whole chat when only the message id in the address changes', async () => {
+    vi.useFakeTimers();
+    const { doc, scroller } = buildGrok(12, 0);
+    const inner = Object.getOwnPropertyDescriptor(scroller, 'scrollTop')!;
+    Object.defineProperty(scroller, 'scrollTop', {
+      get: () => inner.get!.call(scroller) as number,
+      set: (next: number) => {
+        inner.set!.call(scroller, next);
+        doc.defaultView!.history.replaceState({}, '', `/c/c1?rid=${next}`);
+      },
+    });
+    const result = await run(new GrokParser(doc), doc);
+    expect(result.conversation!.pairs).toHaveLength(6);
+  });
+
+  it('waits only once for a Grok answer that is never drawn', async () => {
+    vi.useFakeTimers();
+    const { doc } = buildGrok(12, 1e9);
+    let done = false;
+    void parseAllTurns(new GrokParser(doc), doc).then(() => (done = true));
+    await vi.advanceTimersByTimeAsync(PENDING_TURN_MS + SETTLE_MS * 20);
+    expect(done).toBe(true);
   });
 
   it('restores the scroll position the user was at', async () => {
