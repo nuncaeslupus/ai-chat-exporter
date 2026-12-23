@@ -316,7 +316,6 @@ provides them — today that's Claude only.
 
 - **Buttons inside the chat page.** Use the popup, the right-click menu, or the
   keyboard shortcut.
-- **Batch export.** One conversation at a time.
 
 ---
 
@@ -331,10 +330,21 @@ Right-click anywhere on a supported platform page:
 
 ### Batch Exporting
 
-There is no batch export. To export several conversations:
-1. Open each conversation in a separate tab
-2. Export each one (popup, right-click menu or `Ctrl+Shift+E`)
-3. All downloads queue in your browser
+On ChatGPT and Gemini, one run exports as many chats as you pick, into one ZIP:
+1. Open the popup on any page of the site and click **Export several chats**
+2. Keep the chat tab in front while it reads your chat list from the sidebar
+3. Tick the chats you want. Ticks stay when you change the search, and
+   **Review selection** shows only what you picked
+4. Name the ZIP (the date and time are always added), pick a format and click
+   **Export ZIP**
+
+Each chat is opened in a tab of its own, so a run takes a few seconds per chat.
+Keep that tab in front: sites only load older messages in a visible tab, and the
+run pauses while it is hidden. **Stop** keeps what is already exported.
+
+The list holds the chats the sidebar shows. Chats inside a ChatGPT project may
+not be there, and archived chats are not. On Claude, export each chat on its own,
+or a whole project from its project page.
 
 ### Integrating with Workflows
 
@@ -390,7 +400,7 @@ Use browser download management:
 ## FAQ
 
 ### Can I export multiple conversations at once?
-No. You must export each conversation individually. The keyboard shortcut makes this quicker.
+Yes, on ChatGPT and Gemini: see [Batch Exporting](#batch-exporting).
 
 ### Can I export only part of a conversation?
 Yes. Open the popup's Content row and pick which Q&A exchanges to include;

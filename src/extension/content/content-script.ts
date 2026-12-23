@@ -46,6 +46,12 @@ import {
   type ClaudeChannelThread,
 } from '../../core/services/claude-channel-service';
 
+/** From the several-chats page; answered by a module loaded only then. */
+function isBulkMessage(message: unknown): boolean {
+  const type = (message as { type?: unknown } | null)?.type;
+  return type === MESSAGE_TYPES.LIST_CHATS || type === MESSAGE_TYPES.EXPORT_CHAT_FILE;
+}
+
 /** How long a fetched project is reused, so preview + export fetch it once. */
 const PROJECT_CACHE_MS = 60_000;
 
@@ -359,10 +365,12 @@ class ContentScript {
    * selection guard is made once. Throws locale error keys; the callers own
    * logging and cleanup.
    */
-  private async runExportPipeline(
+  async runExportPipeline(
     format: ExportFormat,
     selectedPairIds: string[] | undefined,
-    failureKey: string
+    failureKey: string,
+    /** The title in the site's own chat list, where the page's may still be a generic one. */
+    title?: string
   ): Promise<{
     result: { blob: Blob };
     conversation: Conversation;
@@ -388,6 +396,7 @@ class ContentScript {
     // cached project parse would otherwise name two exports alike.
     let conversation = {
       ...applySelection(parsed.conversation, selectedPairIds),
+      ...(title && { title }),
       exportedAt: new Date(),
     };
 
@@ -799,6 +808,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       ) {
         contentScript.cancelProjectLoad();
         sendResponse({ success: true });
+      } else if (isBulkMessage(message)) {
+        const { answerBulkMessage } = await import('./bulk-handler');
+        await applyExportLanguage();
+        sendResponse(
+          await answerBulkMessage(message, detectParser, (format, title) =>
+            contentScript.runExportPipeline(format, undefined, 'statusExportFailed', title)
+          )
+        );
       } else if (isExportConversationMessage(message)) {
         const warning = await contentScript.handleExport(message.format, message.selectedPairIds);
         sendResponse({

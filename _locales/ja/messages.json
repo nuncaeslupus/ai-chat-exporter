@@ -788,5 +788,145 @@
         "example": "Merge it"
       }
     }
+  },
+  "bulkTitle": {
+    "message": "複数のチャットをエクスポート",
+    "description": "Several-chats page: Export several chats"
+  },
+  "bulkSearch": {
+    "message": "チャットのタイトルを検索",
+    "description": "Several-chats page: Search chat titles"
+  },
+  "bulkFilterNew": {
+    "message": "未エクスポート",
+    "description": "Several-chats page: Not exported yet"
+  },
+  "bulkSelectAll": {
+    "message": "すべて選択 ($1)",
+    "description": "Several-chats page: Select all ($1)"
+  },
+  "bulkSelected": {
+    "message": "選択中: $1",
+    "description": "Several-chats page: Selected: $1"
+  },
+  "bulkReview": {
+    "message": "選択内容を確認",
+    "description": "Several-chats page: Review selection"
+  },
+  "bulkBack": {
+    "message": "すべてのチャットに戻る",
+    "description": "Several-chats page: Back to all chats"
+  },
+  "bulkClear": {
+    "message": "選択を解除",
+    "description": "Button: untick every chat"
+  },
+  "bulkUndo": {
+    "message": "元に戻す",
+    "description": "Button: bring back the ticks that Clear removed"
+  },
+  "bulkZipName": {
+    "message": "ZIP の名前",
+    "description": "Several-chats page: ZIP name"
+  },
+  "bulkExport": {
+    "message": "ZIP をエクスポート",
+    "description": "Several-chats page: Export ZIP"
+  },
+  "bulkExportedBefore": {
+    "message": "エクスポート済み",
+    "description": "Badge on one chat"
+  },
+  "bulkNoResults": {
+    "message": "チャットが見つかりません",
+    "description": "Several-chats page: No chats found"
+  },
+  "bulkListing": {
+    "message": "チャット一覧を読み込み中… $1",
+    "description": "While the chat list loads. $1 = chats found so far, may be empty"
+  },
+  "bulkKeepOpen": {
+    "message": "完了するまでこのタブを前面に表示しておいてください。",
+    "description": "Several-chats page: Keep this tab in front until it finishes."
+  },
+  "bulkListStop": {
+    "message": "ここまでを使う",
+    "description": "Button while the chat list loads: stop and use the chats found so far"
+  },
+  "bulkListFailed": {
+    "message": "チャット一覧を読み込めませんでした。チャットページでサイドバーを表示して、もう一度お試しください。",
+    "description": "Several-chats page: Couldn't read your chat list. Show the sidebar on the chat page, then try again."
+  },
+  "bulkRetry": {
+    "message": "再試行",
+    "description": "Several-chats page: Try again"
+  },
+  "bulkExporting": {
+    "message": "チャットをエクスポート中: $1 / $2",
+    "description": "Several-chats page: Exporting chat $1 of $2"
+  },
+  "bulkStop": {
+    "message": "停止",
+    "description": "Several-chats page: Stop"
+  },
+  "bulkRunning": {
+    "message": "エクスポートは別のタブで実行中です。そのタブを前面に表示しておいてください。",
+    "description": "Several-chats page: The export runs in another tab. Keep that tab in front."
+  },
+  "bulkGoToTab": {
+    "message": "そのタブを表示",
+    "description": "Several-chats page: Show that tab"
+  },
+  "bulkDone": {
+    "message": "保存したチャット: $1",
+    "description": "Several-chats page: Chats saved: $1"
+  },
+  "bulkStopped": {
+    "message": "停止しました。準備済みのチャット: $1",
+    "description": "Several-chats page: Stopped. Chats ready: $1"
+  },
+  "bulkSaveReady": {
+    "message": "準備済みを保存",
+    "description": "Several-chats page: Save what's ready"
+  },
+  "bulkFailed": {
+    "message": "エクスポートできませんでした ($1)",
+    "description": "Several-chats page: Couldn't be exported ($1)"
+  },
+  "bulkPartial": {
+    "message": "不完全な可能性があります ($1)",
+    "description": "Several-chats page: May be incomplete ($1)"
+  },
+  "bulkSelectFailed": {
+    "message": "失敗したものを選択",
+    "description": "Several-chats page, button after a run: select the chats that failed"
+  },
+  "bulkClose": {
+    "message": "閉じる",
+    "description": "Several-chats page: Close"
+  },
+  "bulkDefaultName": {
+    "message": "$1 のチャット",
+    "description": "Default name of the ZIP. $1 = ChatGPT, Gemini..."
+  },
+  "errorFileTooLarge": {
+    "message": "このチャットのファイルは大きすぎて ZIP に追加できません。",
+    "description": "Several-chats page: This chat's file is too large to add to the ZIP."
+  },
+  "bulkDontSave": {
+    "message": "保存しない",
+    "description": "Several-chats page, button after a stopped run: close without saving the finished files"
+  },
+  "bulkSaveFailed": {
+    "message": "ZIP を作成できませんでした。もう一度試すか、一度にエクスポートするチャットを減らしてください。",
+    "description": "Several-chats page: the ZIP could not be created"
+  },
+  "errorChatChanged": {
+    "message": "エクスポート中に、そのタブで別のチャットが開かれました。",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
+  "bulkListHint": {
+    "message": "一覧は、チャットのタブが前面にある間だけ読み込まれます。",
+    "description": "Several-chats page, after \"Reading your chat list\""
   }
 }

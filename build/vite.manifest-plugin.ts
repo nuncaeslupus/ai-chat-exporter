@@ -75,6 +75,17 @@ export function manifestPlugin(browser: 'chrome' | 'firefox'): Plugin {
         console.warn('Failed to copy popup files:', error);
       }
 
+      // The several-chats page, opened in its own tab
+      try {
+        const bulkDir = resolve(outDir, 'bulk');
+        mkdirSync(bulkDir, { recursive: true });
+        for (const file of ['bulk.html', 'bulk.css']) {
+          cpSync(resolve(srcDir, 'extension/bulk', file), resolve(bulkDir, file));
+        }
+      } catch (error) {
+        console.warn('Failed to copy the several-chats page:', error);
+      }
+
       // PDF fallback faces (CJK, Cyrillic, Latin Extended...), fetched by the
       // PDF exporter only when a conversation needs them.
       try {

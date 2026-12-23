@@ -788,5 +788,145 @@
         "example": "Merge it"
       }
     }
+  },
+  "bulkTitle": {
+    "message": "Exporter plusieurs chats",
+    "description": "Several-chats page: Export several chats"
+  },
+  "bulkSearch": {
+    "message": "Rechercher dans les titres",
+    "description": "Several-chats page: Search chat titles"
+  },
+  "bulkFilterNew": {
+    "message": "Pas encore exportés",
+    "description": "Several-chats page: Not exported yet"
+  },
+  "bulkSelectAll": {
+    "message": "Tout sélectionner ($1)",
+    "description": "Several-chats page: Select all ($1)"
+  },
+  "bulkSelected": {
+    "message": "Sélectionnés : $1",
+    "description": "Several-chats page: Selected: $1"
+  },
+  "bulkReview": {
+    "message": "Vérifier la sélection",
+    "description": "Several-chats page: Review selection"
+  },
+  "bulkBack": {
+    "message": "Retour à tous les chats",
+    "description": "Several-chats page: Back to all chats"
+  },
+  "bulkClear": {
+    "message": "Tout retirer",
+    "description": "Button: untick every chat"
+  },
+  "bulkUndo": {
+    "message": "Annuler",
+    "description": "Button: bring back the ticks that Clear removed"
+  },
+  "bulkZipName": {
+    "message": "Nom du ZIP",
+    "description": "Several-chats page: ZIP name"
+  },
+  "bulkExport": {
+    "message": "Exporter le ZIP",
+    "description": "Several-chats page: Export ZIP"
+  },
+  "bulkExportedBefore": {
+    "message": "Déjà exporté",
+    "description": "Badge on one chat"
+  },
+  "bulkNoResults": {
+    "message": "Aucun chat trouvé",
+    "description": "Several-chats page: No chats found"
+  },
+  "bulkListing": {
+    "message": "Lecture de votre liste de chats… $1",
+    "description": "While the chat list loads. $1 = chats found so far, may be empty"
+  },
+  "bulkKeepOpen": {
+    "message": "Gardez cet onglet au premier plan jusqu'à la fin.",
+    "description": "Several-chats page: Keep this tab in front until it finishes."
+  },
+  "bulkListStop": {
+    "message": "Utiliser ceux-ci",
+    "description": "Button while the chat list loads: stop and use the chats found so far"
+  },
+  "bulkListFailed": {
+    "message": "Impossible de lire votre liste de chats. Affichez la barre latérale sur la page du chat, puis réessayez.",
+    "description": "Several-chats page: Couldn't read your chat list. Show the sidebar on the chat page, then try again."
+  },
+  "bulkRetry": {
+    "message": "Réessayer",
+    "description": "Several-chats page: Try again"
+  },
+  "bulkExporting": {
+    "message": "Export du chat $1 sur $2",
+    "description": "Several-chats page: Exporting chat $1 of $2"
+  },
+  "bulkStop": {
+    "message": "Arrêter",
+    "description": "Several-chats page: Stop"
+  },
+  "bulkRunning": {
+    "message": "L'export se fait dans un autre onglet. Gardez-le au premier plan.",
+    "description": "Several-chats page: The export runs in another tab. Keep that tab in front."
+  },
+  "bulkGoToTab": {
+    "message": "Afficher cet onglet",
+    "description": "Several-chats page: Show that tab"
+  },
+  "bulkDone": {
+    "message": "Chats enregistrés : $1",
+    "description": "Several-chats page: Chats saved: $1"
+  },
+  "bulkStopped": {
+    "message": "Arrêté. Chats prêts : $1",
+    "description": "Several-chats page: Stopped. Chats ready: $1"
+  },
+  "bulkSaveReady": {
+    "message": "Enregistrer ceux qui sont prêts",
+    "description": "Several-chats page: Save what's ready"
+  },
+  "bulkFailed": {
+    "message": "Non exportés ($1)",
+    "description": "Several-chats page: Couldn't be exported ($1)"
+  },
+  "bulkPartial": {
+    "message": "Peut-être incomplets ($1)",
+    "description": "Several-chats page: May be incomplete ($1)"
+  },
+  "bulkSelectFailed": {
+    "message": "Sélectionner ceux qui ont échoué",
+    "description": "Several-chats page, button after a run: select the chats that failed"
+  },
+  "bulkClose": {
+    "message": "Fermer",
+    "description": "Several-chats page: Close"
+  },
+  "bulkDefaultName": {
+    "message": "Chats $1",
+    "description": "Default name of the ZIP. $1 = ChatGPT, Gemini..."
+  },
+  "errorFileTooLarge": {
+    "message": "Le fichier de ce chat est trop volumineux pour être ajouté au ZIP.",
+    "description": "Several-chats page: This chat's file is too large to add to the ZIP."
+  },
+  "bulkDontSave": {
+    "message": "Ne pas enregistrer",
+    "description": "Several-chats page, button after a stopped run: close without saving the finished files"
+  },
+  "bulkSaveFailed": {
+    "message": "Impossible de créer le ZIP. Réessayez ou exportez moins de discussions à la fois.",
+    "description": "Several-chats page: the ZIP could not be created"
+  },
+  "errorChatChanged": {
+    "message": "Une autre discussion a été ouverte dans cet onglet pendant l'export.",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
+  "bulkListHint": {
+    "message": "La liste ne se charge que lorsque l'onglet de la discussion est au premier plan.",
+    "description": "Several-chats page, after \"Reading your chat list\""
   }
 }

@@ -241,3 +241,23 @@ describe('preferences live in storage.local (the privacy policy says they stay o
     expect(await StorageService.getThemePreference()).toBe('dark');
   });
 });
+
+describe('chats exported from the several-chats page', () => {
+  it('counts a chat exported again as new, so it is not the first one dropped', async () => {
+    const old = Array.from({ length: 10_000 }, (_, i) => `chatgpt:${i}`);
+    const local = { exported_chats: old };
+    vi.stubGlobal('chrome', {
+      storage: {
+        local: {
+          get: vi.fn(() => Promise.resolve({ ...local })),
+          set: vi.fn((values: typeof local) => Promise.resolve(Object.assign(local, values))),
+        },
+      },
+    });
+    await StorageService.addExportedChats(['chatgpt:0', 'chatgpt:new']);
+    expect(local.exported_chats).toHaveLength(10_000);
+    expect(local.exported_chats.slice(-2)).toEqual(['chatgpt:0', 'chatgpt:new']);
+    expect(local.exported_chats).not.toContain('chatgpt:1');
+    vi.unstubAllGlobals();
+  });
+});

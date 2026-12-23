@@ -4,6 +4,10 @@ All notable changes to AI Chats Exporter and Printer are recorded here.
 
 ## [Unreleased]
 
+### Added
+
+- **Export several chats at once** (ChatGPT and Gemini). Search your chat list, tick the chats you want across several searches, and get them in one ZIP with the name you choose, in any format. Chats you exported before are marked.
+
 ### Changed
 
 - The Rate link opens Edge Add-ons for copies installed from there.

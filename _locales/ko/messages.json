@@ -788,5 +788,145 @@
         "example": "Merge it"
       }
     }
+  },
+  "bulkTitle": {
+    "message": "여러 채팅 내보내기",
+    "description": "Several-chats page: Export several chats"
+  },
+  "bulkSearch": {
+    "message": "채팅 제목 검색",
+    "description": "Several-chats page: Search chat titles"
+  },
+  "bulkFilterNew": {
+    "message": "아직 내보내지 않음",
+    "description": "Several-chats page: Not exported yet"
+  },
+  "bulkSelectAll": {
+    "message": "모두 선택 ($1)",
+    "description": "Several-chats page: Select all ($1)"
+  },
+  "bulkSelected": {
+    "message": "선택됨: $1",
+    "description": "Several-chats page: Selected: $1"
+  },
+  "bulkReview": {
+    "message": "선택 항목 확인",
+    "description": "Several-chats page: Review selection"
+  },
+  "bulkBack": {
+    "message": "모든 채팅으로 돌아가기",
+    "description": "Several-chats page: Back to all chats"
+  },
+  "bulkClear": {
+    "message": "선택 해제",
+    "description": "Button: untick every chat"
+  },
+  "bulkUndo": {
+    "message": "실행 취소",
+    "description": "Button: bring back the ticks that Clear removed"
+  },
+  "bulkZipName": {
+    "message": "ZIP 이름",
+    "description": "Several-chats page: ZIP name"
+  },
+  "bulkExport": {
+    "message": "ZIP 내보내기",
+    "description": "Several-chats page: Export ZIP"
+  },
+  "bulkExportedBefore": {
+    "message": "이미 내보냄",
+    "description": "Badge on one chat"
+  },
+  "bulkNoResults": {
+    "message": "채팅을 찾을 수 없음",
+    "description": "Several-chats page: No chats found"
+  },
+  "bulkListing": {
+    "message": "채팅 목록을 읽는 중… $1",
+    "description": "While the chat list loads. $1 = chats found so far, may be empty"
+  },
+  "bulkKeepOpen": {
+    "message": "끝날 때까지 이 탭을 앞에 두세요.",
+    "description": "Several-chats page: Keep this tab in front until it finishes."
+  },
+  "bulkListStop": {
+    "message": "여기까지 사용",
+    "description": "Button while the chat list loads: stop and use the chats found so far"
+  },
+  "bulkListFailed": {
+    "message": "채팅 목록을 읽을 수 없습니다. 채팅 페이지에서 사이드바를 표시한 후 다시 시도하세요.",
+    "description": "Several-chats page: Couldn't read your chat list. Show the sidebar on the chat page, then try again."
+  },
+  "bulkRetry": {
+    "message": "다시 시도",
+    "description": "Several-chats page: Try again"
+  },
+  "bulkExporting": {
+    "message": "채팅 내보내는 중: $1 / $2",
+    "description": "Several-chats page: Exporting chat $1 of $2"
+  },
+  "bulkStop": {
+    "message": "중지",
+    "description": "Several-chats page: Stop"
+  },
+  "bulkRunning": {
+    "message": "다른 탭에서 내보내는 중입니다. 그 탭을 앞에 두세요.",
+    "description": "Several-chats page: The export runs in another tab. Keep that tab in front."
+  },
+  "bulkGoToTab": {
+    "message": "그 탭 보기",
+    "description": "Several-chats page: Show that tab"
+  },
+  "bulkDone": {
+    "message": "저장된 채팅: $1",
+    "description": "Several-chats page: Chats saved: $1"
+  },
+  "bulkStopped": {
+    "message": "중지됨. 준비된 채팅: $1",
+    "description": "Several-chats page: Stopped. Chats ready: $1"
+  },
+  "bulkSaveReady": {
+    "message": "준비된 채팅 저장",
+    "description": "Several-chats page: Save what's ready"
+  },
+  "bulkFailed": {
+    "message": "내보내지 못함 ($1)",
+    "description": "Several-chats page: Couldn't be exported ($1)"
+  },
+  "bulkPartial": {
+    "message": "불완전할 수 있음 ($1)",
+    "description": "Several-chats page: May be incomplete ($1)"
+  },
+  "bulkSelectFailed": {
+    "message": "실패한 채팅 선택",
+    "description": "Several-chats page, button after a run: select the chats that failed"
+  },
+  "bulkClose": {
+    "message": "닫기",
+    "description": "Several-chats page: Close"
+  },
+  "bulkDefaultName": {
+    "message": "$1 채팅",
+    "description": "Default name of the ZIP. $1 = ChatGPT, Gemini..."
+  },
+  "errorFileTooLarge": {
+    "message": "이 채팅의 파일이 너무 커서 ZIP에 추가할 수 없습니다.",
+    "description": "Several-chats page: This chat's file is too large to add to the ZIP."
+  },
+  "bulkDontSave": {
+    "message": "저장 안 함",
+    "description": "Several-chats page, button after a stopped run: close without saving the finished files"
+  },
+  "bulkSaveFailed": {
+    "message": "ZIP을 만들지 못했습니다. 다시 시도하거나 한 번에 더 적은 채팅을 내보내세요.",
+    "description": "Several-chats page: the ZIP could not be created"
+  },
+  "errorChatChanged": {
+    "message": "내보내는 동안 해당 탭에서 다른 채팅이 열렸습니다.",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
+  "bulkListHint": {
+    "message": "목록은 채팅 탭이 앞에 있을 때만 로드됩니다.",
+    "description": "Several-chats page, after \"Reading your chat list\""
   }
 }

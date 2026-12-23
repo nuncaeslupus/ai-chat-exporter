@@ -788,5 +788,145 @@
         "example": "Merge it"
       }
     }
+  },
+  "bulkTitle": {
+    "message": "Ekspor beberapa chat",
+    "description": "Several-chats page: Export several chats"
+  },
+  "bulkSearch": {
+    "message": "Cari judul chat",
+    "description": "Several-chats page: Search chat titles"
+  },
+  "bulkFilterNew": {
+    "message": "Belum diekspor",
+    "description": "Several-chats page: Not exported yet"
+  },
+  "bulkSelectAll": {
+    "message": "Pilih semua ($1)",
+    "description": "Several-chats page: Select all ($1)"
+  },
+  "bulkSelected": {
+    "message": "Dipilih: $1",
+    "description": "Several-chats page: Selected: $1"
+  },
+  "bulkReview": {
+    "message": "Tinjau pilihan",
+    "description": "Several-chats page: Review selection"
+  },
+  "bulkBack": {
+    "message": "Kembali ke semua chat",
+    "description": "Several-chats page: Back to all chats"
+  },
+  "bulkClear": {
+    "message": "Hapus pilihan",
+    "description": "Button: untick every chat"
+  },
+  "bulkUndo": {
+    "message": "Urungkan",
+    "description": "Button: bring back the ticks that Clear removed"
+  },
+  "bulkZipName": {
+    "message": "Nama ZIP",
+    "description": "Several-chats page: ZIP name"
+  },
+  "bulkExport": {
+    "message": "Ekspor ZIP",
+    "description": "Several-chats page: Export ZIP"
+  },
+  "bulkExportedBefore": {
+    "message": "Pernah diekspor",
+    "description": "Badge on one chat"
+  },
+  "bulkNoResults": {
+    "message": "Chat tidak ditemukan",
+    "description": "Several-chats page: No chats found"
+  },
+  "bulkListing": {
+    "message": "Membaca daftar chat Anda… $1",
+    "description": "While the chat list loads. $1 = chats found so far, may be empty"
+  },
+  "bulkKeepOpen": {
+    "message": "Biarkan tab ini di depan sampai selesai.",
+    "description": "Several-chats page: Keep this tab in front until it finishes."
+  },
+  "bulkListStop": {
+    "message": "Gunakan ini",
+    "description": "Button while the chat list loads: stop and use the chats found so far"
+  },
+  "bulkListFailed": {
+    "message": "Daftar chat Anda tidak dapat dibaca. Tampilkan bilah samping di halaman chat, lalu coba lagi.",
+    "description": "Several-chats page: Couldn't read your chat list. Show the sidebar on the chat page, then try again."
+  },
+  "bulkRetry": {
+    "message": "Coba lagi",
+    "description": "Several-chats page: Try again"
+  },
+  "bulkExporting": {
+    "message": "Mengekspor chat $1 dari $2",
+    "description": "Several-chats page: Exporting chat $1 of $2"
+  },
+  "bulkStop": {
+    "message": "Berhenti",
+    "description": "Several-chats page: Stop"
+  },
+  "bulkRunning": {
+    "message": "Ekspor berjalan di tab lain. Biarkan tab itu di depan.",
+    "description": "Several-chats page: The export runs in another tab. Keep that tab in front."
+  },
+  "bulkGoToTab": {
+    "message": "Tampilkan tab itu",
+    "description": "Several-chats page: Show that tab"
+  },
+  "bulkDone": {
+    "message": "Chat tersimpan: $1",
+    "description": "Several-chats page: Chats saved: $1"
+  },
+  "bulkStopped": {
+    "message": "Dihentikan. Chat siap: $1",
+    "description": "Several-chats page: Stopped. Chats ready: $1"
+  },
+  "bulkSaveReady": {
+    "message": "Simpan yang sudah siap",
+    "description": "Several-chats page: Save what's ready"
+  },
+  "bulkFailed": {
+    "message": "Tidak dapat diekspor ($1)",
+    "description": "Several-chats page: Couldn't be exported ($1)"
+  },
+  "bulkPartial": {
+    "message": "Mungkin tidak lengkap ($1)",
+    "description": "Several-chats page: May be incomplete ($1)"
+  },
+  "bulkSelectFailed": {
+    "message": "Pilih yang gagal",
+    "description": "Several-chats page, button after a run: select the chats that failed"
+  },
+  "bulkClose": {
+    "message": "Tutup",
+    "description": "Several-chats page: Close"
+  },
+  "bulkDefaultName": {
+    "message": "Chat $1",
+    "description": "Default name of the ZIP. $1 = ChatGPT, Gemini..."
+  },
+  "errorFileTooLarge": {
+    "message": "File chat ini terlalu besar untuk ditambahkan ke ZIP.",
+    "description": "Several-chats page: This chat's file is too large to add to the ZIP."
+  },
+  "bulkDontSave": {
+    "message": "Jangan simpan",
+    "description": "Several-chats page, button after a stopped run: close without saving the finished files"
+  },
+  "bulkSaveFailed": {
+    "message": "ZIP tidak dapat dibuat. Coba lagi, atau ekspor lebih sedikit chat sekaligus.",
+    "description": "Several-chats page: the ZIP could not be created"
+  },
+  "errorChatChanged": {
+    "message": "Chat lain dibuka di tab itu selama ekspor.",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
+  "bulkListHint": {
+    "message": "Daftar hanya dimuat saat tab chat berada di depan.",
+    "description": "Several-chats page, after \"Reading your chat list\""
   }
 }

@@ -32,6 +32,12 @@ Platform-agnostic business logic:
 - **Content**: Platform detection, parser initialization, export handling
 - **Background**: Context menus, shortcuts, message routing
 - **Popup**: Status display, quick export, settings
+- **Bulk** (`bulk/`): the "Export several chats" page. It owns the run, because
+  a content script does not survive navigation and the service worker may stop.
+  It asks the content script for the chat list (`list_chats`), then loads each
+  chat in one tab and asks for its file (`export_chat_file`). Both only work in
+  a visible tab. To support another site, add its hostname to `shared/bulk.ts`
+  and its sidebar selectors to `content/chat-list.ts`
 
 ### Shared (`src/shared/`)
 - Constants, message types, storage wrapper

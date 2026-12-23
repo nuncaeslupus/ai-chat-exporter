@@ -788,5 +788,145 @@
         "example": "Merge it"
       }
     }
+  },
+  "bulkTitle": {
+    "message": "Exporta diversos xats",
+    "description": "Several-chats page: Export several chats"
+  },
+  "bulkSearch": {
+    "message": "Cerca als títols",
+    "description": "Several-chats page: Search chat titles"
+  },
+  "bulkFilterNew": {
+    "message": "Encara sense exportar",
+    "description": "Several-chats page: Not exported yet"
+  },
+  "bulkSelectAll": {
+    "message": "Selecciona-ho tot ($1)",
+    "description": "Several-chats page: Select all ($1)"
+  },
+  "bulkSelected": {
+    "message": "Seleccionats: $1",
+    "description": "Several-chats page: Selected: $1"
+  },
+  "bulkReview": {
+    "message": "Revisa la selecció",
+    "description": "Several-chats page: Review selection"
+  },
+  "bulkBack": {
+    "message": "Torna a tots els xats",
+    "description": "Several-chats page: Back to all chats"
+  },
+  "bulkClear": {
+    "message": "Treu-ho tot",
+    "description": "Button: untick every chat"
+  },
+  "bulkUndo": {
+    "message": "Desfés",
+    "description": "Button: bring back the ticks that Clear removed"
+  },
+  "bulkZipName": {
+    "message": "Nom del ZIP",
+    "description": "Several-chats page: ZIP name"
+  },
+  "bulkExport": {
+    "message": "Exporta el ZIP",
+    "description": "Several-chats page: Export ZIP"
+  },
+  "bulkExportedBefore": {
+    "message": "Ja exportat",
+    "description": "Badge on one chat"
+  },
+  "bulkNoResults": {
+    "message": "No s'ha trobat cap xat",
+    "description": "Several-chats page: No chats found"
+  },
+  "bulkListing": {
+    "message": "S'està llegint la llista de xats… $1",
+    "description": "While the chat list loads. $1 = chats found so far, may be empty"
+  },
+  "bulkKeepOpen": {
+    "message": "Deixa aquesta pestanya al davant fins que acabi.",
+    "description": "Several-chats page: Keep this tab in front until it finishes."
+  },
+  "bulkListStop": {
+    "message": "Fes servir aquests",
+    "description": "Button while the chat list loads: stop and use the chats found so far"
+  },
+  "bulkListFailed": {
+    "message": "No s'ha pogut llegir la llista de xats. Mostra la barra lateral a la pàgina del xat i torna-ho a provar.",
+    "description": "Several-chats page: Couldn't read your chat list. Show the sidebar on the chat page, then try again."
+  },
+  "bulkRetry": {
+    "message": "Torna-ho a provar",
+    "description": "Several-chats page: Try again"
+  },
+  "bulkExporting": {
+    "message": "S'està exportant el xat $1 de $2",
+    "description": "Several-chats page: Exporting chat $1 of $2"
+  },
+  "bulkStop": {
+    "message": "Atura",
+    "description": "Several-chats page: Stop"
+  },
+  "bulkRunning": {
+    "message": "L'exportació es fa en una altra pestanya. Deixa-la al davant.",
+    "description": "Several-chats page: The export runs in another tab. Keep that tab in front."
+  },
+  "bulkGoToTab": {
+    "message": "Mostra aquella pestanya",
+    "description": "Several-chats page: Show that tab"
+  },
+  "bulkDone": {
+    "message": "Xats desats: $1",
+    "description": "Several-chats page: Chats saved: $1"
+  },
+  "bulkStopped": {
+    "message": "Aturat. Xats a punt: $1",
+    "description": "Several-chats page: Stopped. Chats ready: $1"
+  },
+  "bulkSaveReady": {
+    "message": "Desa el que hi ha",
+    "description": "Several-chats page: Save what's ready"
+  },
+  "bulkFailed": {
+    "message": "No s'han pogut exportar ($1)",
+    "description": "Several-chats page: Couldn't be exported ($1)"
+  },
+  "bulkPartial": {
+    "message": "Poden estar incomplets ($1)",
+    "description": "Several-chats page: May be incomplete ($1)"
+  },
+  "bulkSelectFailed": {
+    "message": "Selecciona els que han fallat",
+    "description": "Several-chats page, button after a run: select the chats that failed"
+  },
+  "bulkClose": {
+    "message": "Tanca",
+    "description": "Several-chats page: Close"
+  },
+  "bulkDefaultName": {
+    "message": "Xats de $1",
+    "description": "Default name of the ZIP. $1 = ChatGPT, Gemini..."
+  },
+  "errorFileTooLarge": {
+    "message": "El fitxer d'aquest xat és massa gran per afegir-lo al ZIP.",
+    "description": "Several-chats page: This chat's file is too large to add to the ZIP."
+  },
+  "bulkDontSave": {
+    "message": "No desis",
+    "description": "Several-chats page, button after a stopped run: close without saving the finished files"
+  },
+  "bulkSaveFailed": {
+    "message": "No s'ha pogut crear el ZIP. Torna-ho a provar o exporta menys xats alhora.",
+    "description": "Several-chats page: the ZIP could not be created"
+  },
+  "errorChatChanged": {
+    "message": "S'ha obert un altre xat en aquella pestanya durant l'exportació.",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
+  "bulkListHint": {
+    "message": "La llista només es carrega mentre la pestanya del xat és al davant.",
+    "description": "Several-chats page, after \"Reading your chat list\""
   }
 }

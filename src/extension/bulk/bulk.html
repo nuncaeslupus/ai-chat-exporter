@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Export several chats</title>
+    <link rel="icon" href="../assets/icons/icon.svg" />
+    <link rel="stylesheet" href="bulk.css" />
+  </head>
+  <body>
+    <header>
+      <div class="column">
+        <img src="../assets/icons/icon.svg" width="32" height="32" alt="" />
+        <h1 data-i18n="bulkTitle">Export several chats</h1>
+        <span class="site" id="site"></span>
+      </div>
+    </header>
+
+    <div class="column tools">
+      <input type="search" id="search" data-i18n-placeholder="bulkSearch" data-i18n-label="bulkSearch" autocomplete="off" />
+      <label class="filter"><input type="checkbox" id="only-new" /><span data-i18n="bulkFilterNew">Not exported yet</span></label>
+      <label class="all"><input type="checkbox" id="select-all" /><span id="select-all-label"></span></label>
+    </div>
+
+    <main id="main" tabindex="-1">
+      <div class="column" id="list"></div>
+      <div class="empty" id="empty" role="status">
+        <p id="empty-text"></p>
+        <button type="button" class="primary" id="retry" data-i18n="bulkRetry" hidden>Try again</button>
+      </div>
+    </main>
+
+    <footer>
+      <div class="column">
+        <div class="bar">
+          <strong id="count" role="status"></strong>
+          <button type="button" class="link" id="review"></button>
+          <button type="button" class="link" id="clear"></button>
+        </div>
+        <div class="zip">
+          <label for="zip-name" data-i18n="bulkZipName">ZIP name</label>
+          <input type="text" id="zip-name" maxlength="80" autocomplete="off" />
+          <span id="zip-suffix"></span>
+        </div>
+        <div class="bar">
+          <fieldset id="formats" data-i18n-label="formatMenuLabel"></fieldset>
+          <button type="button" class="primary" id="export" data-i18n="bulkExport" disabled>Export ZIP</button>
+        </div>
+      </div>
+    </footer>
+
+    <dialog id="dialog" aria-labelledby="dialog-title">
+      <h2 id="dialog-title" tabindex="-1"></h2>
+      <p id="dialog-text"></p>
+      <progress id="dialog-progress" value="0"></progress>
+      <div id="dialog-lists"></div>
+      <div class="dialog-buttons" id="dialog-buttons"></div>
+    </dialog>
+    <script type="module" src="bulk.js"></script>
+  </body>
+</html>

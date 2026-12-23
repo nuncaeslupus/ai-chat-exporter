@@ -35,6 +35,7 @@ const LOCALES = [
 
 const ROOT = resolve(__dirname, '../../..');
 const POPUP_HTML = join(ROOT, 'src/extension/popup/popup.html');
+const BULK_HTML = join(ROOT, 'src/extension/bulk/bulk.html');
 
 interface Message {
   message: string;
@@ -66,6 +67,7 @@ function tsFiles(dir: string): string[] {
 const SOURCE = [
   ...tsFiles(join(ROOT, 'src')).map(read),
   read(POPUP_HTML),
+  read(BULK_HTML),
   read(join(ROOT, 'manifests/manifest.base.json')),
 ].join('\n');
 

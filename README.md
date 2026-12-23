@@ -142,8 +142,8 @@ project and ratings are how new users find it.
 |---|---|---|
 | Copy-paste | Keeps code blocks, tables, math (as LaTeX), citations and artifacts, and lets you pick question/answer pairs | A single short reply you will paste into a chat or note |
 | The browser's own Print / Save as PDF | Paginated PDF with syntax highlighting and page numbers, plus five other formats from the same parse | You only want a one-off PDF and the page layout is fine as it is |
-| The platforms' own account data exports (for example ChatGPT's or Claude's) | Exports the one open conversation on the spot, in a readable file, with no waiting for an archive | You want every conversation in your account at once: this tool does one at a time, no batch export |
-| Other export extensions | Runs fully locally with no backend, covers ChatGPT, Claude and Gemini, and the source is MIT-licensed | An extension that supports a platform this one does not, or batch export |
+| The platforms' own account data exports (for example ChatGPT's or Claude's) | Exports the open conversation, or the ones you pick, on the spot, in a readable file, with no waiting for an archive | You want every conversation in your account at once: this tool opens each chat you pick in turn, and only on ChatGPT and Gemini |
+| Other export extensions | Runs fully locally with no backend, covers ChatGPT, Claude and Gemini, and the source is MIT-licensed | An extension that supports a platform this one does not |
 
 ## Usage
 
@@ -194,7 +194,7 @@ to `chat.openai.com`, `chatgpt.com`, `claude.ai`, `gemini.google.com` and
 ## Limitations
 
 - No in-page export buttons: use the popup, the context menu or the shortcut.
-- One conversation at a time; no batch export.
+- Exporting several chats at once works on ChatGPT and Gemini, not yet on Claude.
 - Parsers read each site's DOM, so a markup change on a platform can break
   extraction until the parser is updated. `pnpm probe` generates a DevTools snippet
   that reports selector matches for a bug report.

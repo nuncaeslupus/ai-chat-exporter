@@ -43,6 +43,11 @@ the chat provider whose page you are already on:
   (account membership data) to pick the right one; nothing from that response is
   stored or sent anywhere else. Exports from other platforms make no API call at
   all.
+- **Several chats at once.** "Export several chats" scrolls the site's own
+  sidebar to read your chat titles, then opens each chat you picked in a tab, as
+  you would. The site receives those page visits and nothing else. The titles are
+  not stored. The ids of the chats you exported are kept in `chrome.storage`, on
+  your device, so the page can mark them as exported before.
 - **Images already in the conversation.** If your conversation contains images
   (uploads, generated images, images in the assistant's reply), a **PDF** export
   downloads them from wherever the chat page already loads them from — the

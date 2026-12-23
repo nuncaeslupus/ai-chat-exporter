@@ -788,5 +788,145 @@
         "example": "Merge it"
       }
     }
+  },
+  "bulkTitle": {
+    "message": "Xuất nhiều cuộc trò chuyện",
+    "description": "Several-chats page: Export several chats"
+  },
+  "bulkSearch": {
+    "message": "Tìm theo tiêu đề",
+    "description": "Several-chats page: Search chat titles"
+  },
+  "bulkFilterNew": {
+    "message": "Chưa xuất",
+    "description": "Several-chats page: Not exported yet"
+  },
+  "bulkSelectAll": {
+    "message": "Chọn tất cả ($1)",
+    "description": "Several-chats page: Select all ($1)"
+  },
+  "bulkSelected": {
+    "message": "Đã chọn: $1",
+    "description": "Several-chats page: Selected: $1"
+  },
+  "bulkReview": {
+    "message": "Xem lại lựa chọn",
+    "description": "Several-chats page: Review selection"
+  },
+  "bulkBack": {
+    "message": "Quay lại tất cả",
+    "description": "Several-chats page: Back to all chats"
+  },
+  "bulkClear": {
+    "message": "Bỏ chọn",
+    "description": "Button: untick every chat"
+  },
+  "bulkUndo": {
+    "message": "Hoàn tác",
+    "description": "Button: bring back the ticks that Clear removed"
+  },
+  "bulkZipName": {
+    "message": "Tên tệp ZIP",
+    "description": "Several-chats page: ZIP name"
+  },
+  "bulkExport": {
+    "message": "Xuất ZIP",
+    "description": "Several-chats page: Export ZIP"
+  },
+  "bulkExportedBefore": {
+    "message": "Đã từng xuất",
+    "description": "Badge on one chat"
+  },
+  "bulkNoResults": {
+    "message": "Không tìm thấy cuộc trò chuyện nào",
+    "description": "Several-chats page: No chats found"
+  },
+  "bulkListing": {
+    "message": "Đang đọc danh sách trò chuyện… $1",
+    "description": "While the chat list loads. $1 = chats found so far, may be empty"
+  },
+  "bulkKeepOpen": {
+    "message": "Giữ thẻ này ở phía trước cho đến khi xong.",
+    "description": "Several-chats page: Keep this tab in front until it finishes."
+  },
+  "bulkListStop": {
+    "message": "Dùng danh sách này",
+    "description": "Button while the chat list loads: stop and use the chats found so far"
+  },
+  "bulkListFailed": {
+    "message": "Không đọc được danh sách trò chuyện. Hãy mở thanh bên trên trang trò chuyện rồi thử lại.",
+    "description": "Several-chats page: Couldn't read your chat list. Show the sidebar on the chat page, then try again."
+  },
+  "bulkRetry": {
+    "message": "Thử lại",
+    "description": "Several-chats page: Try again"
+  },
+  "bulkExporting": {
+    "message": "Đang xuất cuộc trò chuyện $1/$2",
+    "description": "Several-chats page: Exporting chat $1 of $2"
+  },
+  "bulkStop": {
+    "message": "Dừng",
+    "description": "Several-chats page: Stop"
+  },
+  "bulkRunning": {
+    "message": "Quá trình xuất chạy trong một thẻ khác. Hãy giữ thẻ đó ở phía trước.",
+    "description": "Several-chats page: The export runs in another tab. Keep that tab in front."
+  },
+  "bulkGoToTab": {
+    "message": "Hiện thẻ đó",
+    "description": "Several-chats page: Show that tab"
+  },
+  "bulkDone": {
+    "message": "Số cuộc trò chuyện đã lưu: $1",
+    "description": "Several-chats page: Chats saved: $1"
+  },
+  "bulkStopped": {
+    "message": "Đã dừng. Đã sẵn sàng: $1",
+    "description": "Several-chats page: Stopped. Chats ready: $1"
+  },
+  "bulkSaveReady": {
+    "message": "Lưu phần đã sẵn sàng",
+    "description": "Several-chats page: Save what's ready"
+  },
+  "bulkFailed": {
+    "message": "Không xuất được ($1)",
+    "description": "Several-chats page: Couldn't be exported ($1)"
+  },
+  "bulkPartial": {
+    "message": "Có thể chưa đầy đủ ($1)",
+    "description": "Several-chats page: May be incomplete ($1)"
+  },
+  "bulkSelectFailed": {
+    "message": "Chọn các mục bị lỗi",
+    "description": "Several-chats page, button after a run: select the chats that failed"
+  },
+  "bulkClose": {
+    "message": "Đóng",
+    "description": "Several-chats page: Close"
+  },
+  "bulkDefaultName": {
+    "message": "Trò chuyện $1",
+    "description": "Default name of the ZIP. $1 = ChatGPT, Gemini..."
+  },
+  "errorFileTooLarge": {
+    "message": "Tệp của cuộc trò chuyện này quá lớn để thêm vào ZIP.",
+    "description": "Several-chats page: This chat's file is too large to add to the ZIP."
+  },
+  "bulkDontSave": {
+    "message": "Không lưu",
+    "description": "Several-chats page, button after a stopped run: close without saving the finished files"
+  },
+  "bulkSaveFailed": {
+    "message": "Không thể tạo tệp ZIP. Hãy thử lại hoặc xuất ít cuộc trò chuyện hơn mỗi lần.",
+    "description": "Several-chats page: the ZIP could not be created"
+  },
+  "errorChatChanged": {
+    "message": "Một cuộc trò chuyện khác đã được mở trong thẻ đó khi đang xuất.",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
+  "bulkListHint": {
+    "message": "Danh sách chỉ tải khi thẻ trò chuyện đang ở phía trước.",
+    "description": "Several-chats page, after \"Reading your chat list\""
   }
 }

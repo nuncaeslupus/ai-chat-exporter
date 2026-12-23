@@ -788,5 +788,145 @@
         "example": "Merge it"
       }
     }
+  },
+  "bulkTitle": {
+    "message": "Birden çok sohbeti dışa aktar",
+    "description": "Several-chats page: Export several chats"
+  },
+  "bulkSearch": {
+    "message": "Sohbet başlıklarında ara",
+    "description": "Several-chats page: Search chat titles"
+  },
+  "bulkFilterNew": {
+    "message": "Henüz dışa aktarılmadı",
+    "description": "Several-chats page: Not exported yet"
+  },
+  "bulkSelectAll": {
+    "message": "Tümünü seç ($1)",
+    "description": "Several-chats page: Select all ($1)"
+  },
+  "bulkSelected": {
+    "message": "Seçilen: $1",
+    "description": "Several-chats page: Selected: $1"
+  },
+  "bulkReview": {
+    "message": "Seçimi gözden geçir",
+    "description": "Several-chats page: Review selection"
+  },
+  "bulkBack": {
+    "message": "Tüm sohbetlere dön",
+    "description": "Several-chats page: Back to all chats"
+  },
+  "bulkClear": {
+    "message": "Temizle",
+    "description": "Button: untick every chat"
+  },
+  "bulkUndo": {
+    "message": "Geri al",
+    "description": "Button: bring back the ticks that Clear removed"
+  },
+  "bulkZipName": {
+    "message": "ZIP adı",
+    "description": "Several-chats page: ZIP name"
+  },
+  "bulkExport": {
+    "message": "ZIP'i dışa aktar",
+    "description": "Several-chats page: Export ZIP"
+  },
+  "bulkExportedBefore": {
+    "message": "Daha önce aktarıldı",
+    "description": "Badge on one chat"
+  },
+  "bulkNoResults": {
+    "message": "Sohbet bulunamadı",
+    "description": "Several-chats page: No chats found"
+  },
+  "bulkListing": {
+    "message": "Sohbet listeniz okunuyor… $1",
+    "description": "While the chat list loads. $1 = chats found so far, may be empty"
+  },
+  "bulkKeepOpen": {
+    "message": "Bitene kadar bu sekmeyi önde tutun.",
+    "description": "Several-chats page: Keep this tab in front until it finishes."
+  },
+  "bulkListStop": {
+    "message": "Bunları kullan",
+    "description": "Button while the chat list loads: stop and use the chats found so far"
+  },
+  "bulkListFailed": {
+    "message": "Sohbet listeniz okunamadı. Sohbet sayfasında kenar çubuğunu açıp tekrar deneyin.",
+    "description": "Several-chats page: Couldn't read your chat list. Show the sidebar on the chat page, then try again."
+  },
+  "bulkRetry": {
+    "message": "Tekrar dene",
+    "description": "Several-chats page: Try again"
+  },
+  "bulkExporting": {
+    "message": "Sohbet dışa aktarılıyor: $1 / $2",
+    "description": "Several-chats page: Exporting chat $1 of $2"
+  },
+  "bulkStop": {
+    "message": "Durdur",
+    "description": "Several-chats page: Stop"
+  },
+  "bulkRunning": {
+    "message": "Dışa aktarma başka bir sekmede sürüyor. O sekmeyi önde tutun.",
+    "description": "Several-chats page: The export runs in another tab. Keep that tab in front."
+  },
+  "bulkGoToTab": {
+    "message": "O sekmeyi göster",
+    "description": "Several-chats page: Show that tab"
+  },
+  "bulkDone": {
+    "message": "Kaydedilen sohbetler: $1",
+    "description": "Several-chats page: Chats saved: $1"
+  },
+  "bulkStopped": {
+    "message": "Durduruldu. Hazır sohbetler: $1",
+    "description": "Several-chats page: Stopped. Chats ready: $1"
+  },
+  "bulkSaveReady": {
+    "message": "Hazır olanları kaydet",
+    "description": "Several-chats page: Save what's ready"
+  },
+  "bulkFailed": {
+    "message": "Dışa aktarılamadı ($1)",
+    "description": "Several-chats page: Couldn't be exported ($1)"
+  },
+  "bulkPartial": {
+    "message": "Eksik olabilir ($1)",
+    "description": "Several-chats page: May be incomplete ($1)"
+  },
+  "bulkSelectFailed": {
+    "message": "Başarısız olanları seç",
+    "description": "Several-chats page, button after a run: select the chats that failed"
+  },
+  "bulkClose": {
+    "message": "Kapat",
+    "description": "Several-chats page: Close"
+  },
+  "bulkDefaultName": {
+    "message": "$1 sohbetleri",
+    "description": "Default name of the ZIP. $1 = ChatGPT, Gemini..."
+  },
+  "errorFileTooLarge": {
+    "message": "Bu sohbetin dosyası ZIP'e eklenemeyecek kadar büyük.",
+    "description": "Several-chats page: This chat's file is too large to add to the ZIP."
+  },
+  "bulkDontSave": {
+    "message": "Kaydetme",
+    "description": "Several-chats page, button after a stopped run: close without saving the finished files"
+  },
+  "bulkSaveFailed": {
+    "message": "ZIP oluşturulamadı. Tekrar deneyin veya bir seferde daha az sohbet dışa aktarın.",
+    "description": "Several-chats page: the ZIP could not be created"
+  },
+  "errorChatChanged": {
+    "message": "Dışa aktarma sırasında o sekmede başka bir sohbet açıldı.",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
+  "bulkListHint": {
+    "message": "Liste yalnızca sohbet sekmesi öndeyken yüklenir.",
+    "description": "Several-chats page, after \"Reading your chat list\""
   }
 }

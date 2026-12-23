@@ -788,5 +788,145 @@
         "example": "Merge it"
       }
     }
+  },
+  "bulkTitle": {
+    "message": "匯出多個對話",
+    "description": "Several-chats page: Export several chats"
+  },
+  "bulkSearch": {
+    "message": "搜尋對話標題",
+    "description": "Several-chats page: Search chat titles"
+  },
+  "bulkFilterNew": {
+    "message": "尚未匯出",
+    "description": "Several-chats page: Not exported yet"
+  },
+  "bulkSelectAll": {
+    "message": "全選 ($1)",
+    "description": "Several-chats page: Select all ($1)"
+  },
+  "bulkSelected": {
+    "message": "已選取：$1",
+    "description": "Several-chats page: Selected: $1"
+  },
+  "bulkReview": {
+    "message": "檢視所選項目",
+    "description": "Several-chats page: Review selection"
+  },
+  "bulkBack": {
+    "message": "返回所有對話",
+    "description": "Several-chats page: Back to all chats"
+  },
+  "bulkClear": {
+    "message": "清除",
+    "description": "Button: untick every chat"
+  },
+  "bulkUndo": {
+    "message": "復原",
+    "description": "Button: bring back the ticks that Clear removed"
+  },
+  "bulkZipName": {
+    "message": "ZIP 名稱",
+    "description": "Several-chats page: ZIP name"
+  },
+  "bulkExport": {
+    "message": "匯出 ZIP",
+    "description": "Several-chats page: Export ZIP"
+  },
+  "bulkExportedBefore": {
+    "message": "曾匯出",
+    "description": "Badge on one chat"
+  },
+  "bulkNoResults": {
+    "message": "找不到對話",
+    "description": "Several-chats page: No chats found"
+  },
+  "bulkListing": {
+    "message": "正在讀取對話清單… $1",
+    "description": "While the chat list loads. $1 = chats found so far, may be empty"
+  },
+  "bulkKeepOpen": {
+    "message": "完成之前，請讓此分頁保持在最前面。",
+    "description": "Several-chats page: Keep this tab in front until it finishes."
+  },
+  "bulkListStop": {
+    "message": "使用這些",
+    "description": "Button while the chat list loads: stop and use the chats found so far"
+  },
+  "bulkListFailed": {
+    "message": "無法讀取您的對話清單。請在聊天頁面顯示側邊欄，然後再試一次。",
+    "description": "Several-chats page: Couldn't read your chat list. Show the sidebar on the chat page, then try again."
+  },
+  "bulkRetry": {
+    "message": "再試一次",
+    "description": "Several-chats page: Try again"
+  },
+  "bulkExporting": {
+    "message": "正在匯出第 $1 個對話，共 $2 個",
+    "description": "Several-chats page: Exporting chat $1 of $2"
+  },
+  "bulkStop": {
+    "message": "停止",
+    "description": "Several-chats page: Stop"
+  },
+  "bulkRunning": {
+    "message": "匯出正在另一個分頁中進行。請讓該分頁保持在最前面。",
+    "description": "Several-chats page: The export runs in another tab. Keep that tab in front."
+  },
+  "bulkGoToTab": {
+    "message": "顯示該分頁",
+    "description": "Several-chats page: Show that tab"
+  },
+  "bulkDone": {
+    "message": "已儲存的對話：$1",
+    "description": "Several-chats page: Chats saved: $1"
+  },
+  "bulkStopped": {
+    "message": "已停止。已就緒的對話：$1",
+    "description": "Several-chats page: Stopped. Chats ready: $1"
+  },
+  "bulkSaveReady": {
+    "message": "儲存已就緒的對話",
+    "description": "Several-chats page: Save what's ready"
+  },
+  "bulkFailed": {
+    "message": "無法匯出 ($1)",
+    "description": "Several-chats page: Couldn't be exported ($1)"
+  },
+  "bulkPartial": {
+    "message": "可能不完整 ($1)",
+    "description": "Several-chats page: May be incomplete ($1)"
+  },
+  "bulkSelectFailed": {
+    "message": "選取失敗的對話",
+    "description": "Several-chats page, button after a run: select the chats that failed"
+  },
+  "bulkClose": {
+    "message": "關閉",
+    "description": "Several-chats page: Close"
+  },
+  "bulkDefaultName": {
+    "message": "$1 對話",
+    "description": "Default name of the ZIP. $1 = ChatGPT, Gemini..."
+  },
+  "errorFileTooLarge": {
+    "message": "此對話的檔案太大，無法加入 ZIP。",
+    "description": "Several-chats page: This chat's file is too large to add to the ZIP."
+  },
+  "bulkDontSave": {
+    "message": "不儲存",
+    "description": "Several-chats page, button after a stopped run: close without saving the finished files"
+  },
+  "bulkSaveFailed": {
+    "message": "無法建立 ZIP。請再試一次，或一次匯出較少的聊天。",
+    "description": "Several-chats page: the ZIP could not be created"
+  },
+  "errorChatChanged": {
+    "message": "匯出期間，該分頁開啟了另一個聊天。",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
+  "bulkListHint": {
+    "message": "只有聊天分頁在最前面時，清單才會載入。",
+    "description": "Several-chats page, after \"Reading your chat list\""
   }
 }

@@ -15,6 +15,8 @@ export const STORAGE_KEYS = {
   LAST_EXPORT_FORMAT: 'last_export_format',
   THEME_PREFERENCE: 'theme_preference',
   LANGUAGE_PREFERENCE: 'language_preference',
+  /** Ids of the chats already exported from the several-chats page. */
+  EXPORTED_CHATS: 'exported_chats',
 } as const;
 
 /**
@@ -29,6 +31,12 @@ export const MESSAGE_TYPES = {
   PROJECT_PROGRESS: 'project_progress',
   /** Popup -> content script: stop loading the project and keep what is loaded. */
   CANCEL_PROJECT_LOAD: 'cancel_project_load',
+  /** Several-chats page -> content script: read the site's list of chats. */
+  LIST_CHATS: 'list_chats',
+  /** Several-chats page -> content script: export this chat, return the file. */
+  EXPORT_CHAT_FILE: 'export_chat_file',
+  /** Content script -> several-chats page: the user pressed Stop on the chat page. */
+  BULK_CANCEL: 'bulk_cancel',
   UPDATE_PREFERENCES: 'update_preferences',
   SHOW_NOTIFICATION: 'show_notification',
 } as const;
@@ -110,6 +118,10 @@ export const ERROR_KEYS = {
   NOTHING_TO_EXPORT: 'errorNothingToExport',
   /** `window.open()` for the print preview was blocked by the browser's popup blocker. */
   PRINT_POPUP_BLOCKED: 'errorPrintPopupBlocked',
+  /** One chat's file is too big to hand to the several-chats page. */
+  FILE_TOO_LARGE: 'errorFileTooLarge',
+  /** Another chat was opened in the tab while the several-chats page exported from it. */
+  CHAT_CHANGED: 'errorChatChanged',
   /** `getExporter(format)` returned nothing — should be unreachable from the popup's format list, kept as a defensive guard. */
   NO_EXPORTER: 'errorNoExporterForFormat',
 } as const;
