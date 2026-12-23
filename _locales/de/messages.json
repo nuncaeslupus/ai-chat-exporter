@@ -940,5 +940,9 @@
   "bulkListHint": {
     "message": "Die Liste lädt nur, solange der Chat-Tab im Vordergrund ist.",
     "description": "Several-chats page, after \"Reading your chat list\""
+  },
+  "errorChatNotLoaded": {
+    "message": "Der Chat wurde nicht vollständig geladen.",
+    "description": "Several-chats page: reason why one chat was not exported"
   }
 }

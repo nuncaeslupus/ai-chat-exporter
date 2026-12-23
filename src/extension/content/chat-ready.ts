@@ -12,7 +12,7 @@ import {
 } from '../../core/parsers/chatgpt/selectors';
 import type { IParser } from '../../core/types';
 
-export const READY_TIMEOUT_MS = 30_000;
+export const READY_TIMEOUT_MS = 20_000;
 /** A Deep Research report is relayed out of its own frame, which loads last. */
 export const FRAME_TIMEOUT_MS = 8_000;
 const POLL_MS = 300;

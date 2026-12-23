@@ -52,6 +52,9 @@ export const MAX_LOAD_ROUNDS = 200;
 /** How long to let the page mount newly revealed turns after each scroll. */
 export const SETTLE_MS = 150;
 
+/** How long to wait for a mounted turn to be drawn. Grok takes about 0.9 s. */
+export const PENDING_TURN_MS = 4000;
+
 /**
  * How far to scroll per step, as a fraction of the viewport.
  *
@@ -259,6 +262,31 @@ async function loadOlder(
     : base;
 }
 
+/** What one pass remembers from window to window. */
+interface Pass {
+  /** The tabs to go back to. */
+  opened: Set<Element>;
+  /** False once a turn stayed undrawn for the whole wait: it will not come. */
+  awaitTurns: boolean;
+}
+
+/**
+ * Wait for turns that are mounted but still empty (`custom.pendingTurn`). Grok
+ * draws a chat's answers about a second after its questions, and a window
+ * parsed in between loses exchanges, or no longer joins the one below it.
+ */
+async function turnsDrawn(parser: IParser, doc: Document, pass: Pass): Promise<void> {
+  const selector = parser.selectors.custom?.pendingTurn;
+  if (!selector || !pass.awaitTurns || isStreaming(parser, doc)) return;
+  for (let waited = 0; doc.querySelector(selector); waited += SETTLE_MS) {
+    if (waited >= PENDING_TURN_MS) {
+      pass.awaitTurns = false;
+      return;
+    }
+    await settle();
+  }
+}
+
 /** DeepSeek's tabs react to the press; `click()` alone does nothing there. */
 function selectTab(tab: Element): void {
   tab.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
@@ -267,24 +295,21 @@ function selectTab(tab: Element): void {
 /**
  * Parse what is on the page. Blocks that show a drawing instead of their text
  * (`custom.sourceTab`: DeepSeek's Mermaid diagrams) are switched to the text
- * first; the tab each one was on goes into `opened`.
+ * first; the tab each one was on goes into `pass.opened`.
  *
  * They stay switched for the whole walk. Switching back after every parse
  * changes the turn's height twice per step, and DeepSeek answers a height
  * change by moving the scroll position: the walk was pushed back as far as it
  * had stepped and never reached the top (measured live 2026-12-23).
  */
-async function parseWindow(
-  parser: IParser,
-  doc: Document,
-  opened: Set<Element>
-): Promise<ParseResult> {
+async function parseWindow(parser: IParser, doc: Document, pass: Pass): Promise<ParseResult> {
+  await turnsDrawn(parser, doc, pass);
   const selector = parser.selectors.custom?.sourceTab;
   const tabs = selector && !isStreaming(parser, doc) ? [...doc.querySelectorAll(selector)] : [];
   if (tabs.length > 0) {
     for (const tab of tabs) {
       const shown = tab.parentElement?.querySelector('[role="tab"][aria-selected="true"]');
-      if (shown) opened.add(shown);
+      if (shown) pass.opened.add(shown);
       selectTab(tab);
     }
     await settle();
@@ -301,19 +326,15 @@ function closeSources(opened: Set<Element>): void {
 }
 
 async function walk(parser: IParser, doc: Document): Promise<ParseResult> {
-  const opened = new Set<Element>();
+  const pass: Pass = { opened: new Set(), awaitTurns: true };
   try {
-    return await readTurns(parser, doc, opened);
+    return await readTurns(parser, doc, pass);
   } finally {
-    closeSources(opened);
+    closeSources(pass.opened);
   }
 }
 
-async function readTurns(
-  parser: IParser,
-  doc: Document,
-  opened: Set<Element>
-): Promise<ParseResult> {
+async function readTurns(parser: IParser, doc: Document, pass: Pass): Promise<ParseResult> {
   const older = parser.selectors.olderTurns;
   const virtualized = parser.selectors.custom?.scrollContainer;
   const scroller = findScroller(doc, virtualized ?? older?.scroller);
@@ -323,7 +344,7 @@ async function readTurns(
   // otherwise the same offset, as heights below may change.
   const originalScrollTop = scroller?.scrollTop ?? 0;
   const fromBottom = (scroller?.scrollHeight ?? 0) - originalScrollTop;
-  const base = await parseWindow(parser, doc, opened);
+  const base = await parseWindow(parser, doc, pass);
   if (!base.success || !base.conversation || !scroller || isStreaming(parser, doc)) {
     return base;
   }
@@ -344,7 +365,7 @@ async function readTurns(
 
   /** Stitch this window onto the front of what the lower windows gave us. */
   const harvest = async (): Promise<void> => {
-    const result = await parseWindow(parser, doc, opened);
+    const result = await parseWindow(parser, doc, pass);
     const incoming = result.conversation?.pairs ?? [];
     warnings.push(...(result.warnings ?? []));
     const overlap = overlapLength(incoming, pairs);
@@ -376,8 +397,8 @@ async function readTurns(
       await harvest();
     }
   } finally {
-    if (opened.size > 0) {
-      closeSources(opened);
+    if (pass.opened.size > 0) {
+      closeSources(pass.opened);
       await settle();
     }
     scroller.scrollTop = waitMs > 0 ? scroller.scrollHeight - fromBottom : originalScrollTop;

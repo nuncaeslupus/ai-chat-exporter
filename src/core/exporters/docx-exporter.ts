@@ -23,6 +23,7 @@ import {
   WidthType,
 } from 'docx';
 import type { IRunOptions } from 'docx';
+import { loadImagesParallel, type LoadedImage } from '../utils/image-loader';
 
 // IRunOptions is declared readonly; the switch below builds one field by field.
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
@@ -33,6 +34,7 @@ import type {
   ExportResult,
   Conversation,
   QAPair,
+  ImageBlock,
   StructuredContentBlock,
   StructuredConversation,
   StructuredQAPair,
@@ -68,11 +70,7 @@ import {
   mmToTwips,
   ptToHalfPt,
 } from './style-tokens';
-import { loadImageAsDataUrl, type LoadedImage } from '../utils/image-loader';
 import type { HeadingLevelMap } from './style-tokens';
-
-/** pixels: fits the text width of a page */
-const MAX_PICTURE_WIDTH = 560;
 
 const NONE = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
 const NO_CELL_BORDERS = { top: NONE, bottom: NONE, left: NONE, right: NONE };
@@ -139,6 +137,9 @@ function docxHeading(docLevel: number): (typeof HeadingLevel)[keyof typeof Headi
   return DOCX_HEADING_BY_LEVEL[docLevel - 1] ?? HeadingLevel.HEADING_6;
 }
 
+/** Fits the text width of the page, and leaves room for text around a tall one. */
+const MAX_PICTURE_PX = { width: 600, height: 500 };
+
 /**
  * Exports conversations to DOCX (Word) format
  */
@@ -158,15 +159,15 @@ export class DocxExporter extends BaseExporter {
   /** Loaded once per export; null degrades to uncoloured code (R-8). */
   private highlighter: Highlighter | null = null;
 
-  /** The pictures embedded in the conversation, by `data:` URL, decoded once per export. */
-  private pictures = new Map<string, LoadedImage>();
-
   /**
    * Markdown -> sanitized HTML, for prose artifacts. Null when `marked` could
    * not be loaded, in which case a prose artifact falls back to a code block
    * (same fallback as html-exporter).
    */
   private markdown: ((md: string) => string | null) | null = null;
+
+  /** Pictures loaded before rendering, by URL; null when one could not be read. */
+  private imageCache = new Map<string, LoadedImage | null>();
 
   /**
    * The DOM document used to parse hljs output into tokens.
@@ -202,7 +203,8 @@ export class DocxExporter extends BaseExporter {
         pairs: selectedPairs,
       });
 
-      await this.loadPictures(selectedPairs);
+      this.imageCache = await loadImagesParallel(this.extractImageUrls(structured));
+
       const doc = this.generateDocx(structured, options);
       const blob = await Packer.toBlob(doc);
       return this.createSuccessResult(blob, options.filename);
@@ -213,42 +215,39 @@ export class DocxExporter extends BaseExporter {
     }
   }
 
-  private async loadPictures(pairs: QAPair[]): Promise<void> {
-    const urls = pairs
-      .flatMap((pair) => [pair.question, pair.answer])
-      .flatMap((message) => message.metadata?.media ?? [])
-      .map((item) => item.src)
-      .filter((src) => src.startsWith('data:image/'));
-    await Promise.all(
-      [...new Set(urls)].map(async (url) => {
-        const picture = await loadImageAsDataUrl(url);
-        if (picture) this.pictures.set(url, picture);
-      })
+  /** The picture with its caption, or null when it has to stay a link. */
+  private renderPicture(block: ImageBlock): Paragraph[] | null {
+    const image = this.imageCache.get(block.url);
+    if (!image) return null;
+    const scale = Math.min(
+      1,
+      MAX_PICTURE_PX.width / image.width,
+      MAX_PICTURE_PX.height / image.height
     );
-  }
-
-  /** A picture embedded in the conversation, or its label if it cannot be decoded. */
-  private renderPicture(block: { url: string; alt?: string }): Paragraph {
-    const picture = this.pictures.get(block.url);
-    const label = xmlSafe(block.alt || 'image');
-    if (!picture) {
-      return new Paragraph({
-        children: [safeTextRun({ text: `[Image: ${label}]`, italics: true })],
-        spacing: { before: 100, after: 100 },
-      });
-    }
-    const width = Math.min(picture.width, MAX_PICTURE_WIDTH);
-    return new Paragraph({
+    const picture = new Paragraph({
       children: [
         new ImageRun({
-          type: picture.format === 'JPEG' ? 'jpg' : 'png',
-          data: picture.dataUrl.slice(picture.dataUrl.indexOf(',') + 1),
-          transformation: { width, height: (picture.height * width) / picture.width },
-          altText: { name: label, description: label, title: label },
+          type: image.format === 'PNG' ? 'png' : 'jpg',
+          data: image.dataUrl,
+          transformation: {
+            width: Math.round(image.width * scale),
+            height: Math.round(image.height * scale),
+          },
+          ...(block.alt && {
+            altText: { name: 'Picture', title: block.alt, description: block.alt },
+          }),
         }),
       ],
-      spacing: { before: 100, after: 100 },
+      spacing: { before: 100, after: block.alt ? 40 : 100 },
     });
+    if (!block.alt) return [picture];
+    const caption = new Paragraph({
+      children: [
+        safeTextRun({ text: block.alt, italics: true, size: ptToHalfPt(this.sizes.meta) }),
+      ],
+      spacing: { after: 100 },
+    });
+    return [picture, caption];
   }
 
   /**
@@ -762,23 +761,20 @@ export class DocxExporter extends BaseExporter {
           elements.push(this.renderHorizontalRule());
           break;
 
-        // Only a picture the conversation itself holds is embedded in Word. Any
-        // other is labelled, with its URL so that it is still reachable.
         case 'image':
-          if (block.url.startsWith('data:')) {
-            elements.push(this.renderPicture(block));
-            break;
-          }
           elements.push(
-            new Paragraph({
-              children: [
-                safeTextRun({
-                  text: `[Image: ${block.alt || 'image'}] ${block.url}`,
-                  italics: true,
-                }),
-              ],
-              spacing: { before: 100, after: 100 },
-            })
+            ...(this.renderPicture(block) ?? [
+              // Not readable: label it, with its URL if that leads anywhere outside the page.
+              new Paragraph({
+                children: [
+                  safeTextRun({
+                    text: `[Image: ${block.alt || 'image'}]${/^https?:/.test(block.url) ? ` ${block.url}` : ''}`,
+                    italics: true,
+                  }),
+                ],
+                spacing: { before: 100, after: 100 },
+              }),
+            ])
           );
           break;
 

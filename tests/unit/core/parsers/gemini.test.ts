@@ -265,6 +265,46 @@ describe('GeminiParser', () => {
       expect(result.drift).toBeUndefined();
     });
 
+    it('names the attached files, shortens the picture caption and drops suggestions', () => {
+      // Structure seen live 2026-12-23; the content is invented.
+      const result = parserFor(`
+        <chat-window>
+          <div class="conversation-container">
+            <user-query-content>
+              <user-query-file-preview><div data-test-id="uploaded-file">
+                <button aria-label="tavern.glb"><div>GLB</div><div>tavern</div></button>
+              </div></user-query-file-preview>
+              <user-query-file-preview><button aria-label="Show the uploaded image in a lightbox">
+                <img src="https://lh3.googleusercontent.com/gg/abc" alt="Uploaded image preview">
+              </button></user-query-file-preview>
+              <user-query-file-preview><button aria-label="report.pdf">
+                <img src="https://drive-thirdparty.googleusercontent.com/32/type/application/pdf" alt="PDF icon">
+              </button></user-query-file-preview>
+              <p>Paint this tavern.</p>
+            </user-query-content>
+            <model-response>
+              <message-content><div class="markdown"><response-element><generated-image><single-image>
+                <button class="image-button"><img src="blob:x" alt="${'A tavern at night. '.repeat(200)}, AI generated, AI generated"></button>
+              </single-image></generated-image></response-element>
+              <response-element><elicitations><div role="heading">You can also:</div>
+                <button><div>Make it brighter</div></button></elicitations></response-element>
+              </div></message-content>
+            </model-response>
+          </div>
+        </chat-window>
+      `).parse();
+      const pair = result.conversation!.pairs[0]!;
+      expect(pair.question.content).toContain('Attached file: tavern.glb');
+      expect(pair.question.content).toContain('Attached file: report.pdf');
+      expect(pair.question.htmlContent).toContain(
+        '<a href="https://lh3.googleusercontent.com/gg/abc">Attached picture</a>'
+      );
+      expect(pair.answer.content).not.toContain('You can also');
+      const alt = /alt="([^"]*)"/.exec(pair.answer.htmlContent ?? '')?.[1] ?? '';
+      expect(alt).toMatch(/^A tavern at night\. .*…$/);
+      expect(alt.length).toBeLessThanOrEqual(120);
+    });
+
     it('returns no pairs for a document without a conversation', () => {
       const result = parserFor('<main></main>').parse();
       expect(result.conversation?.pairs).toHaveLength(0);

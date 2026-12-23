@@ -41,6 +41,8 @@ export const GROK_SELECTORS = {
     scrollContainer: '[data-testid="chat-transcript-scroller"]',
     // The composer's Stop button is there from sending until the answer ends.
     streamingTurn: '[data-testid="composer-stop"]',
+    /** A row whose message is not drawn yet. */
+    pendingTurn: '[data-plane-row]:not([data-plane-row-kind]):empty',
   },
 } as const satisfies SelectorSet;
 

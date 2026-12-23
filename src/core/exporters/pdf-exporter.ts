@@ -69,7 +69,13 @@ const CODE_MIN_SPLIT = 4;
  * Padding (mm) around the question's turn-fill rect (R-2b), so the fill reads
  * as a card around the label + content rather than hugging the glyphs.
  */
-const QUESTION_FILL_PADDING_MM = { top: 2, bottom: 2, side: 3 };
+// `top` counts from the first line's baseline, so it includes the letters' height.
+const QUESTION_FILL_PADDING_MM = { top: 5.5, bottom: -1, side: 3 };
+const MM_PER_PT = 25.4 / 72;
+/** A portrait picture leaves room for text on the page. */
+const MAX_IMAGE_HEIGHT_MM = 120;
+/** A picture may shrink this far to stay on the page it starts on. */
+const MIN_IMAGE_SCALE = 0.6;
 
 /**
  * Exports conversations to PDF format
@@ -204,8 +210,7 @@ export class PdfExporter extends BaseExporter {
       // Extract and load all images before rendering
       const imageUrls = this.extractImageUrls(structured);
       if (imageUrls.length > 0) {
-        // Load at 300px max width to match display size (~200px) with some quality margin
-        this.imageCache = await loadImagesParallel(imageUrls, 300, 3);
+        this.imageCache = await loadImagesParallel(imageUrls);
       }
 
       // Dynamic import for jsPDF
@@ -266,35 +271,6 @@ export class PdfExporter extends BaseExporter {
       // later setFont ask jsPDF for a face it never received.
       console.warn('[PDF Exporter] Falling back to built-in fonts:', error);
       this.fonts = { body: 'helvetica', code: 'courier' };
-    }
-  }
-
-  /**
-   * Extract all image URLs from the structured conversation
-   */
-  private extractImageUrls(conversation: StructuredConversation): string[] {
-    const urls: string[] = [];
-
-    for (const pair of conversation.pairs) {
-      // Extract from question blocks
-      this.extractImageUrlsFromBlocks(pair.question.blocks, urls);
-      // Extract from answer blocks
-      this.extractImageUrlsFromBlocks(pair.answer.blocks, urls);
-    }
-
-    return urls;
-  }
-
-  /**
-   * Recursively extract image URLs from content blocks
-   */
-  private extractImageUrlsFromBlocks(blocks: StructuredContentBlock[], urls: string[]): void {
-    for (const block of blocks) {
-      if (block.type === 'image') {
-        urls.push(block.url);
-      } else if (block.type === 'blockquote') {
-        this.extractImageUrlsFromBlocks(block.content, urls);
-      }
     }
   }
 
@@ -565,10 +541,15 @@ export class PdfExporter extends BaseExporter {
     // or the label strands at the foot of the page with its content overleaf.
     // Decided once, for real — a dry-run measurement below reuses this same
     // startY, so deciding it twice would risk a spurious second page break.
+    const first = blocks[0];
+    const picture = first?.type === 'image' ? this.imageCache.get(first.url) : null;
+    const pictureLines = picture
+      ? (this.imageSizeMm(picture, contentWidth).height * MIN_IMAGE_SCALE) / lineHeight + 2.5
+      : 0;
     const y = this.ensureSpace(
       doc,
       startY,
-      lineHeight * (1.2 + Math.max(PAGINATION.keepWithNextLines, BLOCK_MIN_LINES)),
+      lineHeight * (1.2 + Math.max(PAGINATION.keepWithNextLines, BLOCK_MIN_LINES, pictureLines)),
       margins,
       pageHeight
     );
@@ -1271,6 +1252,14 @@ export class PdfExporter extends BaseExporter {
     return y;
   }
 
+  /** Its size at 96 DPI, made to fit the text width and part of the page height. */
+  private imageSizeMm(image: LoadedImage, contentWidth: number): { width: number; height: number } {
+    const width = (image.width * 25.4) / 96;
+    const height = (image.height * 25.4) / 96;
+    const scale = Math.min(1, contentWidth / width, MAX_IMAGE_HEIGHT_MM / height);
+    return { width: width * scale, height: height * scale };
+  }
+
   /**
    * Render an image block
    */
@@ -1299,42 +1288,29 @@ export class PdfExporter extends BaseExporter {
       return y;
     }
 
-    // Calculate image dimensions to fit within content width
-    // Use original pixel size, converting to mm (assuming 96 DPI: 1 inch = 25.4mm, 96px = 1 inch)
-    // So: pixels * 25.4 / 96 = mm
-    const maxImageWidth = Math.min(60, contentWidth); // Max 60mm (~227px at 96 DPI), similar to MD's 200px limit
-    const maxImageHeight = 150; // Max height in mm
+    const spaceBefore = lineHeight * 0.5;
+    const spaceForCaption = lineHeight * 2;
+    let { width: imgWidth, height: imgHeight } = this.imageSizeMm(loadedImage, contentWidth);
 
-    let imgWidth = (loadedImage.width * 25.4) / 96; // Convert pixels to mm
-    let imgHeight = (loadedImage.height * 25.4) / 96;
-
-    // Only scale down if larger than max, otherwise use original size
-    if (imgWidth > maxImageWidth) {
-      const scale = maxImageWidth / imgWidth;
-      imgWidth = maxImageWidth;
-      imgHeight = imgHeight * scale;
+    const room = pageHeight - margins.bottom - y - spaceBefore - spaceForCaption;
+    if (imgHeight > room) {
+      if (room >= imgHeight * MIN_IMAGE_SCALE) {
+        // Slightly smaller here beats a page left half empty.
+        imgWidth *= room / imgHeight;
+        imgHeight = room;
+      } else {
+        doc.addPage();
+        y = margins.top;
+      }
     }
 
-    // Also check height constraint
-    if (imgHeight > maxImageHeight) {
-      const scale = maxImageHeight / imgHeight;
-      imgHeight = maxImageHeight;
-      imgWidth = imgWidth * scale;
-    }
-
-    // Check if we need a new page
-    if (y + imgHeight + lineHeight * 2 > pageHeight - margins.bottom) {
-      doc.addPage();
-      y = margins.top;
-    }
-
-    y += lineHeight * 0.5; // Spacing before image
+    y += spaceBefore;
 
     try {
       // Add the image to the PDF
       doc.addImage(loadedImage.dataUrl, loadedImage.format, margins.left, y, imgWidth, imgHeight);
 
-      y += imgHeight + lineHeight * 0.3; // Move past the image
+      y += imgHeight;
 
       // Add alt text below image if available
       if (block.alt) {
@@ -1342,6 +1318,8 @@ export class PdfExporter extends BaseExporter {
         doc.setFont(this.fonts.body, 'italic');
         doc.setTextColor(...hexToRgbTuple(COLOR.textMuted));
         const altText = this.sanitize(block.alt);
+        // `y` is a baseline from here on: the letters go up from it.
+        y += this.sizes.meta * MM_PER_PT + 1;
         const altLines = splitLines(doc, altText, contentWidth);
         for (const line of altLines) {
           if (y > pageHeight - margins.bottom) {
@@ -1357,7 +1335,7 @@ export class PdfExporter extends BaseExporter {
         doc.setTextColor(...hexToRgbTuple(COLOR.textBody));
       }
 
-      y += lineHeight * 0.3; // Spacing after image
+      y += lineHeight * (block.alt ? 0.5 : 1.3); // Spacing after image
     } catch (error) {
       console.error('[PDF Exporter] Failed to add image to PDF:', error);
       // Fall back to showing placeholder text

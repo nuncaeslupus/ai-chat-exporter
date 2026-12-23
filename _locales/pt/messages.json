@@ -940,5 +940,9 @@
   "bulkListHint": {
     "message": "A lista só carrega enquanto o separador da conversa está à frente.",
     "description": "Several-chats page, after \"Reading your chat list\""
+  },
+  "errorChatNotLoaded": {
+    "message": "A conversa não acabou de carregar.",
+    "description": "Several-chats page: reason why one chat was not exported"
   }
 }

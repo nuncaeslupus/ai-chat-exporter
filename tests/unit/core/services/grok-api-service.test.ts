@@ -74,6 +74,13 @@ function chat(url = 'https://grok.com/c/c1?rid=a5'): Conversation {
   return new GrokParser(document).parse().conversation!;
 }
 
+/** The chat without its diagram, whose missing source is a gap of its own. */
+function chatWithoutDiagram(): Conversation {
+  const conversation = chat();
+  conversation.pairs.shift();
+  return conversation;
+}
+
 beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
@@ -126,6 +133,46 @@ describe('GrokApiService.enrich', () => {
     const short = chat();
     short.pairs.splice(1, 1);
     expect((await GrokApiService.enrich(short)).complete).toBe(false);
+  });
+
+  it('says so when the page left out the last question', async () => {
+    serve(responses());
+    const short = chat();
+    short.pairs.pop();
+    expect((await GrokApiService.enrich(short)).complete).toBe(false);
+  });
+
+  it('says so when an exchange is there twice', async () => {
+    serve(responses());
+    const twice = chat();
+    twice.pairs.splice(4, 0, twice.pairs[3]!, twice.pairs[4]!);
+    expect((await GrokApiService.enrich(twice)).complete).toBe(false);
+  });
+
+  it('says so when the API knows none of the questions', async () => {
+    serve([]);
+    expect((await GrokApiService.enrich(chatWithoutDiagram())).complete).toBe(false);
+  });
+
+  it.each([{ responseNodes: null }, { responseNodes: [] }])(
+    'says so when the API answers in another shape: %j',
+    async (answer) => {
+      fetchMock.mockImplementation((url: string) =>
+        Promise.resolve(
+          url.startsWith('https://assets')
+            ? { ok: true, blob: () => Promise.resolve(new Blob(['x'], { type: 'image/png' })) }
+            : json(answer)
+        )
+      );
+      expect((await GrokApiService.enrich(chatWithoutDiagram())).complete).toBe(false);
+    }
+  );
+
+  it('has nothing to compare a shared chat with', async () => {
+    serve([]);
+    const shared = chat('https://grok.com/share/x');
+    shared.pairs = shared.pairs.slice(2, 3);
+    expect((await GrokApiService.enrich(shared)).complete).toBe(true);
   });
 
   it('does not miss the questions of another branch', async () => {

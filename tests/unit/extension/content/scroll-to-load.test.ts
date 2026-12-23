@@ -16,10 +16,12 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { ClaudeParser } from '../../../../src/core/parsers/claude';
 import { ChatGPTParser } from '../../../../src/core/parsers/chatgpt';
+import { GrokParser } from '../../../../src/core/parsers/grok';
 import type { IParser, QAPair } from '../../../../src/core/types';
 import {
   parseAllTurns,
   MAX_SCROLL_STEPS,
+  PENDING_TURN_MS,
   SETTLE_MS,
 } from '../../../../src/extension/content/scroll-to-load';
 
@@ -365,6 +367,63 @@ describe('scroll-to-load', () => {
     expect(result.conversation?.pairs[2]?.answer.content).toBe(
       'answer 2 part 1\n\nanswer 2 part 2\n\nanswer 2 part 3'
     );
+  });
+
+  /** A Grok chat of `total` messages whose answers are drawn `delay` ms after they mount. */
+  function buildGrok(total: number, delay: number) {
+    const row = (index: number, drawn: boolean): string => {
+      const n = Math.floor(index / 2);
+      if (index % 2 === 0) {
+        return `<div data-plane-row=""><div id="response-q${n}"><div data-testid="user-message">
+          <div data-bubble-text="">question ${n}</div></div></div></div>`;
+      }
+      return drawn
+        ? `<div data-plane-row=""><div id="response-a${n}"><div data-testid="assistant-message">
+          <div data-response-markdown=""><p>answer ${n}</p></div></div></div></div>`
+        : '<div data-plane-row=""></div>';
+    };
+    let mounts = 0;
+    const built = buildScroller(
+      {
+        contentHeight: total * TURN_HEIGHT,
+        mount: (scrollTop) => {
+          const first = Math.floor(scrollTop / TURN_HEIGHT);
+          const last = Math.min(total - 1, Math.floor((scrollTop + VIEWPORT - 1) / TURN_HEIGHT));
+          const html = (drawn: boolean): string => {
+            let rows = '';
+            for (let index = first; index <= last; index += 1) rows += row(index, drawn);
+            return rows;
+          };
+          const mount = (mounts += 1);
+          setTimeout(() => {
+            if (mount === mounts) built.doc.getElementById('inner')!.innerHTML = html(true);
+          }, delay);
+          return html(false);
+        },
+      },
+      'https://grok.com/c/c1',
+      `<!DOCTYPE html><html><body><div data-testid="chat-transcript-scroller" id="scroller">
+        <div id="inner"></div></div></body></html>`
+    );
+    return built;
+  }
+
+  it('waits for Grok answers that are drawn after their questions', async () => {
+    vi.useFakeTimers();
+    const { doc } = buildGrok(12, 900);
+    const result = await run(new GrokParser(doc), doc);
+    expect(result.conversation!.pairs.map((p) => [p.question.content, p.answer.content])).toEqual(
+      Array.from({ length: 6 }, (_, n) => [`question ${n}`, `answer ${n}`])
+    );
+  });
+
+  it('waits only once for a Grok answer that is never drawn', async () => {
+    vi.useFakeTimers();
+    const { doc } = buildGrok(12, 1e9);
+    let done = false;
+    void parseAllTurns(new GrokParser(doc), doc).then(() => (done = true));
+    await vi.advanceTimersByTimeAsync(PENDING_TURN_MS + SETTLE_MS * 20);
+    expect(done).toBe(true);
   });
 
   it('restores the scroll position the user was at', async () => {

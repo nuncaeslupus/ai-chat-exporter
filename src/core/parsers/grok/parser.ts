@@ -119,7 +119,7 @@ export class GrokParser extends BaseParser {
     this.document.querySelectorAll(this.selectors.messageElement).forEach((row) => {
       const id = row.querySelector(this.selectors.custom.message)?.id.replace(/^response-/, '');
       const question = row.querySelector(this.selectors.userMessage);
-      if (question && row.nextElementSibling?.matches(`${this.selectors.messageElement}:empty`)) {
+      if (question && row.nextElementSibling?.matches(this.selectors.custom.pendingTurn)) {
         return;
       }
       if (question) {

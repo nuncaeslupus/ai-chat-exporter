@@ -74,7 +74,7 @@ async function exportChatFile(
   );
 
   if (!(await waitForChat(message.chatId, detect))) {
-    throw new Error(ERROR_KEYS.NO_CONVERSATION);
+    throw new Error(ERROR_KEYS.CHAT_NOT_LOADED);
   }
 
   // The site switches chats without a page load, so a click in the sidebar would

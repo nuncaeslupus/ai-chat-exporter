@@ -940,5 +940,9 @@
   "bulkListHint": {
     "message": "La liste ne se charge que lorsque l'onglet de la discussion est au premier plan.",
     "description": "Several-chats page, after \"Reading your chat list\""
+  },
+  "errorChatNotLoaded": {
+    "message": "La discussion n'a pas fini de se charger.",
+    "description": "Several-chats page: reason why one chat was not exported"
   }
 }

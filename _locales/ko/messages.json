@@ -940,5 +940,9 @@
   "bulkListHint": {
     "message": "목록은 채팅 탭이 앞에 있을 때만 로드됩니다.",
     "description": "Several-chats page, after \"Reading your chat list\""
+  },
+  "errorChatNotLoaded": {
+    "message": "채팅을 끝까지 불러오지 못했습니다.",
+    "description": "Several-chats page: reason why one chat was not exported"
   }
 }

@@ -331,11 +331,11 @@ export class TextExporter extends BaseExporter {
           break;
 
         // Plain text can't show it; the URL is the only way back to the picture.
-        // A picture embedded in the conversation has no URL, only its raw data.
         case 'image':
           lines.push('');
+          // A blob: or data: address leads nowhere outside the page.
           lines.push(
-            `[Image: ${block.alt || 'image'}]${block.url.startsWith('data:') ? '' : ` ${block.url}`}`
+            `[Image: ${block.alt || 'image'}]${/^https?:/.test(block.url) ? ` ${block.url}` : ''}`
           );
           lines.push('');
           break;

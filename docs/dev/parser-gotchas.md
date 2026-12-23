@@ -517,6 +517,7 @@ until its "Code" tab is pressed, so the scroll-to-load pass presses it
   answer rows exist but are empty (`[data-plane-row]:empty`). Read then, every
   question looks unanswered, and stays the same long enough to pass for a loaded
   chat. The parser leaves such a question out until its answer is drawn.
+  `custom.pendingTurn` makes the scroll pass wait for them (4 s at most, once).
 - **A generated picture is not in its tile until it loads.** Until then the only
   `<img>` is a hidden copy after the row.
 - **The page is not the whole chat.** Diagrams have no source in the DOM, cited

@@ -5,7 +5,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DocxExporter } from '../../../../src/core/exporters/docx-exporter';
 import { TextExporter } from '../../../../src/core/exporters/txt-exporter';
-import { loadImageAsDataUrl } from '../../../../src/core/utils/image-loader';
+import { loadImagesParallel } from '../../../../src/core/utils/image-loader';
 import { sanitizeTextForPDF } from '../../../../src/core/utils/pdf-characters';
 import type { ExportOptions, QAPair } from '../../../../src/core/types';
 import {
@@ -15,7 +15,7 @@ import {
 } from '../../../utils/exporter-helpers';
 import { extractDocxEntry } from '../../../utils/docx-helpers';
 
-vi.mock('../../../../src/core/utils/image-loader', () => ({ loadImageAsDataUrl: vi.fn() }));
+vi.mock('../../../../src/core/utils/image-loader', () => ({ loadImagesParallel: vi.fn() }));
 
 const DATA_URL = 'data:image/png;base64,iVBORw0KGgo=';
 const options: ExportOptions = { format: 'docx', filename: 'test', showMetaInfo: false };
@@ -37,24 +37,22 @@ const docx = async (): Promise<string> => {
 
 describe('a picture embedded in the conversation', () => {
   beforeEach(() => {
-    vi.mocked(loadImageAsDataUrl).mockResolvedValue({
-      dataUrl: DATA_URL,
-      format: 'PNG',
-      width: 1120,
-      height: 560,
-    });
+    // A phone screenshot: taller than a page if only its width is limited.
+    vi.mocked(loadImagesParallel).mockResolvedValue(
+      new Map([[DATA_URL, { dataUrl: DATA_URL, format: 'PNG', width: 1000, height: 2000 }]])
+    );
   });
 
-  it('is a picture in Word, no wider than the text', async () => {
+  it('is a picture in Word that fits on the page', async () => {
     const xml = await docx();
     expect(xml).toContain('<w:drawing>');
     expect(xml).toContain('red-square.png');
-    expect(xml).toContain(`cx="${560 * 9525}" cy="${280 * 9525}"`);
+    expect(xml).toContain(`cx="${250 * 9525}" cy="${500 * 9525}"`);
     expect(xml).not.toContain('base64');
   });
 
   it('is named in Word when it cannot be decoded', async () => {
-    vi.mocked(loadImageAsDataUrl).mockResolvedValue(null);
+    vi.mocked(loadImagesParallel).mockResolvedValue(new Map([[DATA_URL, null]]));
     const xml = await docx();
     expect(xml).toContain('[Image: red-square.png]');
     expect(xml).not.toContain('base64');

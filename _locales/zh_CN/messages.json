@@ -940,5 +940,9 @@
   "bulkListHint": {
     "message": "只有聊天标签页在前台时，列表才会加载。",
     "description": "Several-chats page, after \"Reading your chat list\""
+  },
+  "errorChatNotLoaded": {
+    "message": "聊天未能加载完成。",
+    "description": "Several-chats page: reason why one chat was not exported"
   }
 }

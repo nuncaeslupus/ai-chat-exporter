@@ -940,5 +940,9 @@
   "bulkListHint": {
     "message": "Список завантажується, лише поки вкладка чату відкрита перед вами.",
     "description": "Several-chats page, after \"Reading your chat list\""
+  },
+  "errorChatNotLoaded": {
+    "message": "Чат не завантажився до кінця.",
+    "description": "Several-chats page: reason why one chat was not exported"
   }
 }

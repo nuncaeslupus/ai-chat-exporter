@@ -72,6 +72,22 @@ describe('image-loader', () => {
       expect(result).toBeNull();
     });
 
+    it('stores a large picture without transparency as JPEG', async () => {
+      // @ts-expect-error -- minimal test double, not a full Image implementation
+      global.Image = SucceedingImage;
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+        drawImage: vi.fn(),
+        getImageData: () => ({ data: new Uint8ClampedArray([1, 2, 3, 255]) }),
+      } as unknown as CanvasRenderingContext2D);
+      vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation((type) =>
+        type === 'image/jpeg' ? 'data:image/jpeg;base64,small' : 'data:image/png;' + 'x'.repeat(5e5)
+      );
+
+      const result = await loadImageAsDataUrl('blob:tavern');
+
+      expect(result).toMatchObject({ dataUrl: 'data:image/jpeg;base64,small', format: 'JPEG' });
+    });
+
     it('returns the loaded image data on success, scaled to maxWidth', async () => {
       // @ts-expect-error -- minimal test double, not a full Image implementation
       global.Image = SucceedingImage;

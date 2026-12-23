@@ -5,12 +5,15 @@
  * verified against a live capture.
  */
 
+import { shorten } from '../../utils/shorten';
 import type { PlatformInfo, ParserConfig, QAPair, WebSearchResult } from '../../types';
 import { BaseParser } from '../base-parser';
 import { hasNonTextContent } from '../../drift/output-sanity';
 import { GEMINI_SELECTORS, GEMINI_DEEP_RESEARCH_SELECTORS, isGeminiUrl } from './selectors';
 
 type SourceResult = NonNullable<WebSearchResult['results']>[number];
+
+const MAX_CAPTION_LENGTH = 120;
 
 /**
  * Parser for Gemini conversations
@@ -96,6 +99,34 @@ export class GeminiParser extends BaseParser {
     // Cleanup drops both, so unhide the line; the heading still goes.
     clone.querySelectorAll('.query-text-line[aria-hidden="true"]').forEach((line) => {
       line.removeAttribute('aria-hidden');
+    });
+    // "You can also:" and its suggestion buttons.
+    clone.querySelectorAll('elicitations').forEach((suggestions) => {
+      suggestions.remove();
+    });
+    // An uploaded file is drawn as a button, which the cleanup drops. Google
+    // does not let a page read uploaded pictures, so those are linked.
+    clone.querySelectorAll('user-query-file-preview').forEach((preview) => {
+      const doc = preview.ownerDocument;
+      const line = doc.createElement('p');
+      // A file's own picture is only the icon of its type.
+      const image = preview.querySelector<HTMLImageElement>('img:not([src*="drive-thirdparty"])');
+      if (image) {
+        const link = doc.createElement('a');
+        link.href = image.src;
+        link.textContent = 'Attached picture';
+        line.append(link);
+      } else {
+        const name = preview.querySelector('button')?.getAttribute('aria-label')?.trim();
+        line.textContent = name ? `Attached file: ${name}` : 'Attached file';
+      }
+      preview.replaceWith(line);
+    });
+    // The hidden description of a generated picture is its whole prompt
+    // (4,508 characters seen live), and the exports print it as a caption.
+    clone.querySelectorAll('generated-image img').forEach((image) => {
+      const alt = (image.getAttribute('alt') ?? '').replaceAll(', AI generated', '');
+      image.setAttribute('alt', shorten(alt, MAX_CAPTION_LENGTH));
     });
     clone.querySelectorAll('immersive-entry-chip').forEach((chip) => {
       const doc = chip.ownerDocument;

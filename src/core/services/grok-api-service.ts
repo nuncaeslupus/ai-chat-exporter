@@ -147,11 +147,16 @@ function toDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-/** Whether every question before the last exported answer was exported too. */
+/** Whether the export has each question of its branch, up to the last one, once. */
 function hasEveryQuestion(conversation: Conversation, byId: Map<string, GrokResponse>): boolean {
   const exported = new Set(conversation.pairs.map((pair) => pair.question.id));
+  if (exported.size !== conversation.pairs.length) return false;
+  const last = conversation.pairs[conversation.pairs.length - 1];
+  let current = byId.get(last?.question.id ?? '');
+  if (!last || !current) return false;
+  const ends = [last.question.id, last.answer.id];
+  if ([...byId.values()].some((r) => r.fromUser && ends.includes(r.parentId))) return false;
   const seen = new Set<string>();
-  let current = byId.get(conversation.pairs[conversation.pairs.length - 1]?.question.id ?? '');
   while (current && !seen.has(current.id)) {
     if (current.fromUser && !exported.has(current.id)) return false;
     seen.add(current.id);
@@ -170,8 +175,10 @@ export const GrokApiService = {
 
   async fetchResponses(conversationId: string): Promise<GrokResponse[]> {
     const nodes = await request(`/${conversationId}/response-node`);
+    if (!Array.isArray(nodes.responseNodes)) throw new Error('Unexpected Grok chat');
     const responseIds = objects(nodes.responseNodes).map((node) => text(node.responseId));
     const loaded = await request(`/${conversationId}/load-responses`, { responseIds });
+    if (!Array.isArray(loaded.responses)) throw new Error('Unexpected Grok chat');
     return objects(loaded.responses).map(toResponse);
   },
 
@@ -182,19 +189,19 @@ export const GrokApiService = {
   async enrich(
     conversation: Conversation
   ): Promise<{ conversation: Conversation; complete: boolean }> {
-    let responses: GrokResponse[] = [];
+    let byId = new Map<string, GrokResponse>();
     let complete = true;
     const conversationId = this.conversationIdFrom(conversation.url);
     // Without an id this is a page like a shared chat, which the API does not serve.
     if (conversationId) {
       try {
-        responses = await this.fetchResponses(conversationId);
+        const responses = await this.fetchResponses(conversationId);
+        byId = new Map(responses.map((response) => [response.id, response]));
+        complete = hasEveryQuestion(conversation, byId);
       } catch {
         complete = false;
       }
     }
-    const byId = new Map(responses.map((response) => [response.id, response]));
-    complete &&= hasEveryQuestion(conversation, byId);
 
     const pairs = await Promise.all(
       conversation.pairs.map(async (pair) => {

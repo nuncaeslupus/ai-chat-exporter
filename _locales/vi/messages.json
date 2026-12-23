@@ -940,5 +940,9 @@
   "bulkListHint": {
     "message": "Danh sách chỉ tải khi thẻ trò chuyện đang ở phía trước.",
     "description": "Several-chats page, after \"Reading your chat list\""
+  },
+  "errorChatNotLoaded": {
+    "message": "Cuộc trò chuyện chưa tải xong.",
+    "description": "Several-chats page: reason why one chat was not exported"
   }
 }

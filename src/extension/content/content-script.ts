@@ -3,6 +3,7 @@
  * Runs on AI chatbot pages to inject export functionality
  */
 
+import { inlineBlobImages } from '../../core/utils/inline-images';
 import { loadDetector } from '../../core/parsers/load-detector';
 import { getExporter } from '../../core/exporters';
 import { FilenameService } from '../../core/services/filename-service';
@@ -451,7 +452,8 @@ class ContentScript {
     // being changed in the popup, and the next export must follow it.
     await applyExportLanguage();
 
-    const exported = await exporter.export(conversation, pairsToExport, {
+    const readyPairs = await inlineBlobImages(pairsToExport, format);
+    const exported = await exporter.export(conversation, readyPairs, {
       format,
       filename: '',
       showMetaInfo: prefs.showMetaInfo,
