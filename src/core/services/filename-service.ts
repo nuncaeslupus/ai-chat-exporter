@@ -41,6 +41,8 @@ const EXTENSION_BYTE_RESERVE = 10;
  */
 const MAX_STEM_BYTES = MAX_FILENAME_BYTES - EXTENSION_BYTE_RESERVE;
 
+const byteLength = (text: string): number => new TextEncoder().encode(text).length;
+
 /**
  * The template token each non-literal piece stands for. Pieces are rendered
  * *through* the template so every piece list inherits the same empty-part
@@ -117,6 +119,36 @@ export class FilenameService {
    * Generate filename from template and variables
    */
   static generateFilename(template: string, variables: FilenameVariables): string {
+    return this.sanitizeFilename(
+      this.fillTemplate(template, this.withFittingTitle(template, variables))
+    );
+  }
+
+  /**
+   * Shorten a title that would make the name too long, so that what is cut is
+   * the title and not the date and time that usually follow it.
+   */
+  private static withFittingTitle(
+    template: string,
+    variables: FilenameVariables
+  ): FilenameVariables {
+    const uses = template.split('{title}').length - 1;
+    if (uses === 0 || byteLength(this.fillTemplate(template, variables)) <= MAX_STEM_BYTES) {
+      return variables;
+    }
+    const title = this.sanitizeFilename(variables.title);
+    const excess =
+      byteLength(this.fillTemplate(template, { ...variables, title })) - MAX_STEM_BYTES;
+    const room = byteLength(title) - Math.ceil(excess / uses);
+    // No room at all: the rest is too long by itself, and gets cut at the end.
+    if (excess <= 0 || room <= 0) return variables;
+    return {
+      ...variables,
+      title: this.truncateToByteLength(title, room).replace(/[-.]+$/, ''),
+    };
+  }
+
+  private static fillTemplate(template: string, variables: FilenameVariables): string {
     let filename = template;
 
     // Replace all variables. Function replacers, because a scraped title is
@@ -142,8 +174,7 @@ export class FilenameService {
     filename = filename.replace(/^_+|_+$/g, ''); // Remove leading/trailing underscores
     filename = filename.replace(/_+/g, '_'); // Collapse multiple underscores
 
-    // Sanitize the result
-    return this.sanitizeFilename(filename);
+    return filename;
   }
 
   /**
@@ -176,7 +207,7 @@ export class FilenameService {
 
     // Truncate to the byte budget (filesystem limits are in bytes, not
     // UTF-16 code units — a 200-char CJK title is ~600 bytes).
-    if (new TextEncoder().encode(sanitized).length > MAX_STEM_BYTES) {
+    if (byteLength(sanitized) > MAX_STEM_BYTES) {
       sanitized = this.truncateToByteLength(sanitized, MAX_STEM_BYTES);
       // Trim trailing hyphen if truncation created one
       sanitized = sanitized.replace(/-+$/, '');
@@ -196,12 +227,12 @@ export class FilenameService {
   private static truncateToByteLength(str: string, maxBytes: number): string {
     const encoder = new TextEncoder();
     let result = '';
-    let byteLength = 0;
+    let used = 0;
     for (const codePoint of str) {
       const codePointBytes = encoder.encode(codePoint).length;
-      if (byteLength + codePointBytes > maxBytes) break;
+      if (used + codePointBytes > maxBytes) break;
       result += codePoint;
-      byteLength += codePointBytes;
+      used += codePointBytes;
     }
     return result;
   }
