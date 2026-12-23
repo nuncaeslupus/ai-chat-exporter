@@ -4,6 +4,10 @@ All notable changes to AI Chats Exporter and Printer are recorded here.
 
 ## [Unreleased]
 
+### Changed
+
+- The Rate link opens Edge Add-ons for copies installed from there.
+
 ## [1.5.1] — 2026-12-19
 
 ### Added

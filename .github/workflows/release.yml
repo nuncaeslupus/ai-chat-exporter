@@ -2,14 +2,15 @@ name: release
 
 # One click publishes the version in package.json: builds the zips, creates
 # the v<version> tag and GitHub release (with the CHANGELOG section as notes),
-# then submits to the Chrome Web Store and Firefox Add-ons. Run it from main
+# then submits to the Chrome Web Store, Firefox Add-ons and, once its secrets are
+# set, Edge Add-ons. Run it from main
 # after the release PR (version bump, CHANGELOG, store listings) has merged.
 # Store listing text ("What's New") still has to be pasted in each dashboard.
 on:
   workflow_dispatch:
     inputs:
       stores:
-        description: Submit to Chrome Web Store and Firefox Add-ons
+        description: Submit to the stores (Chrome, Firefox, Edge)
         type: boolean
         default: true
 
@@ -91,6 +92,17 @@ jobs:
           WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
           WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
         run: node build/amo-listing.cjs
+
+      - name: Edge Add-ons
+        # Skips itself until the EDGE_* secrets exist (docs/store/edge.md).
+        if: inputs.stores
+        env:
+          V: ${{ steps.version.outputs.v }}
+          EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+        run: node build/edge-publish.cjs "dist/ai-chat-exporter-v$V-chrome.zip"
+
       - name: Re-record the README demo GIF
         if: github.event_name != 'pull_request'
         # A release made with GITHUB_TOKEN fires no `release` event, so start demo.yml directly.

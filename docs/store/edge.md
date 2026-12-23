@@ -1,0 +1,61 @@
+# Submitting to Microsoft Edge Add-ons
+
+Edge takes the Chrome zip unchanged. Texts come from the files below; none of them may
+name another browser (Edge policy 1.1.2), and today none does.
+
+## Before the first submission (owner)
+
+1. Register at https://partner.microsoft.com/dashboard/microsoftedge/public/login with a
+   Microsoft account, as an individual. It is free.
+2. **Create new extension** and upload `ai-chat-exporter-v{VERSION}-chrome.zip`.
+
+## Fields
+
+| Page | Field | Value |
+|---|---|---|
+| Availability | Visibility, markets | Public, all markets |
+| Properties | Category | Productivity |
+| Properties | Privacy policy, website, support | as in `listing.md` § Identity |
+| Privacy | Single purpose, permissions, remote code, data usage | as in `listing.md` |
+| Store listing | Languages | the 19 in the package |
+| Store listing | Description (250 to 10,000 characters) | `docs/store-listings/chrome-description/<locale>.txt` |
+| Store listing | Logo (300x300) | `docs/store-listings/edge/logo-300.png`, then **Duplicate** to every language |
+| Store listing | Small tile 440x280, large tile 1400x560 | `store/` on the `demo` branch |
+| Store listing | Screenshots (up to 6, 1280x800) | `docs/store-listings/screenshots/<locale>/`, English for the rest |
+
+## Search terms (at most 7, 30 characters each, 21 words in all)
+
+```
+export chat
+save conversation
+print chat
+chat to PDF
+chat to Word
+chat to Markdown
+AI chat backup
+```
+
+## Notes for certification
+
+```
+Network use: the extension has no backend and no analytics. The only requests go to the
+chat site the user is already on: on claude.ai it calls Claude's own API with the user's
+own session to read the conversation; during PDF export it downloads images that the
+chat page already shows. No remote code is loaded.
+
+Permissions: activeTab, storage, contextMenus, scripting, and host access to
+chat.openai.com, chatgpt.com, claude.ai, gemini.google.com and
+*.web-sandbox.oaiusercontent.com (the sandboxed frame that holds ChatGPT Deep Research
+reports).
+
+To test: sign in to any of the three chat sites (a free account is enough), open a
+conversation, click the toolbar icon, choose a format and press Save.
+```
+
+## After it is published
+
+1. In Partner Center, **Publish API**: enable it and create an API key.
+2. Add the repository secrets `EDGE_PRODUCT_ID` (the GUID in the extension's overview, not
+   the store id), `EDGE_CLIENT_ID` and `EDGE_API_KEY`. The release workflow then submits
+   every new version.
+3. Add the store link to the README.

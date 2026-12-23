@@ -7,6 +7,7 @@ import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import {
   CHROME_REVIEW_URL,
+  EDGE_LISTING_URL,
   FIREFOX_REVIEW_URL,
   RATE_PROMPT_KEY,
   RATE_PROMPT_THRESHOLD,
@@ -35,8 +36,19 @@ describe('reviewUrl', () => {
     expect(reviewUrl('moz-extension://abc/')).toBe(FIREFOX_REVIEW_URL);
   });
 
-  it('sends Chrome, Edge and other Chromium users to the Chrome Web Store', () => {
+  it('sends Chrome and other Chromium users to the Chrome Web Store', () => {
     expect(reviewUrl('chrome-extension://abc/')).toBe(CHROME_REVIEW_URL);
+  });
+
+  it('sends Edge users to the store they installed from', () => {
+    const edge = 'Mozilla/5.0 Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0';
+    expect(reviewUrl('chrome-extension://abc/popup/popup.html', edge)).toBe(
+      `${EDGE_LISTING_URL}abc`
+    );
+    const chromeId = CHROME_REVIEW_URL.split('/').at(-2) ?? '';
+    expect(reviewUrl(`chrome-extension://${chromeId}/popup/popup.html`, edge)).toBe(
+      CHROME_REVIEW_URL
+    );
   });
 
   it('points at the review pages of the published listings', () => {
