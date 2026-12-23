@@ -5,10 +5,8 @@ import { resolve } from 'path';
 import JSZip from 'jszip';
 import type { RunResult } from '../../../../src/extension/bulk/run';
 
-const HTML = readFileSync(
-  resolve(__dirname, '../../../../src/extension/bulk/bulk.html'),
-  'utf-8'
-).replace(/<script[^>]*><\/script>/, '');
+// Its script tag never runs: the page is set through innerHTML.
+const HTML = readFileSync(resolve(__dirname, '../../../../src/extension/bulk/bulk.html'), 'utf-8');
 
 const runExport = vi.fn();
 vi.mock('../../../../src/extension/bulk/run', () => ({
