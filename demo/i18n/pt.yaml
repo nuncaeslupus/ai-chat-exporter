@@ -1,0 +1,81 @@
+{
+  "dir": "pt",
+  "save": "Guarde ou imprima os seus chats de IA",
+  "document": "O seu chat, num documento limpo",
+  "formats": "Seis formatos à escolha",
+  "choose": "Guarde tudo, ou só o que precisa",
+  "works": "Funciona com ChatGPT, Claude e Gemini",
+  "private": "Privado",
+  "private_why": "Os seus chats não saem\ndo seu computador",
+  "free": "Grátis",
+  "free_why": "Sem conta,\ncódigo aberto",
+  "easy": "Fácil",
+  "easy_why": "Prima o ícone ou\nCtrl+Shift+E",
+  "web": "Página web",
+  "text": "Texto",
+  "chat": {
+    "title": "Fim de semana em Lisboa",
+    "q1": "Planeia um fim de semana em Lisboa",
+    "q2": "Quanto vai custar para três amigos?",
+    "q3": "Escreve um pequeno script para dividir a conta",
+    "q4": "O que levo na mala?",
+    "head": "Dois dias em Lisboa",
+    "intro": "Com calma, quase tudo <strong>a pé</strong>, com uma viagem de elétrico e uma noite de música.",
+    "plan": [
+      [
+        "Dia",
+        "Manhã",
+        "Tarde",
+        "Noite"
+      ],
+      [
+        "Sábado",
+        "Alfama",
+        "Elétrico 28",
+        "Fado ao vivo"
+      ],
+      [
+        "Domingo",
+        "Belém",
+        "Passeio junto ao rio",
+        "Pôr do sol"
+      ]
+    ],
+    "before": "Antes de partir",
+    "tips": [
+      "Reserve o jantar com fado uma semana antes",
+      "Vá a Belém cedo, antes das filas",
+      "Leve calçado com aderência: há muitas subidas"
+    ],
+    "budget": "Um orçamento aproximado para os três, a ajustar com preços reais:",
+    "cost": [
+      [
+        "Item",
+        "Por pessoa",
+        "Total"
+      ],
+      [
+        "Duas noites",
+        "90 €",
+        "270 €"
+      ],
+      [
+        "Comida",
+        "70 €",
+        "210 €"
+      ],
+      [
+        "Transportes",
+        "15 €",
+        "45 €"
+      ]
+    ],
+    "total": "São <strong>175 € por pessoa</strong>.",
+    "script": "Indique o que cada um pagou e ele diz quem deve o quê:",
+    "pack": [
+      "Calçado confortável",
+      "Um casaco leve para o vento do rio",
+      "Protetor solar e uma garrafa reutilizável"
+    ]
+  }
+}

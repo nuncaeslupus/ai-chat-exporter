@@ -1,0 +1,81 @@
+{
+  "dir": "hi",
+  "save": "अपनी AI चैट सेव या प्रिंट करें",
+  "document": "आपकी चैट, एक साफ़ दस्तावेज़ में",
+  "formats": "चुनने के लिए छह फ़ॉर्मैट",
+  "choose": "पूरी चैट सेव करें, या सिर्फ़ ज़रूरी हिस्सा",
+  "works": "ChatGPT, Claude और Gemini के साथ",
+  "private": "निजी",
+  "private_why": "आपकी चैट आपके\nकंप्यूटर पर ही रहती है",
+  "free": "मुफ़्त",
+  "free_why": "खाता नहीं चाहिए,\nओपन सोर्स",
+  "easy": "आसान",
+  "easy_why": "आइकन दबाएँ या\nCtrl+Shift+E",
+  "web": "वेब पेज",
+  "text": "टेक्स्ट",
+  "chat": {
+    "title": "Weekend in Lisbon",
+    "q1": "Plan a weekend in Lisbon",
+    "q2": "What will it cost for three friends?",
+    "q3": "Write a small script to split the bill",
+    "q4": "What should I pack?",
+    "head": "Two days in Lisbon",
+    "intro": "An easy pace, mostly <strong>on foot</strong>, with a tram ride and one evening of music.",
+    "plan": [
+      [
+        "Day",
+        "Morning",
+        "Afternoon",
+        "Evening"
+      ],
+      [
+        "Saturday",
+        "Alfama",
+        "Tram 28",
+        "Live fado"
+      ],
+      [
+        "Sunday",
+        "Belém",
+        "River walk",
+        "Sunset view"
+      ]
+    ],
+    "before": "Before you go",
+    "tips": [
+      "Book the fado dinner a week ahead",
+      "Start Belém early, before the queues",
+      "Wear shoes with grip: the hills are steep"
+    ],
+    "budget": "A rough budget for the three of you, to adjust with real prices:",
+    "cost": [
+      [
+        "Item",
+        "Per person",
+        "Total"
+      ],
+      [
+        "Two nights",
+        "€90",
+        "€270"
+      ],
+      [
+        "Food",
+        "€70",
+        "€210"
+      ],
+      [
+        "Transport",
+        "€15",
+        "€45"
+      ]
+    ],
+    "total": "That is <strong>€175 each</strong>.",
+    "script": "Put in what each friend paid, and it tells who owes what:",
+    "pack": [
+      "Comfortable shoes",
+      "A light jacket for the river wind",
+      "Sun cream and a refillable bottle"
+    ]
+  }
+}

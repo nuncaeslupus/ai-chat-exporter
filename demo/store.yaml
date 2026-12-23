@@ -4,7 +4,7 @@
 version: 1
 title: AI Chats Exporter store pictures
 stores: [chrome]
-locales: [en, es, de, fr, ja, zh-CN] # texts: i18n/<locale>.yaml; the tile and banner stay in English
+locales: [en, es, de, fr, ja, zh-CN, ca, hi, id, it, ko, nl, pl, pt, pt-BR, tr, uk, vi, zh-TW] # texts: i18n/<locale>.yaml; the tile and banner stay in English
 theme: theme.yaml
 defaults: { fit: shrink, bg: { type: gradient, colors: ["#0b1f1a", "#123a30", "#0b1f1a"], motion: none } }
 scenes:
@@ -15,12 +15,12 @@ scenes:
       url: chatgpt.com
       title: ChatGPT
 
-  # 2. The result: the first page of the saved PDF.
+  # 2. The result: the first page of the saved PDF (Word in Hindi, see prep.mjs).
   - canvas:
       size: [1280, 800]
       elements:
         - { id: head, type: text, text: "{{t.document}}", font: heading, weight: 700, size: 56, align: center, at: [40, 32, 1200, 76] }
-        - { id: page, type: image, src: "build/{{t.dir}}/pdf.png", fit: cover, focal: [0.5, 0], at: [230, 136, 820, 664] }
+        - { id: page, type: image, src: "build/{{t.dir}}/page.png", fit: cover, focal: [0.5, 0], at: [230, 136, 820, 664] }
 
   # 3. The same chat in the six formats.
   - canvas:
