@@ -40,6 +40,20 @@ export const LIST_WAIT_MS = 5000;
 const POLL_MS = 150;
 /** Chats each page of Claude's list shares with the one before. */
 const PAGE_OVERLAP = 5;
+/**
+ * Gemini names some chats with their whole first message (8,663 characters seen
+ * live), which would fill the list and push the date out of the file name.
+ */
+const MAX_TITLE_LENGTH = 120;
+
+function shorten(title: string): string {
+  const letters = [...title];
+  if (letters.length <= MAX_TITLE_LENGTH) return title;
+  return `${letters
+    .slice(0, MAX_TITLE_LENGTH - 1)
+    .join('')
+    .trimEnd()}…`;
+}
 
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -48,7 +62,7 @@ function collect(doc: Document, list: ChatListSelectors, into: Map<string, ChatL
     const id = list.id.exec(link.pathname)?.[1];
     if (!id || into.has(id)) continue;
     const title = (link.querySelector(list.title) ?? link).textContent.replace(/\s+/g, ' ').trim();
-    into.set(id, { id, title: title || id, url: `${link.origin}${link.pathname}` });
+    into.set(id, { id, title: shorten(title) || id, url: `${link.origin}${link.pathname}` });
   }
 }
 
@@ -92,7 +106,11 @@ async function readClaudeChats(
     for (const { uuid, name } of chats) {
       if (found.has(uuid)) continue;
       const title = name.replace(/\s+/g, ' ').trim();
-      found.set(uuid, { id: uuid, title: title || uuid, url: `https://claude.ai/chat/${uuid}` });
+      found.set(uuid, {
+        id: uuid,
+        title: shorten(title || uuid),
+        url: `https://claude.ai/chat/${uuid}`,
+      });
     }
     if (found.size === before) {
       if (chats.length > PAGE_OVERLAP && chats.length <= CLAUDE_CHATS_PER_PAGE) {
