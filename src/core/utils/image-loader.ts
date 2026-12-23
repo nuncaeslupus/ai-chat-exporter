@@ -10,7 +10,7 @@ import { getMessage } from '../../shared/i18n';
  */
 export interface LoadedImage {
   dataUrl: string;
-  format: 'PNG' | 'JPEG' | 'WEBP';
+  format: 'PNG' | 'JPEG';
   width: number;
   height: number;
 }
@@ -88,12 +88,7 @@ export async function loadImageAsDataUrl(
     // what the browser actually produced: toDataURL falls back to PNG for a
     // type it cannot encode (image/gif), and `data:,` means an empty canvas.
     const urlLower = url.toLowerCase();
-    const wanted =
-      urlLower.includes('.jpg') || urlLower.includes('.jpeg')
-        ? 'jpeg'
-        : urlLower.includes('.webp')
-          ? 'webp'
-          : 'png';
+    const wanted = urlLower.includes('.jpg') || urlLower.includes('.jpeg') ? 'jpeg' : 'png';
     let dataUrl = canvas.toDataURL(`image/${wanted}`, 0.9);
     // Chatbots serve pictures from addresses without an extension. A painting
     // or photo as PNG takes megabytes, so a large one without transparency is
@@ -105,7 +100,6 @@ export async function loadImageAsDataUrl(
     const FORMATS: Record<string, LoadedImage['format']> = {
       png: 'PNG',
       jpeg: 'JPEG',
-      webp: 'WEBP',
     };
     const format = FORMATS[/^data:image\/(\w+)/.exec(dataUrl)?.[1] ?? ''];
     if (!format) {

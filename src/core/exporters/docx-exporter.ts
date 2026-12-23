@@ -218,7 +218,7 @@ export class DocxExporter extends BaseExporter {
   /** The picture with its caption, or null when it has to stay a link. */
   private renderPicture(block: ImageBlock): Paragraph[] | null {
     const image = this.imageCache.get(block.url);
-    if (!image || image.format === 'WEBP') return null;
+    if (!image) return null;
     const scale = Math.min(
       1,
       MAX_PICTURE_PX.width / image.width,

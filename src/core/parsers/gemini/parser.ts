@@ -109,7 +109,8 @@ export class GeminiParser extends BaseParser {
     clone.querySelectorAll('user-query-file-preview').forEach((preview) => {
       const doc = preview.ownerDocument;
       const line = doc.createElement('p');
-      const image = preview.querySelector('img');
+      // A file's own picture is only the icon of its type.
+      const image = preview.querySelector<HTMLImageElement>('img:not([src*="drive-thirdparty"])');
       if (image) {
         const link = doc.createElement('a');
         link.href = image.src;

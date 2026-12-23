@@ -277,6 +277,9 @@ describe('GeminiParser', () => {
               <user-query-file-preview><button aria-label="Show the uploaded image in a lightbox">
                 <img src="https://lh3.googleusercontent.com/gg/abc" alt="Uploaded image preview">
               </button></user-query-file-preview>
+              <user-query-file-preview><button aria-label="report.pdf">
+                <img src="https://drive-thirdparty.googleusercontent.com/32/type/application/pdf" alt="PDF icon">
+              </button></user-query-file-preview>
               <p>Paint this tavern.</p>
             </user-query-content>
             <model-response>
@@ -292,6 +295,7 @@ describe('GeminiParser', () => {
       `).parse();
       const pair = result.conversation!.pairs[0]!;
       expect(pair.question.content).toContain('Attached file: tavern.glb');
+      expect(pair.question.content).toContain('Attached file: report.pdf');
       expect(pair.question.htmlContent).toContain(
         '<a href="https://lh3.googleusercontent.com/gg/abc">Attached picture</a>'
       );
