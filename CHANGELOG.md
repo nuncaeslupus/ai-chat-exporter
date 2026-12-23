@@ -15,6 +15,7 @@ All notable changes to AI Chats Exporter and Printer are recorded here.
 
 ### Fixed
 
+- **Long titles keep the date in the file name.** A very long title is cut instead of the date and time after it, in every script.
 - **Hindi in PDFs.** Hindi, Marathi and other Devanagari text is drawn with its letters joined, instead of `????`. The font loads only when needed.
 - **PDF labels in the interface language.** "Platform", "Exported" and the other labels printed as `????` when the interface was in a language such as Japanese or Ukrainian and the chat was in English.
 

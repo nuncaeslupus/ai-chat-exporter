@@ -160,6 +160,27 @@ describe('FilenameService', () => {
       expect(result.length).toBeLessThan(300);
     });
 
+    it.each([
+      ['Latin', 'a long title '],
+      ['Cyrillic', 'дуже довга назва '],
+      ['Japanese', '長いタイトル'],
+      ['Hindi', 'लंबा शीर्षक '],
+      ['emoji', '🍕'],
+    ])('cuts a long %s title, never the date and time after it', (_, words) => {
+      const name = FilenameService.generateFilename('{platform}_{title}_{date}_{time}', {
+        platform: 'Gemini',
+        title: words.repeat(300),
+        date: '2026-12-23',
+        time: '16-48',
+        datetime: '2026-12-23_16-48',
+      });
+      expect(name).toMatch(/^Gemini_.{40,}[^-]_2026-12-23_16-48$/u);
+      expect(name).not.toContain('\uFFFD');
+      const bytes = new TextEncoder().encode(name).length;
+      expect(bytes).toBeLessThanOrEqual(245);
+      expect(bytes).toBeGreaterThan(235);
+    });
+
     it('handles Unicode characters correctly', () => {
       const variables: FilenameVariables = {
         platform: 'ChatGPT',
