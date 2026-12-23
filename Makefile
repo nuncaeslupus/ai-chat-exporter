@@ -12,7 +12,7 @@ CDP_PORT        ?= 9333
 # manifest.base.json agree, so all three move together or the tag refuses.
 VERSION         := $(shell node -p "require('./package.json').version")
 
-.PHONY: help install dev build test lint typecheck validate package release-check tag tag-push clean chrome update-skills update-arsenal hero demo store-assets
+.PHONY: help install dev build test lint typecheck validate package release-check tag tag-push clean chrome update-skills update-arsenal hero demo store-assets store-screenshots
 
 help:
 	@grep -E '^[a-z-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -84,12 +84,15 @@ demo: ## Render the README promo video (demo/demo.gif + demo.mp4, reelspec) and 
 	$(MAKE) store-assets
 
 store-assets: ## Store screenshots (5 x 1280x800), small promo tile (440x280), marquee (1400x560) in demo/build/store/
-	@test -f demo/build/chat-popup.png || { pnpm build:chrome && node demo/prep.mjs; }
-	uvx --from $(REELSPEC) reelspec pictures demo/store.yaml -o demo/build/pictures
+	@test -f demo/build/en/chat-popup.png || { pnpm build:chrome && node demo/prep.mjs; }
+	uvx --from $(REELSPEC) reelspec pictures demo/store.yaml --locale all -o demo/build/pictures
 	mkdir -p demo/build/store
-	cp demo/build/pictures/chrome/screenshot-*.png demo/build/store/
-	cp demo/build/pictures/chrome/promo-small.png demo/build/store/promo-small-440x280.png
-	cp demo/build/pictures/chrome/promo-marquee.png demo/build/store/promo-marquee-1400x560.png
+	cp demo/build/pictures/en/chrome/screenshot-*.png demo/build/store/
+	cp demo/build/pictures/en/chrome/promo-small.png demo/build/store/promo-small-440x280.png
+	cp demo/build/pictures/en/chrome/promo-marquee.png demo/build/store/promo-marquee-1400x560.png
+
+store-screenshots: store-assets ## Copy the screenshots, in every language, to docs/store-listings/screenshots/
+	node demo/store/publish.mjs
 
 clean: ## Remove build output
 	rm -rf dist build/.vite

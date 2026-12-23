@@ -1,0 +1,81 @@
+{
+  "dir": "es",
+  "save": "Guarda o imprime tus chats de IA",
+  "document": "Tu chat, en un documento limpio",
+  "formats": "Seis formatos para elegir",
+  "choose": "Guárdalo todo, o solo lo que necesites",
+  "works": "Funciona con ChatGPT, Claude y Gemini",
+  "private": "Privado",
+  "private_why": "Tus chats no salen\nde tu ordenador",
+  "free": "Gratis",
+  "free_why": "Sin cuenta,\ncódigo abierto",
+  "easy": "Fácil",
+  "easy_why": "Pulsa el icono o\nCtrl+Shift+E",
+  "web": "Página web",
+  "text": "Texto",
+  "chat": {
+    "title": "Fin de semana en Lisboa",
+    "q1": "Planea un fin de semana en Lisboa",
+    "q2": "¿Cuánto costará para tres amigos?",
+    "q3": "Escribe un pequeño script para dividir la cuenta",
+    "q4": "¿Qué meto en la maleta?",
+    "head": "Dos días en Lisboa",
+    "intro": "Con calma, casi todo <strong>a pie</strong>, con un viaje en tranvía y una noche de música.",
+    "plan": [
+      [
+        "Día",
+        "Mañana",
+        "Tarde",
+        "Noche"
+      ],
+      [
+        "Sábado",
+        "Alfama",
+        "Tranvía 28",
+        "Fado en vivo"
+      ],
+      [
+        "Domingo",
+        "Belém",
+        "Paseo del río",
+        "Atardecer"
+      ]
+    ],
+    "before": "Antes de salir",
+    "tips": [
+      "Reserva la cena con fado una semana antes",
+      "Ve a Belém temprano, antes de las colas",
+      "Lleva calzado con agarre: hay cuestas"
+    ],
+    "budget": "Un presupuesto aproximado para los tres, a ajustar con precios reales:",
+    "cost": [
+      [
+        "Concepto",
+        "Por persona",
+        "Total"
+      ],
+      [
+        "Dos noches",
+        "90 €",
+        "270 €"
+      ],
+      [
+        "Comida",
+        "70 €",
+        "210 €"
+      ],
+      [
+        "Transporte",
+        "15 €",
+        "45 €"
+      ]
+    ],
+    "total": "Son <strong>175 € por persona</strong>.",
+    "script": "Pon lo que pagó cada uno y te dice quién debe qué:",
+    "pack": [
+      "Calzado cómodo",
+      "Una chaqueta ligera para el viento del río",
+      "Crema solar y una botella rellenable"
+    ]
+  }
+}

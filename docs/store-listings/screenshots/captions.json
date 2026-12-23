@@ -1,33 +1,44 @@
 {
+  "de": [
+    "KI-Chats speichern oder drucken",
+    "Dein Chat als sauberes Dokument",
+    "Sechs Formate zur Auswahl",
+    "Alles speichern oder nur, was du brauchst",
+    "Für ChatGPT, Claude und Gemini"
+  ],
   "en": [
-    "Save any AI chat in one click",
-    "Saved straight to Downloads",
-    "Make it yours",
-    "Export just the questions you want"
+    "Save or print your AI chats",
+    "Your chat, as a clean document",
+    "Six formats to choose from",
+    "Save it all, or only what you need",
+    "Works with ChatGPT, Claude and Gemini"
   ],
   "es": [
-    "Guarda cualquier chat de IA en un clic",
-    "Guardado directo en Descargas",
-    "A tu manera",
-    "Exporta solo las preguntas que quieras"
-  ],
-  "de": [
-    "Jeden KI-Chat mit einem Klick sichern",
-    "Direkt in Downloads gespeichert",
-    "Ganz nach deinem Geschmack",
-    "Nur die Fragen exportieren, die du willst"
+    "Guarda o imprime tus chats de IA",
+    "Tu chat, en un documento limpio",
+    "Seis formatos para elegir",
+    "Guárdalo todo, o solo lo que necesites",
+    "Funciona con ChatGPT, Claude y Gemini"
   ],
   "fr": [
-    "Enregistrez un chat IA en un clic",
-    "Enregistré directement dans Téléchargements",
-    "À votre façon",
-    "Exportez seulement les questions voulues"
+    "Gardez ou imprimez vos chats IA",
+    "Votre chat en document soigné",
+    "Six formats au choix",
+    "Tout enregistrer, ou juste l’essentiel",
+    "Compatible avec ChatGPT, Claude et Gemini"
   ],
   "ja": [
-    "AIチャットをワンクリックで保存",
-    "ダウンロードにそのまま保存",
-    "自分好みに",
-    "必要な質問だけをエクスポート"
+    "AIチャットを保存・印刷",
+    "チャットを読みやすい文書に",
+    "選べる6つの形式",
+    "全部でも、必要な分だけでも保存",
+    "ChatGPT、Claude、Geminiに対応"
   ],
-  "zh_CN": ["一键保存任何 AI 对话", "直接保存到“下载”文件夹", "按你的习惯来", "只导出你想要的问题"]
+  "zh_CN": [
+    "保存或打印你的 AI 对话",
+    "把对话变成整洁的文档",
+    "六种格式任你选",
+    "全部保存，或只留需要的",
+    "支持 ChatGPT、Claude 和 Gemini"
+  ]
 }

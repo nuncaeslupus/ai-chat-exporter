@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Replace the Firefox Add-ons screenshots with the English set in
- * docs/store-listings/screenshots/en, captions translated from the other
- * locale folders' first-line captions (amo-previews workflow).
+ * docs/store-listings/screenshots/en, captions translated from
+ * captions.json, both made by `make store-screenshots` (amo-previews workflow).
  *
  * New screenshots are uploaded first and the old ones deleted only after
  * every upload worked, so a failure never leaves the listing without images.
@@ -37,13 +37,13 @@ async function main() {
   }
   const old = (await amo('GET', '/')).previews.map((p) => p.id);
   const files = readdirSync(join(DIR, 'en'))
-    .filter((f) => f.endsWith('.jpg'))
+    .filter((f) => f.endsWith('.png'))
     .sort();
   for (const [index, file] of files.entries()) {
     const form = new FormData();
     form.append(
       'image',
-      new Blob([readFileSync(join(DIR, 'en', file))], { type: 'image/jpeg' }),
+      new Blob([readFileSync(join(DIR, 'en', file))], { type: 'image/png' }),
       file
     );
     form.append('position', String(index));

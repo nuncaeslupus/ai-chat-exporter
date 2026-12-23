@@ -1,0 +1,81 @@
+{
+  "dir": "de",
+  "save": "KI-Chats speichern oder drucken",
+  "document": "Dein Chat als sauberes Dokument",
+  "formats": "Sechs Formate zur Auswahl",
+  "choose": "Alles speichern oder nur, was du brauchst",
+  "works": "Für ChatGPT, Claude und Gemini",
+  "private": "Privat",
+  "private_why": "Chats bleiben auf\ndeinem Computer",
+  "free": "Kostenlos",
+  "free_why": "Ohne Konto,\nOpen Source",
+  "easy": "Einfach",
+  "easy_why": "Symbol anklicken oder\nStrg+Umschalt+E",
+  "web": "Webseite",
+  "text": "Text",
+  "chat": {
+    "title": "Wochenende in Lissabon",
+    "q1": "Plane ein Wochenende in Lissabon",
+    "q2": "Was kostet es für drei Freunde?",
+    "q3": "Schreib ein kleines Skript zum Teilen der Rechnung",
+    "q4": "Was soll ich einpacken?",
+    "head": "Zwei Tage in Lissabon",
+    "intro": "Ganz entspannt, meist <strong>zu Fuß</strong>, mit einer Tramfahrt und einem Abend voller Musik.",
+    "plan": [
+      [
+        "Tag",
+        "Morgen",
+        "Nachmittag",
+        "Abend"
+      ],
+      [
+        "Samstag",
+        "Alfama",
+        "Tram 28",
+        "Live-Fado"
+      ],
+      [
+        "Sonntag",
+        "Belém",
+        "Am Fluss",
+        "Abendrot"
+      ]
+    ],
+    "before": "Vor der Reise",
+    "tips": [
+      "Das Fado-Dinner eine Woche vorher buchen",
+      "Früh nach Belém, vor den Schlangen",
+      "Schuhe mit Profil: Die Hügel sind steil"
+    ],
+    "budget": "Ein grobes Budget für euch drei, mit echten Preisen anzupassen:",
+    "cost": [
+      [
+        "Posten",
+        "Pro Person",
+        "Gesamt"
+      ],
+      [
+        "Zwei Nächte",
+        "90 €",
+        "270 €"
+      ],
+      [
+        "Essen",
+        "70 €",
+        "210 €"
+      ],
+      [
+        "Transport",
+        "15 €",
+        "45 €"
+      ]
+    ],
+    "total": "Das sind <strong>175 € pro Person</strong>.",
+    "script": "Trag ein, was jeder bezahlt hat, und es zeigt, wer wem etwas schuldet:",
+    "pack": [
+      "Bequeme Schuhe",
+      "Eine leichte Jacke gegen den Wind am Fluss",
+      "Sonnencreme und eine Trinkflasche"
+    ]
+  }
+}
