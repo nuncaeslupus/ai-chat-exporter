@@ -147,6 +147,36 @@ export class PdfExporter extends BaseExporter {
   }
 
   /**
+   * Every label this exporter writes itself, in the interface language. The
+   * fallback fonts are chosen from the characters in use, and these are not in
+   * the conversation: an English chat saved from a Hindi or Japanese interface
+   * needs them too.
+   */
+  private interfaceText(conversation: StructuredConversation): string {
+    const fields = ['platform', 'model', 'exported', 'url', 'dateRange'] as const;
+    const days = conversation.pairs.flatMap((pair) =>
+      [pair.question.timestamp, pair.answer.timestamp].map((date) =>
+        date ? this.formatDay(date) : ''
+      )
+    );
+    return [
+      ...fields.map((field) => this.getMetadataLabel(field)),
+      this.getRoleName('user'),
+      this.getRoleName('assistant', conversation.platform),
+      this.formatPlatformName(conversation.platform),
+      this.artifactsSectionLabel(),
+      this.artifactTypeFieldLabel(),
+      this.webSearchSectionLabel(),
+      this.sourcesFallbackLabel(),
+      this.searchResultCountLabel(0),
+      this.mediaLabel({ type: 'media', kind: 'video', url: '' }),
+      this.mediaLabel({ type: 'media', kind: 'audio', url: '' }),
+      getMessageWithValues('pageNumberFormat', '1', '1'),
+      ...days,
+    ].join('');
+  }
+
+  /**
    * Export selected Q&A pairs to PDF
    */
   async export(
@@ -189,7 +219,11 @@ export class PdfExporter extends BaseExporter {
         format: pdfOptions.pageSize,
       });
       this.registerFonts(doc);
-      this.fallback = await loadFallbackFonts(doc, JSON.stringify(structured), this.fonts);
+      this.fallback = await loadFallbackFonts(
+        doc,
+        { chat: JSON.stringify(structured), labels: this.interfaceText(structured) },
+        this.fonts
+      );
       if (this.fallback) installFallback(doc, this.fallback);
 
       this.generatePdf(doc, structured, options, pdfOptions);

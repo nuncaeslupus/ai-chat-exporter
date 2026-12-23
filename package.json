@@ -49,6 +49,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/noto-sans-devanagari": "^5.3.2",
     "@fontsource/noto-sans-jp": "^5.3.2",
     "@fontsource/noto-sans-kr": "^5.3.2",
     "@fontsource/noto-sans-sc": "^5.3.2",
@@ -61,6 +62,8 @@
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-security": "^4.2.1",
     "fast-check": "^4.11.0",
+    "fontkit": "^3.1.1",
+    "harfbuzzjs": "^1.6.4",
     "jsdom": "^31.2.0",
     "jszip": "^3.10.1",
     "prettier": "^3.10.1",

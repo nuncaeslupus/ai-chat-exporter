@@ -55,7 +55,6 @@ const FACES = [
   },
 ];
 
-
 /**
  * Codepoint ranges an sfnt's cmap covers (format 4 and 12).
  *
@@ -205,8 +204,9 @@ console.log(
  * TrueType file under `build/.generated/pdf-fonts/`, copied to
  * `dist/<browser>/fonts/pdf/` and fetched by the exporter only when a
  * conversation contains a character that slice covers. `index.json` maps
- * every slice to the codepoints it renders. Devanagari, Arabic and Hebrew are
- * left out on purpose: they need glyph shaping, which jsPDF does not do.
+ * every slice to the codepoints it renders. Devanagari is marked 'shaped': the
+ * exporter lays it out with fontkit, because jsPDF does not shape glyphs.
+ * Arabic and Hebrew are left out: they also need right-to-left layout.
  */
 const FALLBACK_OUT = resolve(ROOT, 'build/.generated/pdf-fonts');
 const FALLBACK_PACKAGES = [
@@ -215,6 +215,7 @@ const FALLBACK_PACKAGES = [
   'noto-sans-sc',
   'noto-sans-jp',
   'noto-sans-kr',
+  'noto-sans-devanagari',
 ];
 const fs = await import('node:fs');
 
@@ -223,6 +224,24 @@ async function packageVersion(name) {
     await readFile(resolve(ROOT, 'node_modules/@fontsource', name, 'package.json'), 'utf-8')
   );
   return `${name}@${pkg.version}`;
+}
+
+/**
+ * Devanagari blocks. The slice also has joiners, dashes and a dotted circle,
+ * which must not be what pulls the face (and the shaper) into an export.
+ */
+const DEVANAGARI = [
+  [0x0900, 0x097f],
+  [0x1cd0, 0x1cff],
+  [0xa8e0, 0xa8ff],
+];
+
+function clipRanges(ranges, blocks) {
+  return blocks.flatMap(([from, to]) =>
+    ranges
+      .filter(([a, b]) => a <= to && b >= from)
+      .map(([a, b]) => [Math.max(a, from), Math.min(b, to)])
+  );
 }
 
 /** Group: which primary family a slice stands in for ('cjk' serves both). */
@@ -242,6 +261,13 @@ function fallbackSources() {
       sources.push({ id: `code-${slice}`, group: 'code', styles: { normal: mono } });
     }
   }
+  const devanagari = `${pkgDir('noto-sans-devanagari')}/noto-sans-devanagari-devanagari`;
+  sources.push({
+    id: 'devanagari',
+    group: 'shaped',
+    styles: { normal: `${devanagari}-400-normal.woff2`, bold: `${devanagari}-600-normal.woff2` },
+    blocks: DEVANAGARI,
+  });
   for (const [lang, name] of [
     ['sc', 'noto-sans-sc'],
     ['jp', 'noto-sans-jp'],
@@ -288,6 +314,7 @@ if (cached) {
       files[style] = name;
       ranges ??= cmapRanges(sfnt).filter(([a]) => a > 0x7f);
     }
+    if (source.blocks) ranges = clipRanges(ranges, source.blocks);
     faces.push({ id: source.id, group: source.group, files, ranges });
   }
   await writeFile(indexPath, JSON.stringify({ stamp, faces }), 'utf-8');

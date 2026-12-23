@@ -15,7 +15,7 @@ scenes:
       url: chatgpt.com
       title: ChatGPT
 
-  # 2. The result: the first page of the saved PDF (Word in Hindi, see prep.mjs).
+  # 2. The result: the first page of the saved PDF.
   - canvas:
       size: [1280, 800]
       elements:
