@@ -1,7 +1,8 @@
 # Submitting to Microsoft Edge Add-ons
 
 Edge takes the Chrome zip unchanged. Texts come from the files below; none of them may
-name another browser (Edge policy 1.1.2), and today none does.
+name another browser (Edge policy 1.1.2), and today none does. A link needs a space on each
+side: Edge reads a full-width bracket after it as part of the link and refuses the text.
 
 ## Before the first submission (owner)
 
@@ -15,10 +16,12 @@ name another browser (Edge policy 1.1.2), and today none does.
 |---|---|---|
 | Availability | Visibility, markets | Public, all markets |
 | Properties | Category | Productivity |
-| Properties | Privacy policy, website, support | as in `listing.md` § Identity |
-| Privacy | Single purpose, permissions, remote code, data usage | as in `listing.md` |
+| Properties | Website, support | as in `listing.md` § Identity |
+| Privacy | Single purpose, permissions, remote code (No), data usage, privacy policy link | as in `listing.md` |
+| Privacy | The three "I certify" statements | the owner ticks them; Publish stays off until then |
 | Store listing | Languages | the 19 in the package |
 | Store listing | Description (250 to 10,000 characters) | `docs/store-listings/chrome-description/<locale>.txt` |
+| Store listing | Video | the YouTube link used on the Chrome Web Store |
 | Store listing | Logo (300x300) | `docs/store-listings/edge/logo-300.png`, then **Duplicate** to every language |
 | Store listing | Small tile 440x280, large tile 1400x560 | `store/` on the `demo` branch |
 | Store listing | Screenshots (up to 6, 1280x800) | `docs/store-listings/screenshots/<locale>/` |
@@ -36,6 +39,8 @@ AI chat backup
 ```
 
 ## Notes for certification
+
+For the reviewers, if Edge asks for them (the draft pages had no field on 23 Dec 2026).
 
 ```
 Network use: the extension has no backend and no analytics. The only requests go to the
@@ -55,7 +60,7 @@ conversation, click the toolbar icon, choose a format and press Save.
 ## After it is published
 
 1. In Partner Center, **Publish API**: enable it and create an API key.
-2. Add the repository secrets `EDGE_PRODUCT_ID` (the GUID in the extension's overview, not
+2. Add the repository secrets `EDGE_PRODUCT_ID` (`839a8af8-d0e1-40e0-9b8d-0085ad347621`, not
    the store id), `EDGE_CLIENT_ID` and `EDGE_API_KEY`. The release workflow then submits
    every new version.
 3. Add the store link to the README.
