@@ -1,6 +1,6 @@
 /**
  * Fallback faces for the PDF (R-2c): characters the four embedded faces lack
- * (Latin Extended, Greek, Cyrillic, Chinese, Japanese, Korean).
+ * (Latin Extended, Greek, Cyrillic, Chinese, Japanese, Korean, Devanagari).
  *
  * jsPDF draws a whole string in one font and has no fallback of its own, so
  * this module does two things:
@@ -13,19 +13,21 @@
  *    and draws each run in a face that has its glyphs. Strings the embedded
  *    faces cover go straight to jsPDF, untouched.
  *
- * Scripts that need glyph shaping (Devanagari, Arabic, Hebrew) are not
- * shipped: jsPDF does not shape, so they keep the visible placeholder and the
- * popup's warning.
+ * jsPDF does not shape glyphs, which Devanagari needs: runs in a 'shaped' face
+ * go through `pdf-shaping.ts` instead. Arabic and Hebrew are not shipped (they
+ * also need right-to-left layout), so they keep the visible placeholder and
+ * the popup's warning.
  */
 
 import type { jsPDF, TextOptionsLight } from 'jspdf';
 import { embeddedFontRenders } from '../utils/pdf-characters';
+import type { PdfShaper } from './pdf-shaping';
 
 type Range = readonly [number, number];
 
 interface FaceEntry {
   id: string;
-  /** 'body', 'code', or 'cjk-sc' | 'cjk-jp' | 'cjk-kr'. */
+  /** 'body', 'code', 'cjk-sc' | 'cjk-jp' | 'cjk-kr', or 'shaped'. */
   group: string;
   /** Style slot -> file name, relative to the index. */
   files: Partial<Record<'normal' | 'bold' | 'italic', string>>;
@@ -39,6 +41,17 @@ interface FontIndex {
 const INDEX_PATH = 'fonts/pdf/index.json';
 const KANA = /[぀-ヿ]/u;
 const HANGUL = /[ᄀ-ᇿ㄰-㆏가-힯]/u;
+
+/** Zero-width (non-)joiner: picks a letter form in Devanagari, draws nothing. */
+const JOINER = /[\u200c\u200d]/u;
+
+/**
+ * What a line may not break inside: a Devanagari consonant cluster, or any
+ * character with the combining marks that follow it.
+ */
+const CLUSTER =
+  // eslint-disable-next-line security/detect-unsafe-regex -- each repetition starts at a consonant and the match never fails, so it cannot backtrack at length
+  /(?:[\u0915-\u0939\u0958-\u095f\u0978-\u097f]\u093c?\u094d[\u200c\u200d]?)*.[\p{M}\u200c\u200d]*/gsu;
 
 /** Where a character is allowed to break a line without a space (CJK). */
 const BREAKABLE = /[⺀-鿿가-힯豈-﫿＀-￯]/u;
@@ -82,11 +95,24 @@ export class PdfFontFallback {
   constructor(
     /** Faces in preference order, each already registered under its `id`. */
     private readonly faces: FaceEntry[],
-    private readonly primary: { body: string; code: string }
+    private readonly primary: { body: string; code: string },
+    /** Shapers of the 'shaped' faces, by `shaperKey`. */
+    private readonly shapers: ReadonlyMap<string, PdfShaper> = new Map()
   ) {}
 
   /** True when some registered face draws `cp`; the sanitizer keeps it. */
-  readonly covers = (cp: number): boolean => this.faceFor(cp, 'body') !== null;
+  readonly covers = (cp: number): boolean =>
+    this.faceFor(cp, 'body') !== null ||
+    (this.shapers.size > 0 && JOINER.test(String.fromCodePoint(cp)));
+
+  /** The shaper to draw `face` with, for scripts jsPDF cannot draw itself. */
+  shaperFor(face: string, style: string): PdfShaper | undefined {
+    return this.shapers.get(shaperKey(face, style));
+  }
+
+  private isShaped(face: string | null | undefined): boolean {
+    return this.faces.some((f) => f.id === face && f.group === 'shaped');
+  }
 
   /**
    * The face to draw `cp` with while `family` is the current font, or null
@@ -116,8 +142,12 @@ export class PdfFontFallback {
     const out: { text: string; face: string | null }[] = [];
     for (const char of text) {
       const cp = char.codePointAt(0) ?? 0;
-      const face = cp < 0x80 || embeddedFontRenders(char) ? null : this.faceFor(cp, family);
       const last = out[out.length - 1];
+      if (last && JOINER.test(char) && this.isShaped(last.face)) {
+        last.text += char;
+        continue;
+      }
+      const face = cp < 0x80 || embeddedFontRenders(char) ? null : this.faceFor(cp, family);
       if (last?.face === face) last.text += char;
       else out.push({ text: char, face });
     }
@@ -135,6 +165,8 @@ export class PdfFontFallback {
     return style in files ? style : 'normal';
   }
 }
+
+const shaperKey = (face: string, style: string): string => `${face}/${style}`;
 
 /**
  * Fetch and register the fallback faces `text` needs. Resolves to null when
@@ -184,6 +216,8 @@ export async function loadFallbackFonts(
     if (needed.size === 0) return null;
 
     const faces = ordered.filter((f) => needed.has(f));
+    const shaping = faces.some((f) => f.group === 'shaped') ? await import('./pdf-shaping') : null;
+    const shapers = new Map<string, PdfShaper>();
     await Promise.all(
       faces.flatMap((face) =>
         Object.entries(face.files).map(async ([style, file]) => {
@@ -191,12 +225,16 @@ export async function loadFallbackFonts(
           if (!url) throw new Error(`no URL for ${file}`);
           const response = await fetch(url);
           if (!response.ok) throw new Error(`${file}: HTTP ${String(response.status)}`);
-          doc.addFileToVFS(file, toBase64(await response.arrayBuffer()));
+          const bytes = await response.arrayBuffer();
+          doc.addFileToVFS(file, toBase64(bytes));
           doc.addFont(file, face.id, style);
+          if (shaping && face.group === 'shaped') {
+            shapers.set(shaperKey(face.id, style), new shaping.PdfShaper(bytes));
+          }
         })
       )
     );
-    return new PdfFontFallback(faces, primary);
+    return new PdfFontFallback(faces, primary, shapers);
   } catch (error) {
     console.warn('[PDF Exporter] Fallback fonts unavailable:', error);
     return null;
@@ -217,28 +255,44 @@ export function installFallback(doc: jsPDF, fallback: PdfFontFallback): void {
     return { family: font.fontName, style: font.fontStyle };
   };
 
-  const runWidth = (value: string): number => {
+  /** The font size in document units. */
+  const em = () => doc.getFontSize() / doc.internal.scaleFactor;
+
+  /**
+   * Width of one run, drawn at (x, y) first when a position is given.
+   * Leaves the current font as it found it.
+   */
+  const layRun = (
+    run: { text: string; face: string | null },
+    at?: { x: number; y: number; options: TextOptionsLight }
+  ): number => {
     const { family, style } = current();
-    if (!fallback.needs(value, family)) return getTextWidth(value);
-    let width = 0;
-    for (const run of fallback.runs(value, family)) {
-      if (run.face) doc.setFont(run.face, fallback.styleIn(run.face, style));
-      width += getTextWidth(run.text);
-      if (run.face) doc.setFont(family, style);
+    const faceStyle = run.face ? fallback.styleIn(run.face, style) : style;
+    if (run.face) doc.setFont(run.face, faceStyle);
+    const shaper = run.face ? fallback.shaperFor(run.face, faceStyle) : undefined;
+    if (at && shaper) {
+      shaper.draw(doc, run.text, at.x, at.y, em(), (chars, x, y) => text(chars, x, y, at.options));
+    } else if (at) {
+      text(run.text, at.x, at.y, at.options);
     }
+    const width = shaper ? shaper.shape(run.text).width * em() : getTextWidth(run.text);
+    if (run.face) doc.setFont(family, style);
     return width;
   };
 
+  const runWidth = (value: string): number => {
+    const { family } = current();
+    if (!fallback.needs(value, family)) return getTextWidth(value);
+    return fallback.runs(value, family).reduce((width, run) => width + layRun(run), 0);
+  };
+
   const drawLine = (line: string, x: number, y: number, options?: TextOptionsLight) => {
-    const { family, style } = current();
+    const { family } = current();
     const { align, maxWidth: _maxWidth, ...rest } = options ?? {};
     const total = runWidth(line);
     let cursor = align === 'center' ? x - total / 2 : align === 'right' ? x - total : x;
     for (const run of fallback.runs(line, family)) {
-      if (run.face) doc.setFont(run.face, fallback.styleIn(run.face, style));
-      text(run.text, cursor, y, rest);
-      cursor += getTextWidth(run.text);
-      if (run.face) doc.setFont(family, style);
+      cursor += layRun(run, { x: cursor, y, options: rest });
     }
   };
 
@@ -305,9 +359,10 @@ export function wrap(paragraph: string, width: number, measure: (s: string) => n
       line = word;
       continue;
     }
-    // A single word wider than the line breaks by character, never right
+    // A single word wider than the line breaks by character (or by Devanagari
+    // cluster, which is drawn as one shape), never right
     // before punctuation that must not start a line.
-    const chars = [...word];
+    const chars = word.match(CLUSTER) ?? [];
     chars.forEach((char, i) => {
       const next = chars[i + 1];
       const keepWithNext = next !== undefined && NO_LINE_START.test(next);

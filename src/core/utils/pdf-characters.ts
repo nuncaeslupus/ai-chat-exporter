@@ -302,6 +302,12 @@ export function sanitizeTextForPDF(
   // Then strip any remaining emojis that weren't in our replacement map
   sanitized = stripRemainingEmojis(sanitized, renders);
 
+  // A joiner only means something after a Devanagari letter. Elsewhere (what is
+  // left of an emoji sequence) it has no glyph and jsPDF would cut the text there.
+  if (renders('\u200d')) {
+    sanitized = sanitized.replace(/(?<![\u0900-\u097f][\u200c\u200d]*)[\u200c\u200d]/gu, '');
+  }
+
   // EXP-2: anything still uncovered by the embedded faces (CJK, Arabic,
   // Hebrew, Cyrillic, ...) would otherwise reach jsPDF as a codepoint with no
   // cmap entry and vanish from the content stream — no glyph, no error, no

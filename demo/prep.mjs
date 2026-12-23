@@ -121,11 +121,7 @@ const photograph = async (locale) => {
   page1(saved.pdf, "pdf");
   execFileSync("soffice", ["--headless", "--convert-to", "pdf", "--outdir", tmp, saved.docx], { stdio: "ignore" });
   page1(join(tmp, "lisbon.pdf"), "docx");
-  // The PDF exporter has no Devanagari font (it draws "?"), so Hindi shows the Word page large
-  // and the English PDF small.
-  const noPdfFont = locale === "hi";
-  if (noPdfFont) copyFileSync(join(build, "en/pdf.png"), join(out, "pdf.png"));
-  copyFileSync(join(out, noPdfFont ? "docx.png" : "pdf.png"), join(out, "page.png"));
+  copyFileSync(join(out, "pdf.png"), join(out, "page.png"));
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 640, height: 640 }, deviceScaleFactor: 2 });
   await page.goto(pathToFileURL(saved.html).href);
