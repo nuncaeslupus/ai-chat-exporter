@@ -65,8 +65,9 @@ describe('amo-previews', () => {
     };
     const { caption } = patch;
     expect(caption['en-US']).toBe('Save or print your AI chats');
-    expect(Object.keys(caption)).toEqual(
-      expect.arrayContaining(['es-ES', 'de', 'fr', 'ja', 'zh-CN'])
+    // AMO refuses the whole caption if it holds a language it has no listings in (ca, hi, id).
+    expect(Object.keys(caption).sort()).toEqual(
+      'de en-US es-ES fr it ja ko nl pl pt-BR pt-PT tr uk vi zh-CN zh-TW'.split(' ')
     );
     expect(calls.slice(-2)).toEqual(['DELETE /previews/1/', 'DELETE /previews/2/']);
   });
