@@ -18,6 +18,10 @@ being a changelog nobody reads.
 
 Format: `## [X.Y.Z] - YYYY-MM-DD`, newest first, plain bullets below.
 
+## [5.69.2] - 2026-12-22
+
+- **`showcase` now tells the agent to run `reelspec guide` before writing or redoing a demo video.** The command prints reelspec's promo guide in the terminal, so the plan comes first even when nobody opens the link. The online copy stays as the fallback when uv cannot run. The `make demo` example no longer mentions a `demo/prep.py` file that the scaffold never writes.
+
 ## [5.69.1] - 2026-12-22
 
 - **`showcase` now plans the demo video before writing it.** Its storyboard reference links reelspec's promo guide: read the repo, choose 3 to 5 features, agree a plain-words outline with the user, then build. The general advice lives only there; the rules specific to a README GIF stay in the skill.
