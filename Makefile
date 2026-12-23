@@ -74,19 +74,22 @@ chrome: ## Launch headless Chrome with the unpacked extension (CDP on $(CDP_PORT
 hero: ## Redraw the README banner, docs/hero.svg and docs/hero.png (needs Chromium)
 	uv run --with pillow python scripts/hero.py
 
-REELSPEC ?= git+https://github.com/nuncaeslupus/reelspec@3da0c16242bc60a531b0af1030430c82e207499b
+REELSPEC ?= git+https://github.com/nuncaeslupus/reelspec@fb69317f3b560169a77abc6debeaeb9be6ee9ecc
 
 demo: ## Render the README promo video (demo/demo.gif + demo.mp4, reelspec) and the store art (needs uv, ffmpeg, openssl, poppler, libreoffice)
 	uvx --from $(REELSPEC) reelspec render demo/board.yaml --format gif -o demo/demo
 	uvx --from $(REELSPEC) reelspec render demo/board.yaml --preset youtube --format mp4 -o demo/demo
 	pnpm install --frozen-lockfile
-	pnpm build:chrome
-	node demo/prep.mjs
-	bash demo/store.sh
+	rm -rf demo/build
+	$(MAKE) store-assets
 
 store-assets: ## Store screenshots (5 x 1280x800), small promo tile (440x280), marquee (1400x560) in demo/build/store/
-	@test -f demo/build/chat.png || { pnpm build:chrome && node demo/prep.mjs; }
-	bash demo/store.sh
+	@test -f demo/build/chat-popup.png || { pnpm build:chrome && node demo/prep.mjs; }
+	uvx --from $(REELSPEC) reelspec pictures demo/store.yaml -o demo/build/pictures
+	mkdir -p demo/build/store
+	cp demo/build/pictures/chrome/screenshot-*.png demo/build/store/
+	cp demo/build/pictures/chrome/promo-small.png demo/build/store/promo-small-440x280.png
+	cp demo/build/pictures/chrome/promo-marquee.png demo/build/store/promo-marquee-1400x560.png
 
 clean: ## Remove build output
 	rm -rf dist build/.vite

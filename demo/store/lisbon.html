@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- The invented conversation of the store pictures, in ChatGPT's markup (demo/prep.mjs serves it
+     as chatgpt.com on this machine only). Styling only affects the photograph of the page. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Weekend in Lisbon</title>
+    <style>
+      body { font: 17px/1.6 Inter, system-ui, sans-serif; background: #fff; color: #1f2937; margin: 0; }
+      main { width: 600px; margin: 0 0 0 44px; padding: 26px 0; }
+      h2 { font-size: 24px; line-height: 1.3; margin: 0 0 10px; }
+      h3 { font-size: 19px; margin: 18px 0 6px; }
+      p { margin: 0 0 12px; }
+      [data-turn='user'] { width: fit-content; background: #f1f1f1; border-radius: 18px; padding: 9px 18px; margin: 0 0 20px auto; }
+      table { border-collapse: collapse; margin: 0 0 14px; }
+      th, td { border-bottom: 1px solid #d9dee2; padding: 9px 22px 9px 0; text-align: left; }
+      pre { background: #f6f6f6; border-radius: 12px; padding: 14px; }
+      ::-webkit-scrollbar { display: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <article data-turn="user" data-testid="conversation-turn-1"><div data-message-author-role="user" data-message-id="m1"><div class="whitespace-pre-wrap">Plan a weekend in Lisbon</div></div></article>
+      <article data-turn="assistant" data-testid="conversation-turn-2"><div data-message-author-role="assistant" data-message-id="m2" data-message-model-slug="gpt-5-5"><div class="markdown prose">
+        <h2>Two days in Lisbon</h2>
+        <p>An easy pace, mostly <strong>on foot</strong>, with a tram ride and one evening of music.</p>
+        <table><thead><tr><th>Day</th><th>Morning</th><th>Afternoon</th><th>Evening</th></tr></thead><tbody><tr><td>Saturday</td><td>Alfama</td><td>Tram 28</td><td>Live fado</td></tr><tr><td>Sunday</td><td>Belém</td><td>River walk</td><td>Sunset view</td></tr></tbody></table>
+        <h3>Before you go</h3>
+        <ul><li>Book the fado dinner a week ahead</li><li>Start Belém early, before the queues</li><li>Wear shoes with grip: the hills are steep</li></ul>
+      </div></div></article>
+      <article data-turn="user" data-testid="conversation-turn-3"><div data-message-author-role="user" data-message-id="m3"><div class="whitespace-pre-wrap">What will it cost for three friends?</div></div></article>
+      <article data-turn="assistant" data-testid="conversation-turn-4"><div data-message-author-role="assistant" data-message-id="m4" data-message-model-slug="gpt-5-5"><div class="markdown prose">
+        <p>A rough budget for the three of you, to adjust with real prices:</p>
+        <table><thead><tr><th>Item</th><th>Per person</th><th>Total</th></tr></thead><tbody><tr><td>Two nights</td><td>€90</td><td>€270</td></tr><tr><td>Food</td><td>€70</td><td>€210</td></tr><tr><td>Transport</td><td>€15</td><td>€45</td></tr></tbody></table>
+        <p>That is <strong>€175 each</strong>.</p>
+      </div></div></article>
+      <article data-turn="user" data-testid="conversation-turn-5"><div data-message-author-role="user" data-message-id="m5"><div class="whitespace-pre-wrap">Write a small script to split the bill</div></div></article>
+      <article data-turn="assistant" data-testid="conversation-turn-6"><div data-message-author-role="assistant" data-message-id="m6" data-message-model-slug="gpt-5-5"><div class="markdown prose">
+        <p>Put in what each friend paid, and it tells who owes what:</p>
+        <pre><div class="contain-inline-size rounded-md"><div class="flex items-center h-9">python</div><div class="overflow-y-auto p-4"><code class="whitespace-pre! language-python">paid = {"Ana": 270, "Leo": 210, "Mia": 45}
+share = sum(paid.values()) / len(paid)
+
+for name, amount in paid.items():
+    print(name, round(amount - share, 2))</code></div></div></pre>
+      </div></div></article>
+      <article data-turn="user" data-testid="conversation-turn-7"><div data-message-author-role="user" data-message-id="m7"><div class="whitespace-pre-wrap">What should I pack?</div></div></article>
+      <article data-turn="assistant" data-testid="conversation-turn-8"><div data-message-author-role="assistant" data-message-id="m8" data-message-model-slug="gpt-5-5"><div class="markdown prose">
+        <ul><li>Comfortable shoes</li><li>A light jacket for the river wind</li><li>Sun cream and a refillable bottle</li></ul>
+      </div></div></article>
+    </main>
+  </body>
+</html>
