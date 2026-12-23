@@ -912,5 +912,21 @@
   "errorFileTooLarge": {
     "message": "此对话的文件太大，无法添加到 ZIP。",
     "description": "Several-chats page: This chat's file is too large to add to the ZIP."
+  },
+  "bulkDontSave": {
+    "message": "不保存",
+    "description": "Several-chats page, button after a stopped run: close without saving the finished files"
+  },
+  "bulkSaveFailed": {
+    "message": "无法创建 ZIP。请重试，或一次导出较少的聊天。",
+    "description": "Several-chats page: the ZIP could not be created"
+  },
+  "errorChatChanged": {
+    "message": "导出期间，该标签页中打开了另一个聊天。",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
+  "bulkListHint": {
+    "message": "只有聊天标签页在前台时，列表才会加载。",
+    "description": "Several-chats page, after \"Reading your chat list\""
   }
 }

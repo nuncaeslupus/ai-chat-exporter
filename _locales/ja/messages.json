@@ -912,5 +912,21 @@
   "errorFileTooLarge": {
     "message": "このチャットのファイルは大きすぎて ZIP に追加できません。",
     "description": "Several-chats page: This chat's file is too large to add to the ZIP."
+  },
+  "bulkDontSave": {
+    "message": "保存しない",
+    "description": "Several-chats page, button after a stopped run: close without saving the finished files"
+  },
+  "bulkSaveFailed": {
+    "message": "ZIP を作成できませんでした。もう一度試すか、一度にエクスポートするチャットを減らしてください。",
+    "description": "Several-chats page: the ZIP could not be created"
+  },
+  "errorChatChanged": {
+    "message": "エクスポート中に、そのタブで別のチャットが開かれました。",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
+  "bulkListHint": {
+    "message": "一覧は、チャットのタブが前面にある間だけ読み込まれます。",
+    "description": "Several-chats page, after \"Reading your chat list\""
   }
 }

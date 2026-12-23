@@ -244,7 +244,11 @@ export class StorageService {
   static async addExportedChats(keys: string[]): Promise<void> {
     try {
       const all = await this.getExportedChats();
-      for (const key of keys) all.add(key);
+      for (const key of keys) {
+        // To the end: exported again counts as new.
+        all.delete(key);
+        all.add(key);
+      }
       // The newest 10,000 are plenty, and keep the list far below the quota.
       await chrome.storage.local.set({ [STORAGE_KEYS.EXPORTED_CHATS]: [...all].slice(-10_000) });
     } catch (error) {

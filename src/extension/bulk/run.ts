@@ -17,8 +17,14 @@ import {
 import { MESSAGE_TYPES } from '../../shared/constants';
 import { sendTabMessage } from '../../shared/tab-messaging';
 
+/** A Blob, because the browser can keep those out of the page's memory. */
+export interface ReadyFile {
+  filename: string;
+  blob: Blob;
+}
+
 export interface RunResult {
-  files: { chat: ChatListItem; file: ChatFile }[];
+  files: { chat: ChatListItem; file: ReadyFile }[];
   failed: { chat: ChatListItem; reason: string }[];
   /** Exported, but the exporter warned that something may be missing. */
   partial: ChatListItem[];
@@ -30,6 +36,11 @@ export interface RunResult {
 const LOAD_TIMEOUT_MS = 45_000;
 /** Signed out or rate limited: going on would only fail for every other chat. */
 export const MAX_FAILURES_IN_A_ROW = 3;
+
+function toReadyFile({ filename, base64 }: ChatFile): ReadyFile {
+  const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+  return { filename, blob: new Blob([bytes]) };
+}
 
 /** Load `url` in the tab; resolves once that page (not the previous one) is loaded. */
 function navigate(tabId: number, url: string): Promise<void> {
@@ -97,7 +108,7 @@ export async function runExport(
     if (!response?.success || !response.data) throw new Error(response?.error ?? '');
     // A chat that finished after Stop was pressed is not part of the result.
     if (result.stopped) return;
-    result.files.push({ chat, file: response.data });
+    result.files.push({ chat, file: toReadyFile(response.data) });
     if (response.warning) result.partial.push(chat);
   };
 

@@ -120,6 +120,8 @@ export const ERROR_KEYS = {
   PRINT_POPUP_BLOCKED: 'errorPrintPopupBlocked',
   /** One chat's file is too big to hand to the several-chats page. */
   FILE_TOO_LARGE: 'errorFileTooLarge',
+  /** Another chat was opened in the tab while the several-chats page exported from it. */
+  CHAT_CHANGED: 'errorChatChanged',
   /** `getExporter(format)` returned nothing — should be unreachable from the popup's format list, kept as a defensive guard. */
   NO_EXPORTER: 'errorNoExporterForFormat',
 } as const;

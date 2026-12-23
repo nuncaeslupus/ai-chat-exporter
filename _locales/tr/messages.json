@@ -912,5 +912,21 @@
   "errorFileTooLarge": {
     "message": "Bu sohbetin dosyası ZIP'e eklenemeyecek kadar büyük.",
     "description": "Several-chats page: This chat's file is too large to add to the ZIP."
+  },
+  "bulkDontSave": {
+    "message": "Kaydetme",
+    "description": "Several-chats page, button after a stopped run: close without saving the finished files"
+  },
+  "bulkSaveFailed": {
+    "message": "ZIP oluşturulamadı. Tekrar deneyin veya bir seferde daha az sohbet dışa aktarın.",
+    "description": "Several-chats page: the ZIP could not be created"
+  },
+  "errorChatChanged": {
+    "message": "Dışa aktarma sırasında o sekmede başka bir sohbet açıldı.",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
+  "bulkListHint": {
+    "message": "Liste yalnızca sohbet sekmesi öndeyken yüklenir.",
+    "description": "Several-chats page, after \"Reading your chat list\""
   }
 }

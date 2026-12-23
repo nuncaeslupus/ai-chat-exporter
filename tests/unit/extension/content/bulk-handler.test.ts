@@ -195,6 +195,42 @@ describe('export_chat_file', () => {
     expect(pipeline).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['stays on it', 'https://chatgpt.com/c/other'],
+    ['comes back', 'https://chatgpt.com/c/abc'],
+  ])('fails when the user opens another chat during the read and %s', async (_, endsOn) => {
+    const file = await pipeline('md', '');
+    pipeline.mockImplementationOnce(async () => {
+      setMockUrl('https://chatgpt.com/c/other');
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      setMockUrl(endsOn);
+      return file;
+    });
+    const failure = expect(answerBulkMessage(message, detect, pipeline)).rejects.toThrow(
+      'errorChatChanged'
+    );
+    await vi.runAllTimersAsync();
+    await failure;
+  });
+
+  it('fails when the user opens another chat while it is paused', async () => {
+    const file = await pipeline('md', '');
+    pipeline.mockClear();
+    pipeline.mockImplementationOnce(() => {
+      setHidden(true);
+      return Promise.resolve(file);
+    });
+    const failure = expect(answerBulkMessage(message, detect, pipeline)).rejects.toThrow(
+      'errorChatChanged'
+    );
+    await vi.advanceTimersByTimeAsync(10_000);
+    setMockUrl('https://chatgpt.com/c/other');
+    setHidden(false);
+    await vi.runAllTimersAsync();
+    await failure;
+    expect(pipeline).toHaveBeenCalledTimes(1);
+  });
+
   it('pauses in a hidden tab, and reads again what was read while hidden', async () => {
     hidden = true;
     const answer = answerBulkMessage(message, detect, pipeline);

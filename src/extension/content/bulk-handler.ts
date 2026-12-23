@@ -19,7 +19,7 @@ import { getMessage } from '../../shared/i18n';
 import type { MessageResponse, UserPreferences } from '../../shared/messages';
 import { hideBulkPanel, showBulkPanel, updateBulkPanel } from './bulk-panel';
 import { readChatList } from './chat-list';
-import { waitForChat, whenVisible } from './chat-ready';
+import { showsChat, waitForChat, whenVisible } from './chat-ready';
 
 export type ExportPipeline = (
   format: ExportFormat,
@@ -37,6 +37,8 @@ export type ExportPipeline = (
  * past this size is refused here with a reason instead of failing in transit.
  */
 const MAX_FILE_BYTES = 45 * 1024 * 1024;
+/** How often to check that the tab still shows the chat being read. */
+const ADDRESS_POLL_MS = 200;
 
 function blobToBase64(blob: Blob): Promise<string> {
   if (blob.size > MAX_FILE_BYTES) return Promise.reject(new Error(ERROR_KEYS.FILE_TOO_LARGE));
@@ -75,10 +77,34 @@ async function exportChatFile(
     throw new Error(ERROR_KEYS.NO_CONVERSATION);
   }
 
+  // The site switches chats without a page load, so a click in the sidebar would
+  // put another chat's messages under this title. Going back does not undo it.
+  let changed = false;
+  const checkAddress = (): void => {
+    changed ||= !showsChat(message.chatId);
+  };
+  const watch = setInterval(checkAddress, ADDRESS_POLL_MS);
+  try {
+    return await readChatFile(message, exportChat, () => {
+      checkAddress();
+      if (changed) throw new Error(ERROR_KEYS.CHAT_CHANGED);
+    });
+  } finally {
+    clearInterval(watch);
+  }
+}
+
+/** `assertSameChat` throws once the tab has shown another chat. */
+async function readChatFile(
+  message: ExportChatFileMessage,
+  exportChat: ExportPipeline,
+  assertSameChat: () => void
+): Promise<MessageResponse<ChatFile>> {
   // Older messages only load while the tab is in front. If the user looked
   // away meanwhile the result may be short, so it is read again.
   for (;;) {
     await whenVisible();
+    assertSameChat();
     let wasHidden = false;
     const onChange = (): void => {
       wasHidden = true;
@@ -89,6 +115,7 @@ async function exportChatFile(
         message.format,
         message.title
       );
+      assertSameChat();
       if (!wasHidden) {
         const filename = FilenameService.buildFilename(
           prefs,

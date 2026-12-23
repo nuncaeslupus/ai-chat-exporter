@@ -912,5 +912,21 @@
   "errorFileTooLarge": {
     "message": "El fitxer d'aquest xat és massa gran per afegir-lo al ZIP.",
     "description": "Several-chats page: This chat's file is too large to add to the ZIP."
+  },
+  "bulkDontSave": {
+    "message": "No desis",
+    "description": "Several-chats page, button after a stopped run: close without saving the finished files"
+  },
+  "bulkSaveFailed": {
+    "message": "No s'ha pogut crear el ZIP. Torna-ho a provar o exporta menys xats alhora.",
+    "description": "Several-chats page: the ZIP could not be created"
+  },
+  "errorChatChanged": {
+    "message": "S'ha obert un altre xat en aquella pestanya durant l'exportació.",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
+  "bulkListHint": {
+    "message": "La llista només es carrega mentre la pestanya del xat és al davant.",
+    "description": "Several-chats page, after \"Reading your chat list\""
   }
 }

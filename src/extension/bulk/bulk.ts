@@ -68,6 +68,8 @@ let cleared: Set<string> | null = null;
 let lastClicked: string | null = null;
 let format: ExportFormat = FALLBACK_EXPORT_FORMAT;
 let running = false;
+/** Finished files that exist only in this page until they are saved. */
+let unsaved = false;
 
 const defaultName = (): string =>
   getMessage('bulkDefaultName', platform ? getPlatformName(platform) : '');
@@ -157,11 +159,32 @@ function addDialogList(heading: string, items: string[]): void {
   byId('dialog-lists').append(make('h3', '', heading), rows);
 }
 
+/** Save the finished files; if that fails they stay here for another try. */
 async function saveZip(result: RunResult): Promise<void> {
+  running = true;
+  unsaved = true;
+  for (const button of dialog.querySelectorAll('button')) button.disabled = true;
+  try {
+    const savedAs = await downloadZip(result);
+    unsaved = false;
+    const saved = new Set(result.files.map(({ chat }) => chat.id));
+    for (const chat of chats) chat.exportedBefore ||= saved.has(chat.id);
+    await StorageService.addExportedChats([...saved].map((id) => `${platform ?? ''}:${id}`));
+    showResult(result, savedAs);
+  } catch (error) {
+    console.error('Could not save the ZIP:', error);
+    showResult(result, undefined, getMessage('bulkSaveFailed'));
+  } finally {
+    running = false;
+  }
+}
+
+/** Returns the name it was saved under. */
+async function downloadZip(result: RunResult): Promise<string> {
   const zip = new JSZip();
   const taken = new Set<string>();
   for (const { file } of result.files) {
-    zip.file(uniqueName(file.filename, taken), file.base64, { base64: true });
+    zip.file(uniqueName(file.filename, taken), file.blob);
   }
   const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
   const link = document.createElement('a');
@@ -172,24 +195,23 @@ async function saveZip(result: RunResult): Promise<void> {
   setTimeout(() => {
     URL.revokeObjectURL(link.href);
   }, 60_000);
-
-  const saved = new Set(result.files.map(({ chat }) => chat.id));
-  for (const chat of chats) chat.exportedBefore ||= saved.has(chat.id);
-  await StorageService.addExportedChats([...saved].map((id) => `${platform ?? ''}:${id}`));
-  showResult(result, link.download);
+  return link.download;
 }
 
-/** `savedAs` is missing while a stopped run still waits for "Save what's ready". */
-function showResult(result: RunResult, savedAs?: string): void {
+/** `savedAs` is missing while the finished files still wait for "Save what's ready". */
+function showResult(result: RunResult, savedAs?: string, problem = ''): void {
+  unsaved = savedAs === undefined && result.files.length > 0;
   const close = {
-    label: getMessage('bulkClose'),
-    primary: savedAs !== undefined || result.files.length === 0,
+    label: getMessage(unsaved ? 'bulkDontSave' : 'bulkClose'),
+    primary: !unsaved,
     onClick: () => {
+      unsaved = false;
       dialog.close();
     },
   };
   const buttons = [close];
-  if (result.failed.length > 0) {
+  // Not before the files are saved: it closes the only place that holds them.
+  if (result.failed.length > 0 && !unsaved) {
     buttons.unshift({
       label: getMessage('bulkSelectFailed'),
       primary: false,
@@ -203,7 +225,7 @@ function showResult(result: RunResult, savedAs?: string): void {
       },
     });
   }
-  if (savedAs === undefined && result.files.length > 0) {
+  if (unsaved) {
     buttons.push({
       label: getMessage('bulkSaveReady'),
       primary: true,
@@ -214,15 +236,18 @@ function showResult(result: RunResult, savedAs?: string): void {
     savedAs === undefined
       ? getMessageWithValues('bulkStopped', result.files.length)
       : getMessageWithValues('bulkDone', result.files.length),
-    savedAs ?? '',
+    savedAs ?? problem,
     buttons
   );
   addDialogList(
     getMessageWithValues('bulkFailed', result.failed.length),
     result.failed.map(({ chat, reason }) => {
-      // Known reasons are locale keys; anything else is a browser message.
+      // Known reasons are locale keys. Anything else is a browser message in
+      // English, which comes back unchanged and is no use to the reader.
       const text = getMessage(reason);
-      return text ? `${chat.title}: ${text}` : chat.title;
+      if (text !== reason) return `${chat.title}: ${text}`;
+      console.error(`Could not export "${chat.id}":`, reason);
+      return chat.title;
     })
   );
   addDialogList(
@@ -268,18 +293,20 @@ async function startExport(): Promise<void> {
       partial: [],
       stopped: true,
     };
-  } finally {
-    running = false;
   }
-  await activateThisTab();
-  if (result.stopped || result.files.length === 0) showResult(result);
-  else await saveZip(result);
+  await activateThisTab().catch(() => undefined);
+  if (result.stopped || result.files.length === 0) {
+    running = false;
+    showResult(result);
+  } else {
+    await saveZip(result);
+  }
 }
 
 async function loadChats(): Promise<void> {
   byId('retry').hidden = true;
   byId('empty').hidden = false;
-  byId('empty-text').textContent = getMessage('bulkListing', '');
+  byId('empty-text').textContent = `${getMessage('bulkListing', '')} ${getMessage('bulkListHint')}`;
   const tabId = Number(new URLSearchParams(location.search).get('tab'));
   let found: ChatListItem[] = [];
   try {
@@ -372,13 +399,17 @@ function listen(): void {
   });
   exportButton.addEventListener('click', () => void startExport());
   byId('retry').addEventListener('click', () => void loadChats());
-  // Escape must not hide a run that is still going.
+  // Escape must not hide a run that is still going, nor drop unsaved files.
   dialog.addEventListener('cancel', (event) => {
-    if (running) event.preventDefault();
+    if (running || unsaved) event.preventDefault();
   });
-  dialog.addEventListener('close', renderList);
+  dialog.addEventListener('close', () => {
+    // Chrome closes it on a second Escape whatever "cancel" says.
+    if (running || unsaved) dialog.showModal();
+    else renderList();
+  });
   window.addEventListener('beforeunload', (event) => {
-    if (running) event.preventDefault();
+    if (running || unsaved) event.preventDefault();
   });
   const showSuffix = (): void => {
     byId('zip-suffix').textContent = zipSuffix(new Date());

@@ -912,5 +912,21 @@
   "errorFileTooLarge": {
     "message": "Tệp của cuộc trò chuyện này quá lớn để thêm vào ZIP.",
     "description": "Several-chats page: This chat's file is too large to add to the ZIP."
+  },
+  "bulkDontSave": {
+    "message": "Không lưu",
+    "description": "Several-chats page, button after a stopped run: close without saving the finished files"
+  },
+  "bulkSaveFailed": {
+    "message": "Không thể tạo tệp ZIP. Hãy thử lại hoặc xuất ít cuộc trò chuyện hơn mỗi lần.",
+    "description": "Several-chats page: the ZIP could not be created"
+  },
+  "errorChatChanged": {
+    "message": "Một cuộc trò chuyện khác đã được mở trong thẻ đó khi đang xuất.",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
+  "bulkListHint": {
+    "message": "Danh sách chỉ tải khi thẻ trò chuyện đang ở phía trước.",
+    "description": "Several-chats page, after \"Reading your chat list\""
   }
 }

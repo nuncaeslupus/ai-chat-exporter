@@ -912,5 +912,21 @@
   "errorFileTooLarge": {
     "message": "Plik tego czatu jest za duży, aby dodać go do ZIP.",
     "description": "Several-chats page: This chat's file is too large to add to the ZIP."
+  },
+  "bulkDontSave": {
+    "message": "Nie zapisuj",
+    "description": "Several-chats page, button after a stopped run: close without saving the finished files"
+  },
+  "bulkSaveFailed": {
+    "message": "Nie udało się utworzyć pliku ZIP. Spróbuj ponownie lub eksportuj mniej czatów naraz.",
+    "description": "Several-chats page: the ZIP could not be created"
+  },
+  "errorChatChanged": {
+    "message": "Podczas eksportu w tej karcie otwarto inny czat.",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
+  "bulkListHint": {
+    "message": "Lista wczytuje się tylko wtedy, gdy karta czatu jest na wierzchu.",
+    "description": "Several-chats page, after \"Reading your chat list\""
   }
 }

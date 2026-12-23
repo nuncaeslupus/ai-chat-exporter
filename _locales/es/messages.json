@@ -912,5 +912,21 @@
   "errorFileTooLarge": {
     "message": "El archivo de este chat es demasiado grande para añadirlo al ZIP.",
     "description": "Several-chats page: This chat's file is too large to add to the ZIP."
+  },
+  "bulkDontSave": {
+    "message": "No guardar",
+    "description": "Several-chats page, button after a stopped run: close without saving the finished files"
+  },
+  "bulkSaveFailed": {
+    "message": "No se pudo crear el ZIP. Inténtalo de nuevo o exporta menos chats a la vez.",
+    "description": "Several-chats page: the ZIP could not be created"
+  },
+  "errorChatChanged": {
+    "message": "Se abrió otro chat en esa pestaña durante la exportación.",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
+  "bulkListHint": {
+    "message": "La lista solo se carga mientras la pestaña del chat está delante.",
+    "description": "Several-chats page, after \"Reading your chat list\""
   }
 }

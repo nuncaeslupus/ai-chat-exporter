@@ -912,5 +912,21 @@
   "errorFileTooLarge": {
     "message": "此對話的檔案太大，無法加入 ZIP。",
     "description": "Several-chats page: This chat's file is too large to add to the ZIP."
+  },
+  "bulkDontSave": {
+    "message": "不儲存",
+    "description": "Several-chats page, button after a stopped run: close without saving the finished files"
+  },
+  "bulkSaveFailed": {
+    "message": "無法建立 ZIP。請再試一次，或一次匯出較少的聊天。",
+    "description": "Several-chats page: the ZIP could not be created"
+  },
+  "errorChatChanged": {
+    "message": "匯出期間，該分頁開啟了另一個聊天。",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
+  "bulkListHint": {
+    "message": "只有聊天分頁在最前面時，清單才會載入。",
+    "description": "Several-chats page, after \"Reading your chat list\""
   }
 }

@@ -33,6 +33,9 @@ export function whenVisible(doc: Document = document): Promise<void> {
   });
 }
 
+/** A deleted chat sends the browser to the home page, and the user can click another one. */
+export const showsChat = (chatId: string): boolean => window.location.href.includes(chatId);
+
 /** Whether the messages of `chatId` are on the page and have stopped changing. */
 export async function waitForChat(
   chatId: string,
@@ -43,10 +46,7 @@ export async function waitForChat(
   let stable = 0;
   for (let waited = 0; waited < READY_TIMEOUT_MS; waited += POLL_MS) {
     await whenVisible(doc);
-    // A deleted chat sends the browser to the home page: never export that.
-    const pairs = window.location.href.includes(chatId)
-      ? (detect()?.parse().conversation?.pairs ?? [])
-      : [];
+    const pairs = showsChat(chatId) ? (detect()?.parse().conversation?.pairs ?? []) : [];
     const seen = pairs.map((p) => p.question.content.length + p.answer.content.length).join();
     stable = pairs.length > 0 && seen === last ? stable + 1 : 0;
     last = seen;

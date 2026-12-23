@@ -111,7 +111,10 @@ afterEach(() => {
 });
 
 const done = (picked: typeof chats, extra: Partial<RunResult> = {}): RunResult => ({
-  files: picked.map((chat) => ({ chat, file: { filename: 'Same.md', base64: btoa(chat.title) } })),
+  files: picked.map((chat) => ({
+    chat,
+    file: { filename: 'Same.md', blob: new Blob([chat.title]) },
+  })),
   failed: [],
   partial: [],
   stopped: false,
@@ -226,6 +229,85 @@ describe('several-chats page', () => {
     expect($('#dialog-lists').textContent).toContain('Trip to Japan');
     $('#dialog-buttons .link').click();
     expect(tickedTitles()).toEqual(['Trip to Japan']);
+  });
+
+  it('keeps finished files until they are saved or refused', async () => {
+    runExport.mockResolvedValue(
+      done([chats[0]!], { stopped: true, failed: [{ chat: chats[1]!, reason: 'network down' }] })
+    );
+    await openPage();
+    $('#select-all').click();
+    $('#export').click();
+    await vi.waitFor(() => {
+      expect($('#dialog-title').textContent).toBe('bulkStopped');
+    });
+    const buttons = (): (string | null)[] =>
+      [...document.querySelectorAll('#dialog-buttons button')].map((b) => b.textContent);
+    // No "Select the failed ones" yet: it would drop the finished file.
+    expect(buttons()).toEqual(['bulkDontSave', 'bulkSaveReady']);
+    // A browser's own message is not shown.
+    expect($('#dialog-lists li').textContent).toBe('Trip to Japan');
+
+    const escape = new Event('cancel', { cancelable: true });
+    $('#dialog').dispatchEvent(escape);
+    expect(escape.defaultPrevented).toBe(true);
+    $<HTMLDialogElement>('#dialog').close();
+    expect($('#dialog').hasAttribute('open')).toBe(true);
+    const leave = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leave);
+    expect(leave.defaultPrevented).toBe(true);
+
+    $('#dialog-buttons .primary').click();
+    await vi.waitFor(() => {
+      expect(buttons()).toEqual(['bulkSelectFailed', 'bulkClose']);
+    });
+    expect(downloads).toHaveLength(1);
+    $('#dialog-buttons .primary').click();
+    expect($('#dialog').hasAttribute('open')).toBe(false);
+  });
+
+  it('offers the files again when the ZIP cannot be made', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(JSZip.prototype, 'generateAsync').mockRejectedValueOnce(
+      new RangeError('Array buffer allocation failed')
+    );
+    runExport.mockResolvedValue(done([chats[0]!]));
+    await openPage();
+    box('Soup recipe').click();
+    $('#export').click();
+    await vi.waitFor(() => {
+      expect($('#dialog-text').textContent).toBe('bulkSaveFailed');
+    });
+    expect(downloads).toEqual([]);
+    expect(store.exported_chats).toBeUndefined();
+    $('#dialog-buttons .primary').click();
+    await vi.waitFor(() => {
+      expect($('#dialog-title').textContent).toBe('bulkDone');
+    });
+    expect(downloads).toHaveLength(1);
+  });
+
+  it('guards the page while the ZIP is being made', async () => {
+    let finish: (blob: Blob) => void = () => undefined;
+    const zipping = vi.spyOn(JSZip.prototype, 'generateAsync').mockReturnValueOnce(
+      new Promise<Blob>((resolve) => {
+        finish = resolve;
+      })
+    );
+    runExport.mockResolvedValue(done([chats[0]!]));
+    await openPage();
+    box('Soup recipe').click();
+    $('#export').click();
+    await vi.waitFor(() => {
+      expect(zipping).toHaveBeenCalled();
+    });
+    const leave = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leave);
+    expect(leave.defaultPrevented).toBe(true);
+    finish(new Blob(['zip']));
+    await vi.waitFor(() => {
+      expect($('#dialog-title').textContent).toBe('bulkDone');
+    });
   });
 
   it('says so when the run itself breaks', async () => {
