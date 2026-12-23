@@ -100,7 +100,7 @@
 
 💡 支援與意見回饋
 
-遇到問題或有建議？請造訪我們的 GitHub 存放庫（https://github.com/nuncaeslupus/ai-chat-exporter）回報問題或提出功能需求。
+遇到問題或有建議？請造訪我們的 GitHub 存放庫（ https://github.com/nuncaeslupus/ai-chat-exporter ）回報問題或提出功能需求。
 
 📝 版本歷史
 

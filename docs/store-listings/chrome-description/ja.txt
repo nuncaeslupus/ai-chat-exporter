@@ -100,7 +100,7 @@ AI との会話をプロ品質の書式で書き出せます。AI Chat Exporter 
 
 💡 サポートとフィードバック
 
-問題やご提案がありますか？バグの報告や機能のリクエストは GitHub リポジトリ（https://github.com/nuncaeslupus/ai-chat-exporter）へどうぞ。
+問題やご提案がありますか？バグの報告や機能のリクエストは GitHub リポジトリ（ https://github.com/nuncaeslupus/ai-chat-exporter ）へどうぞ。
 
 📝 バージョン履歴
 
