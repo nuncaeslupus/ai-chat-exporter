@@ -221,7 +221,7 @@ export class PdfExporter extends BaseExporter {
       this.registerFonts(doc);
       this.fallback = await loadFallbackFonts(
         doc,
-        JSON.stringify(structured) + this.interfaceText(structured),
+        { chat: JSON.stringify(structured), labels: this.interfaceText(structured) },
         this.fonts
       );
       if (this.fallback) installFallback(doc, this.fallback);

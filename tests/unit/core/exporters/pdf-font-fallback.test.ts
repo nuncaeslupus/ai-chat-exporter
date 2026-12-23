@@ -9,7 +9,11 @@ import { resolve } from 'path';
 import type { Conversation, QAPair } from '../../../../src/core/types';
 import { PdfExporter } from '../../../../src/core/exporters/pdf-exporter';
 import { wrap } from '../../../../src/core/exporters/pdf-font-fallback';
-import { applyLanguagePreference, resetLanguageOverride } from '../../../../src/shared/i18n';
+import {
+  applyLanguagePreference,
+  getMessage,
+  resetLanguageOverride,
+} from '../../../../src/shared/i18n';
 import { WARNING_KEYS } from '../../../../src/shared/constants';
 
 vi.mock('../../../../src/core/utils/image-loader', () => ({
@@ -135,8 +139,56 @@ describe.skipIf(!existsSync(resolve(FONTS, 'index.json')))('PDF fallback fonts',
       });
       expect(result.success).toBe(true);
       expect(result.warning).toBeUndefined();
+      const pdf = Buffer.from(await result.blob!.arrayBuffer()).toString('latin1');
+      const label = getMessage('metadataFieldPlatform');
+      expect(label).not.toMatch(/^[\x20-\x7e]*$/);
+      if (locale === 'hi') {
+        expect(pdf).toContain(`/ActualText <${utf16(label)}>`);
+      } else {
+        // Drawn through jsPDF, which records each character it drew (ToUnicode).
+        for (const char of label) expect(pdf).toContain(`><${utf16(char).slice(4)}>`);
+      }
     }
   );
+
+  it('keeps the Chinese faces for a Chinese chat saved from a Japanese interface', async () => {
+    await applyLanguagePreference('ja');
+    const { conversation, pairs } = conversationWith('这是中文');
+    const result = await new PdfExporter().export(conversation, pairs, {
+      format: 'pdf',
+      filename: 'chinese',
+      showMetaInfo: false,
+    });
+    const pdf = Buffer.from(await result.blob!.arrayBuffer()).toString('latin1');
+    // The index says which slice of each language has 中.
+    const index = JSON.parse(readFileSync(resolve(FONTS, 'index.json'), 'utf-8')) as {
+      faces: { id: string; group: string; ranges: [number, number][] }[];
+    };
+    const sliceOf = (group: string) =>
+      index.faces.find(
+        (f) => f.group === group && f.ranges.some(([a, b]) => a <= 0x4e2d && 0x4e2d <= b)
+      )?.id;
+    expect(pdf).toContain(`/FontName /${String(sliceOf('cjk-sc'))}\n`);
+  });
+
+  it('still draws the other scripts when the Devanagari font cannot be read', async () => {
+    const working = globalThis.fetch as unknown as (url: string) => Promise<Response>;
+    vi.stubGlobal('fetch', (url: string) =>
+      url.includes('devanagari') ? Promise.reject(new Error('gone')) : working(url)
+    );
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { conversation, pairs } = conversationWith('हिन्दी Привіт');
+    const result = await new PdfExporter().export(conversation, pairs, {
+      format: 'pdf',
+      filename: 'partial',
+      showMetaInfo: false,
+    });
+    warn.mockRestore();
+    expect(result.warning).toBe(WARNING_KEYS.PDF_UNSUPPORTED_SCRIPT);
+    const pdf = Buffer.from(await result.blob!.arrayBuffer()).toString('latin1');
+    expect(pdf).toContain('/FontName /body-cyrillic');
+    expect(pdf).not.toContain('/FontName /devanagari');
+  });
 
   it('keeps the warning for scripts with no font (Arabic)', async () => {
     const { conversation, pairs } = conversationWith('مرحبا');

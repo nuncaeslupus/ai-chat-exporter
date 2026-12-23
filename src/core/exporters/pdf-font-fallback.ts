@@ -40,6 +40,7 @@ interface FontIndex {
 
 const INDEX_PATH = 'fonts/pdf/index.json';
 const KANA = /[぀-ヿ]/u;
+const HAN = /\p{Script=Han}/u;
 const HANGUL = /[ᄀ-ᇿ㄰-㆏가-힯]/u;
 
 /** Zero-width (non-)joiner: picks a letter form in Devanagari, draws nothing. */
@@ -169,16 +170,17 @@ export class PdfFontFallback {
 const shaperKey = (face: string, style: string): string => `${face}/${style}`;
 
 /**
- * Fetch and register the fallback faces `text` needs. Resolves to null when
- * nothing is missing or the fonts cannot be read (tests, a damaged install):
- * the export then degrades to the placeholder, as before.
+ * Fetch and register the fallback faces the chat and the PDF's own labels need.
+ * A face that cannot be read (tests, a damaged install) is left out and its
+ * characters degrade to the placeholder; null when no face is left or needed.
  */
 export async function loadFallbackFonts(
   doc: jsPDF,
-  text: string,
+  { chat, labels }: { chat: string; labels: string },
   primary: { body: string; code: string },
   resolveUrl: (path: string) => string | null = defaultResolve
 ): Promise<PdfFontFallback | null> {
+  const text = chat + labels;
   const missing = new Set<number>();
   for (const char of text) {
     const cp = char.codePointAt(0) ?? 0;
@@ -190,10 +192,12 @@ export async function loadFallbackFonts(
   try {
     const index = (await (await fetch(indexUrl)).json()) as FontIndex;
     // Han characters are shared by Chinese, Japanese and Korean, but drawn
-    // differently; prefer the face of the language the text is written in.
-    const cjkOrder = KANA.test(text)
+    // differently; prefer the face of the language the chat is written in, and
+    // of the labels only when the chat has none of these scripts.
+    const written = [HAN, KANA, HANGUL].some((script) => script.test(chat)) ? chat : labels;
+    const cjkOrder = KANA.test(written)
       ? ['cjk-jp', 'cjk-sc', 'cjk-kr']
-      : HANGUL.test(text)
+      : HANGUL.test(written)
         ? ['cjk-kr', 'cjk-sc', 'cjk-jp']
         : ['cjk-sc', 'cjk-jp', 'cjk-kr'];
     const rank = (group: string) => {
@@ -215,25 +219,32 @@ export async function loadFallbackFonts(
     }
     if (needed.size === 0) return null;
 
-    const faces = ordered.filter((f) => needed.has(f));
-    const shaping = faces.some((f) => f.group === 'shaped') ? await import('./pdf-shaping') : null;
     const shapers = new Map<string, PdfShaper>();
-    await Promise.all(
-      faces.flatMap((face) =>
+    const load = async (face: FaceEntry): Promise<void> => {
+      const shaping = face.group === 'shaped' ? await import('./pdf-shaping') : null;
+      await Promise.all(
         Object.entries(face.files).map(async ([style, file]) => {
           const url = resolveUrl(`fonts/pdf/${file}`);
           if (!url) throw new Error(`no URL for ${file}`);
           const response = await fetch(url);
           if (!response.ok) throw new Error(`${file}: HTTP ${String(response.status)}`);
           const bytes = await response.arrayBuffer();
+          if (shaping) shapers.set(shaperKey(face.id, style), new shaping.PdfShaper(bytes));
           doc.addFileToVFS(file, toBase64(bytes));
           doc.addFont(file, face.id, style);
-          if (shaping && face.group === 'shaped') {
-            shapers.set(shaperKey(face.id, style), new shaping.PdfShaper(bytes));
-          }
         })
-      )
-    );
+      );
+    };
+    // One face that fails must not take the others with it.
+    const candidates = ordered.filter((f) => needed.has(f));
+    const results = await Promise.allSettled(candidates.map(load));
+    const faces = candidates.filter((face, i) => {
+      const result = results[i];
+      if (result?.status !== 'rejected') return true;
+      console.warn(`[PDF Exporter] Fallback font ${face.id} unavailable:`, result.reason);
+      return false;
+    });
+    if (faces.length === 0) return null;
     return new PdfFontFallback(faces, primary, shapers);
   } catch (error) {
     console.warn('[PDF Exporter] Fallback fonts unavailable:', error);
