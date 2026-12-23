@@ -54,7 +54,7 @@ function sidebar(total: number, pageSize: number, link: (i: number) => string): 
       set: (value: number) => {
         const max = Math.max(0, count * 30 - 100);
         const next = Math.min(value, max);
-        if (next !== top && next === max) setTimeout(add, 300);
+        if (next !== top && next === max && !hidden) setTimeout(add, 300);
         top = next;
       },
     },
@@ -111,6 +111,18 @@ describe('list_chats', () => {
     const found = (await answer).data as unknown[];
     expect(found.length).toBeGreaterThan(5);
     expect(found.length).toBeLessThan(100);
+  });
+
+  it('does not take a hidden tab for the end of the list', async () => {
+    setMockUrl('https://gemini.google.com/app');
+    sidebar(23, 5, (i) => `<a href="https://gemini.google.com/app/id${i}">Chat ${i}</a>`);
+    const answer = answerBulkMessage({ type: 'list_chats' }, () => null, never);
+    await vi.advanceTimersByTimeAsync(100);
+    setHidden(true);
+    await vi.advanceTimersByTimeAsync(10 * LIST_WAIT_MS);
+    setHidden(false);
+    await vi.runAllTimersAsync();
+    expect((await answer).data).toHaveLength(23);
   });
 
   it('answers with no chats when there is no list to read', async () => {

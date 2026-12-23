@@ -3,12 +3,13 @@
  *
  * Both sites load the list a page at a time as it is scrolled (checked live
  * 2026-12-23: ChatGPT about 5 chats per page, Gemini 20). Scrolling only loads
- * more while the tab is visible, which is why the caller keeps this tab in
- * front until the list is complete.
+ * more while the tab is visible: the caller keeps this tab in front, and the
+ * reading pauses if the user looks elsewhere.
  */
 
 import type { Platform } from '../../core/types';
 import type { ChatListItem } from '../../shared/bulk';
+import { whenVisible } from './chat-ready';
 
 interface ChatListSelectors {
   link: string;
@@ -85,6 +86,11 @@ export async function readChatList(
     for (let page = 0; page < MAX_LIST_PAGES && !isStopped(); page += 1) {
       const before = found.size;
       for (let waited = 0; waited < LIST_WAIT_MS && !isStopped(); waited += POLL_MS) {
+        if (doc.hidden) {
+          // Nothing loads in a hidden tab, which must not read as "no more chats".
+          await whenVisible(doc);
+          waited = 0;
+        }
         // Half way through, leave the bottom for one step: a page that missed
         // the first scroll only reacts to the next one.
         const nudge = Math.abs(waited - LIST_WAIT_MS / 2) < POLL_MS / 2;
