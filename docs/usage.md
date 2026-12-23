@@ -331,9 +331,9 @@ Right-click anywhere on a supported platform page:
 
 ### Batch Exporting
 
-On ChatGPT, Gemini and DeepSeek, one run exports as many chats as you pick, into one ZIP:
+One run exports as many chats as you pick, into one ZIP:
 1. Open the popup on any page of the site and click **Export several chats**
-2. Keep the chat tab in front while it reads your chat list from the sidebar
+2. Keep the chat tab in front while it reads your chat list
 3. Tick the chats you want. Ticks stay when you change the search, and
    **Review selection** shows only what you picked
 4. Name the ZIP (the date and time are always added), pick a format and click
@@ -343,9 +343,10 @@ Each chat is opened in a tab of its own, so a run takes a few seconds per chat.
 Keep that tab in front: sites only load older messages in a visible tab, and the
 run pauses while it is hidden. **Stop** keeps what is already exported.
 
-The list holds the chats the sidebar shows. Chats inside a ChatGPT project may
-not be there, and archived chats are not. On Claude, export each chat on its own,
-or a whole project from its project page.
+On ChatGPT, Gemini and DeepSeek, the list holds the chats the sidebar shows. Chats inside a
+ChatGPT project may not be there, and archived chats are not. On Claude, the list
+comes from your account's chat list. To get a whole Claude project as one
+document, export it from its project page.
 
 ### Integrating with Workflows
 
@@ -401,7 +402,7 @@ Use browser download management:
 ## FAQ
 
 ### Can I export multiple conversations at once?
-Yes, on ChatGPT, Gemini and DeepSeek: see [Batch Exporting](#batch-exporting).
+Yes: see [Batch Exporting](#batch-exporting).
 
 ### Can I export only part of a conversation?
 Yes. Open the popup's Content row and pick which Q&A exchanges to include;
@@ -437,9 +438,10 @@ Yes. **PDF** embeds them in the file. **HTML** and **Markdown** link to them at 
 ### Is my data sent to any servers?
 Your conversations are never sent to us — the extension has no backend, no analytics and no telemetry, and it sends nothing to any third party.
 
-It does make two kinds of request, both to the chat provider whose page you are already on:
+It does make three kinds of request, all to the chat provider whose page you are already on:
 
 - Exporting from **claude.ai** calls Claude's own API with your existing logged-in session, to fetch artifact content the page does not render in the DOM.
+- **Export several chats** on **claude.ai** asks the same API for your chat list. Only the ids and titles are used.
 - A **PDF** export downloads the conversation's own images from the provider so it can embed them.
 
 Full detail in [PRIVACY.md](PRIVACY.md).

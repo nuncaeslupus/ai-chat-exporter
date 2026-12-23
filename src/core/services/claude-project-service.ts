@@ -12,11 +12,16 @@
 import type { Conversation, QAPair } from '../types';
 import { escapeHtml } from '../utils/sanitize-html';
 
+export interface ClaudeChatName {
+  uuid: string;
+  name: string;
+}
+
 /** What the export needs from a project, already stripped of file contents. */
 export interface ClaudeProjectSummary {
   name: string;
   instructions: string;
-  chats: { uuid: string; name: string }[];
+  chats: ClaudeChatName[];
   files: string[];
 }
 
@@ -40,15 +45,28 @@ export function extractProjectId(url: string): string | null {
   }
 }
 
+const listIn = (value: unknown): unknown =>
+  Array.isArray(value) ? value : (value as { data?: unknown } | null)?.data;
+
+/** Whether the API answered with a list at all, in either of its spellings. */
+export const isApiList = (value: unknown): boolean => Array.isArray(listIn(value));
+
 /** The API answers some lists bare and some as `{ data: [...] }`. */
 function asList(value: unknown): Record<string, unknown>[] {
-  const list = Array.isArray(value) ? value : (value as { data?: unknown } | null)?.data;
+  const list = listIn(value);
   return Array.isArray(list)
     ? list.filter((item): item is Record<string, unknown> => typeof item === 'object' && !!item)
     : [];
 }
 
 const str = (value: unknown): string => (typeof value === 'string' ? value : '');
+
+/** The id and name of each chat in an API list, and nothing else about it. */
+export function toClaudeChatNames(conversations: unknown): ClaudeChatName[] {
+  return asList(conversations)
+    .map((chat) => ({ uuid: str(chat.uuid), name: str(chat.name) }))
+    .filter((chat) => chat.uuid !== '');
+}
 
 /**
  * Reduce the four project API responses to what the export uses. Runs in the
@@ -67,9 +85,7 @@ export function toClaudeProjectSummary(
   return {
     name: str(record.name),
     instructions: str(record.prompt_template).trim(),
-    chats: asList(conversations)
-      .map((chat) => ({ uuid: str(chat.uuid), name: str(chat.name) }))
-      .filter((chat) => chat.uuid !== ''),
+    chats: toClaudeChatNames(conversations),
     files: [...new Set(fileNames)],
   };
 }

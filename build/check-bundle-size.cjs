@@ -22,7 +22,9 @@ const { resolve, dirname, join } = require('path');
 // accepted; that is what turns the log line into a gate.
 // 80 -> 84 KB (2026-12-23): the graph was already at 79.5 KB and routing the
 // several-chats messages adds 1 KB; their handlers are a lazy chunk.
-const LIMIT_BYTES = 84 * 1024;
+// 84 -> 90 KB (2026-12-23): DeepSeek, a fourth parser. Every site loads all of
+// them; loading only the page's own is the way down when a fifth one comes.
+const LIMIT_BYTES = 90 * 1024;
 const ROOT = resolve(__dirname, '..');
 const TARGETS = ['dist/chrome', 'dist/firefox'];
 

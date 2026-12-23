@@ -17,7 +17,7 @@ import { isArtifactContent } from '../types';
 import type { MessageResponse } from '../../shared/messages';
 import { WARNING_KEYS } from '../../shared/constants';
 import { getMessage } from '../../shared/i18n';
-import type { ClaudeProjectSummary } from './claude-project-service';
+import type { ClaudeChatName, ClaudeProjectSummary } from './claude-project-service';
 
 /** The slice of Claude's `__NEXT_DATA__` blob this service reads. */
 interface NextData {
@@ -410,6 +410,22 @@ export class ClaudeApiService {
       return response.success && response.data ? response.data : null;
     } catch (error) {
       console.error('[Claude API Service] Error fetching project:', error);
+      return null;
+    }
+  }
+
+  /** One page of the account's chats, from the `offset`th on; null when the read failed. */
+  static async fetchChatPage(request: {
+    organizationId: string;
+    offset: number;
+  }): Promise<ClaudeChatName[] | null> {
+    try {
+      const response = await chrome.runtime.sendMessage<unknown, MessageResponse<ClaudeChatName[]>>(
+        { type: 'fetch_claude_chats', data: request }
+      );
+      return response.success && response.data ? response.data : null;
+    } catch (error) {
+      console.error('[Claude API Service] Error fetching the chat list:', error);
       return null;
     }
   }

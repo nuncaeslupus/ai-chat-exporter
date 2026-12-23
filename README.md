@@ -142,7 +142,7 @@ project and ratings are how new users find it.
 |---|---|---|
 | Copy-paste | Keeps code blocks, tables, math (as LaTeX), citations and artifacts, and lets you pick question/answer pairs | A single short reply you will paste into a chat or note |
 | The browser's own Print / Save as PDF | Paginated PDF with syntax highlighting and page numbers, plus five other formats from the same parse | You only want a one-off PDF and the page layout is fine as it is |
-| The platforms' own account data exports (for example ChatGPT's or Claude's) | Exports the open conversation, or the ones you pick, on the spot, in a readable file, with no waiting for an archive | You want every conversation in your account at once: this tool opens each chat you pick in turn, and only on ChatGPT, Gemini and DeepSeek |
+| The platforms' own account data exports (for example ChatGPT's or Claude's) | Exports the open conversation, or the ones you pick, on the spot, in a readable file, with no waiting for an archive | You want every conversation in your account at once: this tool opens each chat you pick in turn |
 | Other export extensions | Runs fully locally with no backend, covers ChatGPT, Claude, Gemini and DeepSeek, and the source is MIT-licensed | An extension that supports a platform this one does not |
 
 ## Usage
@@ -185,8 +185,8 @@ Supported browsers: Chrome, Edge and Firefox (minimum versions are set in `manif
 The extension collects nothing and sends your conversations nowhere: parsing,
 formatting and file generation happen in the browser, with no analytics or
 third-party SDKs. The only network requests go to the chat provider whose page you
-are on: Claude's API for artifact content, and conversation images for PDF
-embedding. Exported HTML and Markdown reference images by their original URL.
+are on: Claude's API for artifact content and, when you export several chats, your
+chat list, and conversation images for PDF embedding. Exported HTML and Markdown reference images by their original URL.
 
 Permissions: `activeTab`, `storage`, `contextMenus`, `scripting`, plus host access
 to `chat.openai.com`, `chatgpt.com`, `claude.ai`, `gemini.google.com`,
@@ -196,7 +196,6 @@ to `chat.openai.com`, `chatgpt.com`, `claude.ai`, `gemini.google.com`,
 ## Limitations
 
 - No in-page export buttons: use the popup, the context menu or the shortcut.
-- Exporting several chats at once works on ChatGPT, Gemini and DeepSeek, not yet on Claude.
 - Parsers read each site's DOM, so a markup change on a platform can break
   extraction until the parser is updated. `pnpm probe` generates a DevTools snippet
   that reports selector matches for a bug report.
