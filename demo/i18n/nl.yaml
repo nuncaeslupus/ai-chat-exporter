@@ -1,0 +1,81 @@
+{
+  "dir": "nl",
+  "save": "Bewaar of print je AI-chats",
+  "document": "Je chat als net document",
+  "formats": "Zes formaten om uit te kiezen",
+  "choose": "Bewaar alles, of alleen wat je nodig hebt",
+  "works": "Werkt met ChatGPT, Claude en Gemini",
+  "private": "Privé",
+  "private_why": "Je chats blijven\nop je computer",
+  "free": "Gratis",
+  "free_why": "Geen account,\nopen source",
+  "easy": "Makkelijk",
+  "easy_why": "Klik op het icoon of\nCtrl+Shift+E",
+  "web": "Webpagina",
+  "text": "Tekst",
+  "chat": {
+    "title": "Weekend in Lissabon",
+    "q1": "Plan een weekend in Lissabon",
+    "q2": "Wat gaat het kosten voor drie vrienden?",
+    "q3": "Schrijf een klein script om de rekening te delen",
+    "q4": "Wat neem ik mee?",
+    "head": "Twee dagen in Lissabon",
+    "intro": "Rustig aan, bijna alles <strong>te voet</strong>, met een tramrit en een avond muziek.",
+    "plan": [
+      [
+        "Dag",
+        "Ochtend",
+        "Middag",
+        "Avond"
+      ],
+      [
+        "Zaterdag",
+        "Alfama",
+        "Tram 28",
+        "Live fado"
+      ],
+      [
+        "Zondag",
+        "Belém",
+        "Wandeling langs de rivier",
+        "Zonsondergang"
+      ]
+    ],
+    "before": "Voor je vertrekt",
+    "tips": [
+      "Reserveer het fadodiner een week van tevoren",
+      "Ga vroeg naar Belém, vóór de rijen",
+      "Draag schoenen met grip: er zijn veel heuvels"
+    ],
+    "budget": "Een ruwe begroting voor jullie drieën, aan te passen aan echte prijzen:",
+    "cost": [
+      [
+        "Post",
+        "Per persoon",
+        "Totaal"
+      ],
+      [
+        "Twee nachten",
+        "€ 90",
+        "€ 270"
+      ],
+      [
+        "Eten",
+        "€ 70",
+        "€ 210"
+      ],
+      [
+        "Vervoer",
+        "€ 15",
+        "€ 45"
+      ]
+    ],
+    "total": "Dat is <strong>€ 175 per persoon</strong>.",
+    "script": "Vul in wat ieder heeft betaald en je ziet wie wat verschuldigd is:",
+    "pack": [
+      "Comfortabele schoenen",
+      "Een licht jasje voor de wind bij de rivier",
+      "Zonnebrand en een hervulbare fles"
+    ]
+  }
+}

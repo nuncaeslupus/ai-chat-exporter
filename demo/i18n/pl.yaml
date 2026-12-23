@@ -1,0 +1,81 @@
+{
+  "dir": "pl",
+  "save": "Zapisz lub wydrukuj czaty z AI",
+  "document": "Twój czat jako czysty dokument",
+  "formats": "Sześć formatów do wyboru",
+  "choose": "Zapisz wszystko albo tylko to, czego potrzebujesz",
+  "works": "Działa z ChatGPT, Claude i Gemini",
+  "private": "Prywatne",
+  "private_why": "Twoje czaty zostają\nna Twoim komputerze",
+  "free": "Za darmo",
+  "free_why": "Bez konta,\notwarty kod",
+  "easy": "Łatwe",
+  "easy_why": "Kliknij ikonę lub\nCtrl+Shift+E",
+  "web": "Strona WWW",
+  "text": "Tekst",
+  "chat": {
+    "title": "Weekend w Lizbonie",
+    "q1": "Zaplanuj weekend w Lizbonie",
+    "q2": "Ile to będzie kosztować dla trójki przyjaciół?",
+    "q3": "Napisz mały skrypt do podziału rachunku",
+    "q4": "Co spakować?",
+    "head": "Dwa dni w Lizbonie",
+    "intro": "Spokojnie, prawie wszystko <strong>pieszo</strong>, z przejazdem tramwajem i wieczorem z muzyką.",
+    "plan": [
+      [
+        "Dzień",
+        "Rano",
+        "Po południu",
+        "Wieczór"
+      ],
+      [
+        "Sobota",
+        "Alfama",
+        "Tramwaj 28",
+        "Fado na żywo"
+      ],
+      [
+        "Niedziela",
+        "Belém",
+        "Spacer nad rzeką",
+        "Zachód słońca"
+      ]
+    ],
+    "before": "Przed wyjazdem",
+    "tips": [
+      "Zarezerwuj kolację z fado tydzień wcześniej",
+      "Jedź do Belém wcześnie, przed kolejkami",
+      "Weź buty z dobrą podeszwą: jest sporo wzgórz"
+    ],
+    "budget": "Orientacyjny budżet dla trzech osób, do poprawienia według prawdziwych cen:",
+    "cost": [
+      [
+        "Pozycja",
+        "Na osobę",
+        "Razem"
+      ],
+      [
+        "Dwie noce",
+        "90 €",
+        "270 €"
+      ],
+      [
+        "Jedzenie",
+        "70 €",
+        "210 €"
+      ],
+      [
+        "Transport",
+        "15 €",
+        "45 €"
+      ]
+    ],
+    "total": "To <strong>175 € na osobę</strong>.",
+    "script": "Wpisz, ile kto zapłacił, a skrypt powie, kto komu jest winien:",
+    "pack": [
+      "Wygodne buty",
+      "Lekka kurtka na wiatr znad rzeki",
+      "Krem z filtrem i butelka wielorazowa"
+    ]
+  }
+}

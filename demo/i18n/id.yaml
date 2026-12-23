@@ -1,0 +1,81 @@
+{
+  "dir": "id",
+  "save": "Simpan atau cetak obrolan AI Anda",
+  "document": "Obrolan Anda jadi dokumen rapi",
+  "formats": "Enam format untuk dipilih",
+  "choose": "Simpan semua, atau yang perlu saja",
+  "works": "Bisa untuk ChatGPT, Claude, dan Gemini",
+  "private": "Privat",
+  "private_why": "Obrolan Anda tetap\ndi komputer Anda",
+  "free": "Gratis",
+  "free_why": "Tanpa akun,\nsumber terbuka",
+  "easy": "Mudah",
+  "easy_why": "Klik ikon atau\nCtrl+Shift+E",
+  "web": "Halaman web",
+  "text": "Teks",
+  "chat": {
+    "title": "Akhir pekan di Lisbon",
+    "q1": "Rencanakan akhir pekan di Lisbon",
+    "q2": "Berapa biayanya untuk tiga teman?",
+    "q3": "Tulis skrip kecil untuk membagi tagihan",
+    "q4": "Apa yang harus saya bawa?",
+    "head": "Dua hari di Lisbon",
+    "intro": "Santai, hampir semuanya <strong>jalan kaki</strong>, dengan naik trem dan satu malam musik.",
+    "plan": [
+      [
+        "Hari",
+        "Pagi",
+        "Siang",
+        "Malam"
+      ],
+      [
+        "Sabtu",
+        "Alfama",
+        "Trem 28",
+        "Fado langsung"
+      ],
+      [
+        "Minggu",
+        "Belém",
+        "Jalan tepi sungai",
+        "Matahari terbenam"
+      ]
+    ],
+    "before": "Sebelum berangkat",
+    "tips": [
+      "Pesan makan malam fado seminggu sebelumnya",
+      "Pergi ke Belém pagi-pagi, sebelum antre",
+      "Pakai sepatu yang tidak licin: banyak tanjakan"
+    ],
+    "budget": "Perkiraan anggaran untuk bertiga, sesuaikan dengan harga sebenarnya:",
+    "cost": [
+      [
+        "Pos",
+        "Per orang",
+        "Total"
+      ],
+      [
+        "Dua malam",
+        "€90",
+        "€270"
+      ],
+      [
+        "Makan",
+        "€70",
+        "€210"
+      ],
+      [
+        "Transportasi",
+        "€15",
+        "€45"
+      ]
+    ],
+    "total": "Jadi <strong>€175 per orang</strong>.",
+    "script": "Isi berapa yang dibayar tiap orang, lalu terlihat siapa berutang apa:",
+    "pack": [
+      "Sepatu yang nyaman",
+      "Jaket tipis untuk angin sungai",
+      "Tabir surya dan botol isi ulang"
+    ]
+  }
+}

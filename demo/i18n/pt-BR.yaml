@@ -1,0 +1,81 @@
+{
+  "dir": "pt-BR",
+  "save": "Salve ou imprima seus chats de IA",
+  "document": "Seu chat, em um documento limpo",
+  "formats": "Seis formatos para escolher",
+  "choose": "Salve tudo, ou só o que você precisa",
+  "works": "Funciona com ChatGPT, Claude e Gemini",
+  "private": "Privado",
+  "private_why": "Seus chats não saem\ndo seu computador",
+  "free": "Grátis",
+  "free_why": "Sem conta,\ncódigo aberto",
+  "easy": "Fácil",
+  "easy_why": "Clique no ícone ou\nCtrl+Shift+E",
+  "web": "Página web",
+  "text": "Texto",
+  "chat": {
+    "title": "Fim de semana em Lisboa",
+    "q1": "Planeje um fim de semana em Lisboa",
+    "q2": "Quanto vai custar para três amigos?",
+    "q3": "Escreva um pequeno script para dividir a conta",
+    "q4": "O que eu levo na mala?",
+    "head": "Dois dias em Lisboa",
+    "intro": "Com calma, quase tudo <strong>a pé</strong>, com um passeio de bonde e uma noite de música.",
+    "plan": [
+      [
+        "Dia",
+        "Manhã",
+        "Tarde",
+        "Noite"
+      ],
+      [
+        "Sábado",
+        "Alfama",
+        "Bonde 28",
+        "Fado ao vivo"
+      ],
+      [
+        "Domingo",
+        "Belém",
+        "Passeio pelo rio",
+        "Pôr do sol"
+      ]
+    ],
+    "before": "Antes de sair",
+    "tips": [
+      "Reserve o jantar com fado uma semana antes",
+      "Vá a Belém cedo, antes das filas",
+      "Leve calçado que não escorregue: há ladeiras"
+    ],
+    "budget": "Um orçamento aproximado para os três, a ajustar com preços reais:",
+    "cost": [
+      [
+        "Item",
+        "Por pessoa",
+        "Total"
+      ],
+      [
+        "Duas noites",
+        "90 €",
+        "270 €"
+      ],
+      [
+        "Comida",
+        "70 €",
+        "210 €"
+      ],
+      [
+        "Transporte",
+        "15 €",
+        "45 €"
+      ]
+    ],
+    "total": "São <strong>175 € por pessoa</strong>.",
+    "script": "Informe o que cada um pagou e ele diz quem deve o quê:",
+    "pack": [
+      "Calçado confortável",
+      "Uma jaqueta leve para o vento do rio",
+      "Protetor solar e uma garrafa reutilizável"
+    ]
+  }
+}

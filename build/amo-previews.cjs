@@ -15,7 +15,15 @@ const API = `https://addons.mozilla.org/api/v5/addons/addon/${SLUG}`;
 const DIR = resolve(__dirname, '../docs/store-listings/screenshots');
 const CAPTIONS = JSON.parse(readFileSync(join(DIR, 'captions.json'), 'utf-8'));
 /** Screenshot folder -> AMO locale code. */
-const AMO_LOCALE = { en: 'en-US', es: 'es-ES', zh_CN: 'zh-CN' };
+const AMO_LOCALE = {
+  en: 'en-US',
+  es: 'es-ES',
+  pt: 'pt-PT',
+  pt_BR: 'pt-BR',
+  zh_CN: 'zh-CN',
+  zh_TW: 'zh-TW',
+  hi: 'hi-IN',
+};
 
 async function amo(method, path, body, json = false) {
   const { WEB_EXT_API_KEY: issuer, WEB_EXT_API_SECRET: secret } = process.env;

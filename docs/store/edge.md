@@ -21,7 +21,7 @@ name another browser (Edge policy 1.1.2), and today none does.
 | Store listing | Description (250 to 10,000 characters) | `docs/store-listings/chrome-description/<locale>.txt` |
 | Store listing | Logo (300x300) | `docs/store-listings/edge/logo-300.png`, then **Duplicate** to every language |
 | Store listing | Small tile 440x280, large tile 1400x560 | `store/` on the `demo` branch |
-| Store listing | Screenshots (up to 6, 1280x800) | `docs/store-listings/screenshots/<locale>/`, English for the rest |
+| Store listing | Screenshots (up to 6, 1280x800) | `docs/store-listings/screenshots/<locale>/` |
 
 ## Search terms (at most 7, 30 characters each, 21 words in all)
 

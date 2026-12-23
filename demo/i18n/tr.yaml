@@ -1,0 +1,81 @@
+{
+  "dir": "tr",
+  "save": "Yapay zeka sohbetlerini kaydet veya yazdır",
+  "document": "Sohbetin, düzenli bir belgede",
+  "formats": "Seçebileceğin altı biçim",
+  "choose": "Hepsini ya da yalnızca gerekeni kaydet",
+  "works": "ChatGPT, Claude ve Gemini ile çalışır",
+  "private": "Gizli",
+  "private_why": "Sohbetlerin\nbilgisayarında kalır",
+  "free": "Ücretsiz",
+  "free_why": "Hesap gerekmez,\naçık kaynak",
+  "easy": "Kolay",
+  "easy_why": "Simgeye tıkla veya\nCtrl+Shift+E",
+  "web": "Web sayfası",
+  "text": "Metin",
+  "chat": {
+    "title": "Lizbon'da hafta sonu",
+    "q1": "Lizbon'da bir hafta sonu planla",
+    "q2": "Üç arkadaş için ne kadar tutar?",
+    "q3": "Hesabı bölüşmek için küçük bir betik yaz",
+    "q4": "Yanıma ne almalıyım?",
+    "head": "Lizbon'da iki gün",
+    "intro": "Acele etmeden, neredeyse her yere <strong>yürüyerek</strong>, bir tramvay turu ve müzikli bir akşamla.",
+    "plan": [
+      [
+        "Gün",
+        "Sabah",
+        "Öğleden sonra",
+        "Akşam"
+      ],
+      [
+        "Cumartesi",
+        "Alfama",
+        "28 numaralı tramvay",
+        "Canlı fado"
+      ],
+      [
+        "Pazar",
+        "Belém",
+        "Nehir yürüyüşü",
+        "Gün batımı"
+      ]
+    ],
+    "before": "Gitmeden önce",
+    "tips": [
+      "Fado akşam yemeğini bir hafta önceden ayırt",
+      "Belém'e erken git, kuyruklardan önce",
+      "Kaymayan ayakkabı giy: yokuş çok"
+    ],
+    "budget": "Üçünüz için yaklaşık bir bütçe, gerçek fiyatlara göre düzelt:",
+    "cost": [
+      [
+        "Kalem",
+        "Kişi başı",
+        "Toplam"
+      ],
+      [
+        "İki gece",
+        "90 €",
+        "270 €"
+      ],
+      [
+        "Yemek",
+        "70 €",
+        "210 €"
+      ],
+      [
+        "Ulaşım",
+        "15 €",
+        "45 €"
+      ]
+    ],
+    "total": "Kişi başı <strong>175 €</strong> eder.",
+    "script": "Herkesin ödediğini yaz, kimin kime borçlu olduğunu söylesin:",
+    "pack": [
+      "Rahat ayakkabı",
+      "Nehir rüzgârı için ince bir ceket",
+      "Güneş kremi ve doldurulabilir bir şişe"
+    ]
+  }
+}

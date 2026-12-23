@@ -1,0 +1,81 @@
+{
+  "dir": "it",
+  "save": "Salva o stampa le tue chat IA",
+  "document": "La tua chat, in un documento pulito",
+  "formats": "Sei formati tra cui scegliere",
+  "choose": "Salva tutto, o solo ciò che ti serve",
+  "works": "Funziona con ChatGPT, Claude e Gemini",
+  "private": "Privato",
+  "private_why": "Le tue chat non lasciano\nil tuo computer",
+  "free": "Gratis",
+  "free_why": "Senza account,\ncodice aperto",
+  "easy": "Facile",
+  "easy_why": "Premi l'icona o\nCtrl+Shift+E",
+  "web": "Pagina web",
+  "text": "Testo",
+  "chat": {
+    "title": "Weekend a Lisbona",
+    "q1": "Pianifica un weekend a Lisbona",
+    "q2": "Quanto costerà per tre amici?",
+    "q3": "Scrivi un piccolo script per dividere il conto",
+    "q4": "Cosa metto in valigia?",
+    "head": "Due giorni a Lisbona",
+    "intro": "Con calma, quasi tutto <strong>a piedi</strong>, con un giro in tram e una serata di musica.",
+    "plan": [
+      [
+        "Giorno",
+        "Mattina",
+        "Pomeriggio",
+        "Sera"
+      ],
+      [
+        "Sabato",
+        "Alfama",
+        "Tram 28",
+        "Fado dal vivo"
+      ],
+      [
+        "Domenica",
+        "Belém",
+        "Passeggiata sul fiume",
+        "Tramonto"
+      ]
+    ],
+    "before": "Prima di partire",
+    "tips": [
+      "Prenota la cena con fado una settimana prima",
+      "Vai a Belém presto, prima delle code",
+      "Porta scarpe con una buona presa: ci sono salite"
+    ],
+    "budget": "Un budget indicativo per tutti e tre, da adattare ai prezzi reali:",
+    "cost": [
+      [
+        "Voce",
+        "A persona",
+        "Totale"
+      ],
+      [
+        "Due notti",
+        "90 €",
+        "270 €"
+      ],
+      [
+        "Cibo",
+        "70 €",
+        "210 €"
+      ],
+      [
+        "Trasporti",
+        "15 €",
+        "45 €"
+      ]
+    ],
+    "total": "Sono <strong>175 € a persona</strong>.",
+    "script": "Inserisci quanto ha pagato ognuno e ti dice chi deve cosa:",
+    "pack": [
+      "Scarpe comode",
+      "Una giacca leggera per il vento del fiume",
+      "Crema solare e una borraccia"
+    ]
+  }
+}

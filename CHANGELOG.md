@@ -7,6 +7,7 @@ All notable changes to AI Chats Exporter and Printer are recorded here.
 ### Changed
 
 - The Rate link opens Edge Add-ons for copies installed from there.
+- Store screenshots in all 19 languages.
 
 ## [1.5.1] — 2026-12-19
 

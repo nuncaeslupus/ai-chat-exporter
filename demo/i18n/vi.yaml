@@ -1,0 +1,81 @@
+{
+  "dir": "vi",
+  "save": "Lưu hoặc in các cuộc trò chuyện AI",
+  "document": "Cuộc trò chuyện thành tài liệu gọn gàng",
+  "formats": "Sáu định dạng để chọn",
+  "choose": "Lưu tất cả, hoặc chỉ phần bạn cần",
+  "works": "Dùng được với ChatGPT, Claude và Gemini",
+  "private": "Riêng tư",
+  "private_why": "Nội dung trò chuyện\nở lại máy của bạn",
+  "free": "Miễn phí",
+  "free_why": "Không cần tài khoản,\nmã nguồn mở",
+  "easy": "Dễ dùng",
+  "easy_why": "Bấm biểu tượng hoặc\nCtrl+Shift+E",
+  "web": "Trang web",
+  "text": "Văn bản",
+  "chat": {
+    "title": "Cuối tuần ở Lisbon",
+    "q1": "Lên kế hoạch cuối tuần ở Lisbon",
+    "q2": "Ba người bạn thì tốn bao nhiêu?",
+    "q3": "Viết một đoạn mã nhỏ để chia hóa đơn",
+    "q4": "Tôi nên mang theo gì?",
+    "head": "Hai ngày ở Lisbon",
+    "intro": "Thong thả, hầu hết là <strong>đi bộ</strong>, có một chuyến tàu điện và một tối âm nhạc.",
+    "plan": [
+      [
+        "Ngày",
+        "Sáng",
+        "Chiều",
+        "Tối"
+      ],
+      [
+        "Thứ Bảy",
+        "Alfama",
+        "Tàu điện 28",
+        "Nghe fado"
+      ],
+      [
+        "Chủ Nhật",
+        "Belém",
+        "Dạo bờ sông",
+        "Ngắm hoàng hôn"
+      ]
+    ],
+    "before": "Trước khi đi",
+    "tips": [
+      "Đặt bữa tối nghe fado trước một tuần",
+      "Đến Belém sớm, trước khi đông người",
+      "Mang giày chống trượt: có nhiều dốc"
+    ],
+    "budget": "Ngân sách ước tính cho cả ba, hãy chỉnh theo giá thực tế:",
+    "cost": [
+      [
+        "Khoản",
+        "Mỗi người",
+        "Tổng"
+      ],
+      [
+        "Hai đêm",
+        "90 €",
+        "270 €"
+      ],
+      [
+        "Ăn uống",
+        "70 €",
+        "210 €"
+      ],
+      [
+        "Đi lại",
+        "15 €",
+        "45 €"
+      ]
+    ],
+    "total": "Tức là <strong>175 € mỗi người</strong>.",
+    "script": "Nhập số tiền mỗi người đã trả, nó sẽ cho biết ai nợ ai:",
+    "pack": [
+      "Giày thoải mái",
+      "Áo khoác mỏng để chắn gió sông",
+      "Kem chống nắng và bình nước"
+    ]
+  }
+}

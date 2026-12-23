@@ -22,6 +22,6 @@ for (const file of readdirSync(join(demo, "i18n"))) {
       join(out, folder, `${i + 1}-${name}.png`),
     ),
   );
-  captions[folder] = SHOTS.map((name) => texts[name].replaceAll("\n", locale === "ja" || locale === "zh-CN" ? "" : " "));
+  captions[folder] = SHOTS.map((name) => texts[name].replaceAll("\n", /^(ja|zh)/.test(locale) ? "" : " "));
 }
 writeFileSync(join(out, "captions.json"), `${JSON.stringify(captions, null, 2)}\n`);

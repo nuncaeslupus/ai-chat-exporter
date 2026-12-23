@@ -1,4 +1,11 @@
 {
+  "ca": [
+    "Desa o imprimeix els teus xats d'IA",
+    "El teu xat, en un document net",
+    "Sis formats per triar",
+    "Desa-ho tot, o només el que necessitis",
+    "Funciona amb ChatGPT, Claude i Gemini"
+  ],
   "de": [
     "KI-Chats speichern oder drucken",
     "Dein Chat als sauberes Dokument",
@@ -27,6 +34,27 @@
     "Tout enregistrer, ou juste l’essentiel",
     "Compatible avec ChatGPT, Claude et Gemini"
   ],
+  "hi": [
+    "अपनी AI चैट सेव या प्रिंट करें",
+    "आपकी चैट, एक साफ़ दस्तावेज़ में",
+    "चुनने के लिए छह फ़ॉर्मैट",
+    "पूरी चैट सेव करें, या सिर्फ़ ज़रूरी हिस्सा",
+    "ChatGPT, Claude और Gemini के साथ"
+  ],
+  "id": [
+    "Simpan atau cetak obrolan AI Anda",
+    "Obrolan Anda jadi dokumen rapi",
+    "Enam format untuk dipilih",
+    "Simpan semua, atau yang perlu saja",
+    "Bisa untuk ChatGPT, Claude, dan Gemini"
+  ],
+  "it": [
+    "Salva o stampa le tue chat IA",
+    "La tua chat, in un documento pulito",
+    "Sei formati tra cui scegliere",
+    "Salva tutto, o solo ciò che ti serve",
+    "Funziona con ChatGPT, Claude e Gemini"
+  ],
   "ja": [
     "AIチャットを保存・印刷",
     "チャットを読みやすい文書に",
@@ -34,11 +62,74 @@
     "全部でも、必要な分だけでも保存",
     "ChatGPT、Claude、Geminiに対応"
   ],
+  "ko": [
+    "AI 채팅을 저장하고 인쇄하세요",
+    "채팅을 깔끔한 문서로",
+    "여섯 가지 형식 중에서 선택",
+    "전부 또는 필요한 만큼 저장",
+    "ChatGPT, Claude, Gemini 지원"
+  ],
+  "nl": [
+    "Bewaar of print je AI-chats",
+    "Je chat als net document",
+    "Zes formaten om uit te kiezen",
+    "Bewaar alles, of alleen wat je nodig hebt",
+    "Werkt met ChatGPT, Claude en Gemini"
+  ],
+  "pl": [
+    "Zapisz lub wydrukuj czaty z AI",
+    "Twój czat jako czysty dokument",
+    "Sześć formatów do wyboru",
+    "Zapisz wszystko albo tylko to, czego potrzebujesz",
+    "Działa z ChatGPT, Claude i Gemini"
+  ],
+  "pt_BR": [
+    "Salve ou imprima seus chats de IA",
+    "Seu chat, em um documento limpo",
+    "Seis formatos para escolher",
+    "Salve tudo, ou só o que você precisa",
+    "Funciona com ChatGPT, Claude e Gemini"
+  ],
+  "pt": [
+    "Guarde ou imprima os seus chats de IA",
+    "O seu chat, num documento limpo",
+    "Seis formatos à escolha",
+    "Guarde tudo, ou só o que precisa",
+    "Funciona com ChatGPT, Claude e Gemini"
+  ],
+  "tr": [
+    "Yapay zeka sohbetlerini kaydet veya yazdır",
+    "Sohbetin, düzenli bir belgede",
+    "Seçebileceğin altı biçim",
+    "Hepsini ya da yalnızca gerekeni kaydet",
+    "ChatGPT, Claude ve Gemini ile çalışır"
+  ],
+  "uk": [
+    "Зберігайте або друкуйте чати з ШІ",
+    "Ваш чат як охайний документ",
+    "Шість форматів на вибір",
+    "Збережіть усе або лише потрібне",
+    "Працює з ChatGPT, Claude і Gemini"
+  ],
+  "vi": [
+    "Lưu hoặc in các cuộc trò chuyện AI",
+    "Cuộc trò chuyện thành tài liệu gọn gàng",
+    "Sáu định dạng để chọn",
+    "Lưu tất cả, hoặc chỉ phần bạn cần",
+    "Dùng được với ChatGPT, Claude và Gemini"
+  ],
   "zh_CN": [
     "保存或打印你的 AI 对话",
     "把对话变成整洁的文档",
     "六种格式任你选",
     "全部保存，或只留需要的",
     "支持 ChatGPT、Claude 和 Gemini"
+  ],
+  "zh_TW": [
+    "儲存或列印你的 AI 對話",
+    "把對話變成整潔的文件",
+    "六種格式任你選",
+    "全部儲存，或只存需要的部分",
+    "支援 ChatGPT、Claude 和 Gemini"
   ]
 }

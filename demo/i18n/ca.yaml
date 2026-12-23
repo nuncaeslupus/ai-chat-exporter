@@ -1,0 +1,81 @@
+{
+  "dir": "ca",
+  "save": "Desa o imprimeix els teus xats d'IA",
+  "document": "El teu xat, en un document net",
+  "formats": "Sis formats per triar",
+  "choose": "Desa-ho tot, o només el que necessitis",
+  "works": "Funciona amb ChatGPT, Claude i Gemini",
+  "private": "Privat",
+  "private_why": "Els teus xats no surten\ndel teu ordinador",
+  "free": "Gratuït",
+  "free_why": "Sense compte,\ncodi obert",
+  "easy": "Fàcil",
+  "easy_why": "Prem la icona o\nCtrl+Shift+E",
+  "web": "Pàgina web",
+  "text": "Text",
+  "chat": {
+    "title": "Cap de setmana a Lisboa",
+    "q1": "Planifica un cap de setmana a Lisboa",
+    "q2": "Quant costarà per a tres amics?",
+    "q3": "Escriu un petit script per dividir el compte",
+    "q4": "Què poso a la maleta?",
+    "head": "Dos dies a Lisboa",
+    "intro": "Amb calma, gairebé tot <strong>a peu</strong>, amb un viatge en tramvia i una nit de música.",
+    "plan": [
+      [
+        "Dia",
+        "Matí",
+        "Tarda",
+        "Nit"
+      ],
+      [
+        "Dissabte",
+        "Alfama",
+        "Tramvia 28",
+        "Fado en directe"
+      ],
+      [
+        "Diumenge",
+        "Belém",
+        "Passeig del riu",
+        "Posta de sol"
+      ]
+    ],
+    "before": "Abans de sortir",
+    "tips": [
+      "Reserva el sopar amb fado una setmana abans",
+      "Ves a Belém d'hora, abans de les cues",
+      "Porta calçat amb adherència: hi ha pujades"
+    ],
+    "budget": "Un pressupost aproximat per als tres, a ajustar amb preus reals:",
+    "cost": [
+      [
+        "Concepte",
+        "Per persona",
+        "Total"
+      ],
+      [
+        "Dues nits",
+        "90 €",
+        "270 €"
+      ],
+      [
+        "Menjar",
+        "70 €",
+        "210 €"
+      ],
+      [
+        "Transport",
+        "15 €",
+        "45 €"
+      ]
+    ],
+    "total": "Són <strong>175 € per persona</strong>.",
+    "script": "Posa el que ha pagat cadascú i et diu qui deu què:",
+    "pack": [
+      "Calçat còmode",
+      "Una jaqueta lleugera per al vent del riu",
+      "Crema solar i una ampolla reutilitzable"
+    ]
+  }
+}
