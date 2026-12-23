@@ -22,8 +22,9 @@ const AMO_LOCALE = {
   pt_BR: 'pt-BR',
   zh_CN: 'zh-CN',
   zh_TW: 'zh-TW',
-  hi: 'hi-IN',
 };
+/** Languages AMO has no listings in: it refuses the whole caption if one is sent. */
+const NOT_ON_AMO = ['ca', 'hi', 'id'];
 
 async function amo(method, path, body, json = false) {
   const { WEB_EXT_API_KEY: issuer, WEB_EXT_API_SECRET: secret } = process.env;
@@ -57,7 +58,9 @@ async function main() {
     form.append('position', String(index));
     const preview = await amo('POST', '/previews/', form);
     const caption = Object.fromEntries(
-      Object.entries(CAPTIONS).map(([locale, list]) => [AMO_LOCALE[locale] ?? locale, list[index]])
+      Object.entries(CAPTIONS)
+        .filter(([locale]) => !NOT_ON_AMO.includes(locale))
+        .map(([locale, list]) => [AMO_LOCALE[locale] ?? locale, list[index]])
     );
     await amo('PATCH', `/previews/${preview.id}/`, { caption }, true);
     console.log(`uploaded ${file} as preview ${preview.id}`);
