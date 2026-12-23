@@ -7,8 +7,10 @@
  * permanent Rate link for anyone who wants it later.
  */
 
-export const CHROME_REVIEW_URL =
-  'https://chromewebstore.google.com/detail/ai-chat-exporter/jnllafelflonllnhccgofcakopbpjahf/reviews';
+const CHROME_STORE_ID = 'jnllafelflonllnhccgofcakopbpjahf';
+export const CHROME_REVIEW_URL = `https://chromewebstore.google.com/detail/ai-chat-exporter/${CHROME_STORE_ID}/reviews`;
+/** Edge Add-ons listings are addressed by the id Edge gave the extension. */
+export const EDGE_LISTING_URL = 'https://microsoftedge.microsoft.com/addons/detail/';
 export const FIREFOX_REVIEW_URL =
   'https://addons.mozilla.org/firefox/addon/ai-chat-exporter-and-printer/reviews/';
 
@@ -25,11 +27,18 @@ export interface RatePromptState {
 
 /**
  * The store this copy came from. Firefox serves extension pages from
- * `moz-extension://` (the popup's own URL); everything else (Chrome, Edge, Brave…) installs from the
- * Chrome Web Store.
+ * `moz-extension://` (the popup's own URL). Edge installs from its own store, under
+ * another id, or from the Chrome Web Store; everything else uses the Chrome Web Store.
  */
-export function reviewUrl(extensionBaseUrl: string = location.href): string {
-  return extensionBaseUrl.startsWith('moz-extension:') ? FIREFOX_REVIEW_URL : CHROME_REVIEW_URL;
+export function reviewUrl(
+  extensionBaseUrl: string = location.href,
+  userAgent: string = navigator.userAgent
+): string {
+  if (extensionBaseUrl.startsWith('moz-extension:')) return FIREFOX_REVIEW_URL;
+  const id = new URL(extensionBaseUrl).host;
+  return userAgent.includes('Edg/') && id !== CHROME_STORE_ID
+    ? EDGE_LISTING_URL + id
+    : CHROME_REVIEW_URL;
 }
 
 export function shouldShowRatePrompt(state: RatePromptState): boolean {

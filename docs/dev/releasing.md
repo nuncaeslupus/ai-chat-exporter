@@ -134,6 +134,12 @@ dashboard. The manual steps below remain the fallback.
    Chrome you started with `--remote-debugging-port=9222` and signed in to by hand.
 4. Submit for review (1-3 business days)
 
+### Edge Add-ons
+
+The same zip as Chrome. The first submission is made by hand: `docs/store/edge.md`.
+After it, the release workflow submits updates (`build/edge-publish.cjs`, secrets
+`EDGE_PRODUCT_ID`, `EDGE_CLIENT_ID`, `EDGE_API_KEY`) and skips Edge while they are missing.
+
 ### Firefox Add-ons
 
 1. Go to [Firefox Add-on Developer Hub](https://addons.mozilla.org/developers/)
