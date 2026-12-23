@@ -45,6 +45,7 @@ const BULK_HOSTS: Partial<Record<string, Platform>> = {
   'chatgpt.com': 'chatgpt',
   'chat.openai.com': 'chatgpt',
   'gemini.google.com': 'gemini',
+  'chat.deepseek.com': 'deepseek',
 };
 
 export function bulkPlatformFor(url: string | undefined): Platform | null {

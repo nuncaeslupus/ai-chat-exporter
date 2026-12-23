@@ -6,6 +6,7 @@ All notable changes to AI Chats Exporter and Printer are recorded here.
 
 ### Added
 
+- **DeepSeek.** Export and print chats from chat.deepseek.com: code, tables, formulas, Mermaid diagrams, cited web pages and attached pictures. Its chats also work in "Export several chats".
 - **Export several chats at once** (ChatGPT and Gemini). Search your chat list, tick the chats you want across several searches, and get them in one ZIP with the name you choose, in any format. Chats you exported before are marked.
 
 ### Changed

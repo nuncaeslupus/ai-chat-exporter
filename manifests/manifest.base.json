@@ -16,6 +16,7 @@
     "https://chatgpt.com/*",
     "https://claude.ai/*",
     "https://gemini.google.com/*",
+    "https://chat.deepseek.com/*",
     "https://*.web-sandbox.oaiusercontent.com/*"
   ],
   "action": {
@@ -32,7 +33,8 @@
         "https://chat.openai.com/*",
         "https://chatgpt.com/*",
         "https://claude.ai/*",
-        "https://gemini.google.com/*"
+        "https://gemini.google.com/*",
+        "https://chat.deepseek.com/*"
       ],
       "js": ["content/content-script.js"],
       "run_at": "document_idle"

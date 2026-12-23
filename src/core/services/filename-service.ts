@@ -19,6 +19,7 @@ const PLATFORM_NAMES: Record<string, string> = {
   chatgpt: 'ChatGPT',
   claude: 'Claude',
   gemini: 'Gemini',
+  deepseek: 'DeepSeek',
   mistral: 'Mistral',
   grok: 'Grok',
 };

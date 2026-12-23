@@ -205,6 +205,7 @@ export function formatNumber(num: number): string {
  */
 const DISPLAY_NAMES: Record<string, string> = {
   chatgpt: 'ChatGPT',
+  deepseek: 'DeepSeek',
 };
 
 /**

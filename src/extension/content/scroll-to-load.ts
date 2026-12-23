@@ -259,8 +259,62 @@ async function loadOlder(
     : base;
 }
 
+/** DeepSeek's tabs react to the press; `click()` alone does nothing there. */
+function selectTab(tab: Element): void {
+  tab.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+}
+
+/**
+ * Parse what is on the page. Blocks that show a drawing instead of their text
+ * (`custom.sourceTab`: DeepSeek's Mermaid diagrams) are switched to the text
+ * first; the tab each one was on goes into `opened`.
+ *
+ * They stay switched for the whole walk. Switching back after every parse
+ * changes the turn's height twice per step, and DeepSeek answers a height
+ * change by moving the scroll position: the walk was pushed back as far as it
+ * had stepped and never reached the top (measured live 2026-12-23).
+ */
+async function parseWindow(
+  parser: IParser,
+  doc: Document,
+  opened: Set<Element>
+): Promise<ParseResult> {
+  const selector = parser.selectors.custom?.sourceTab;
+  const tabs = selector && !isStreaming(parser, doc) ? [...doc.querySelectorAll(selector)] : [];
+  if (tabs.length > 0) {
+    for (const tab of tabs) {
+      const shown = tab.parentElement?.querySelector('[role="tab"][aria-selected="true"]');
+      if (shown) opened.add(shown);
+      selectTab(tab);
+    }
+    await settle();
+  }
+  return parser.parse();
+}
+
+/** Put the drawings back. */
+function closeSources(opened: Set<Element>): void {
+  for (const tab of opened) {
+    if (tab.isConnected) selectTab(tab);
+  }
+  opened.clear();
+}
+
 async function walk(parser: IParser, doc: Document): Promise<ParseResult> {
-  const base = parser.parse();
+  const opened = new Set<Element>();
+  try {
+    return await readTurns(parser, doc, opened);
+  } finally {
+    closeSources(opened);
+  }
+}
+
+async function readTurns(
+  parser: IParser,
+  doc: Document,
+  opened: Set<Element>
+): Promise<ParseResult> {
+  const base = await parseWindow(parser, doc, opened);
   const older = parser.selectors.olderTurns;
   const virtualized = parser.selectors.custom?.scrollContainer;
   const scroller = findScroller(doc, virtualized ?? older?.scroller);
@@ -287,8 +341,8 @@ async function walk(parser: IParser, doc: Document): Promise<ParseResult> {
   let pairs: QAPair[] = [];
 
   /** Stitch this window onto the front of what the lower windows gave us. */
-  const harvest = (): void => {
-    const result = parser.parse();
+  const harvest = async (): Promise<void> => {
+    const result = await parseWindow(parser, doc, opened);
     const incoming = result.conversation?.pairs ?? [];
     warnings.push(...(result.warnings ?? []));
     const overlap = overlapLength(incoming, pairs);
@@ -308,7 +362,7 @@ async function walk(parser: IParser, doc: Document): Promise<ParseResult> {
     const step = Math.max(1, Math.round(scroller.clientHeight * STEP_FRACTION));
     scroller.scrollTop = scroller.scrollHeight;
     await settle();
-    harvest();
+    await harvest();
     for (let i = 0; i < MAX_SCROLL_STEPS; i += 1) {
       if (scroller.scrollTop > 0) {
         scroller.scrollTop -= step;
@@ -317,9 +371,13 @@ async function walk(parser: IParser, doc: Document): Promise<ParseResult> {
         // At the top, and no older page arrived: this is the first turn.
         break;
       }
-      harvest();
+      await harvest();
     }
   } finally {
+    if (opened.size > 0) {
+      closeSources(opened);
+      await settle();
+    }
     scroller.scrollTop = waitMs > 0 ? scroller.scrollHeight - fromBottom : originalScrollTop;
   }
 

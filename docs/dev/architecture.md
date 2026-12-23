@@ -23,7 +23,7 @@ Extension Infrastructure → Services → Core (Parsers/Exporters)
 ### Core (`src/core/`)
 Platform-agnostic business logic:
 - **Types**: Conversation, Message, QAPair, Parser/Exporter interfaces
-- **Parsers**: BaseParser + platform implementations (ChatGPT, Claude, Gemini)
+- **Parsers**: BaseParser + platform implementations (ChatGPT, Claude, Gemini, DeepSeek)
 - **Exporters**: BaseExporter + format implementations (PDF, MD, TXT, JSON, DOCX, HTML)
 - **Services**: FilenameService, SelectionService, ConversationStructureService,
   ClaudeApiService, HtmlContentParser

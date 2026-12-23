@@ -73,6 +73,8 @@ Keep one synthetic fixture per type. Missing types are work to do.
 | Gemini   | Skills (formerly Gems), Notebooks, file upload, shared link                               | **no**  |
 | Gemini   | Gemini Live voice turns inside a chat (2026-12)                                           | **no**  |
 | Gemini   | Tasks handed off from a chat (Spark merged into chat, Chat/Task switch, 2026-12)          | **no**  |
+| DeepSeek | formatting, code, diagram, formulas, web search, attached file and picture (2026-12)      | yes     |
+| DeepSeek | edited question, stopped answer, shared link                                              | **no**  |
 
 ## Daily run: close one gap
 

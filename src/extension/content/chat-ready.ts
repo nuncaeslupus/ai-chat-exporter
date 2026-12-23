@@ -46,9 +46,12 @@ export async function waitForChat(
   let stable = 0;
   for (let waited = 0; waited < READY_TIMEOUT_MS; waited += POLL_MS) {
     await whenVisible(doc);
-    const pairs = showsChat(chatId) ? (detect()?.parse().conversation?.pairs ?? []) : [];
-    const seen = pairs.map((p) => p.question.content.length + p.answer.content.length).join();
-    stable = pairs.length > 0 && seen === last ? stable + 1 : 0;
+    const parser = showsChat(chatId) ? detect() : null;
+    const pairs = parser?.parse().conversation?.pairs ?? [];
+    const seen =
+      pairs.map((p) => p.question.content.length + p.answer.content.length).join() ||
+      String(parser?.looseAnswerLength?.() || '');
+    stable = seen !== '' && seen === last ? stable + 1 : 0;
     last = seen;
     if (stable >= STABLE_POLLS) {
       await waitForFrames(doc);

@@ -1,9 +1,9 @@
 # Privacy Policy
 
-_Last updated: 2026-07-29_
+_Last updated: 2026-12-23_
 
-AI Chat Exporter is a browser extension that exports your ChatGPT, Claude, and
-Gemini conversations to PDF, Markdown, DOCX, HTML, TXT, and JSON. This page
+AI Chat Exporter is a browser extension that exports your ChatGPT, Claude,
+Gemini, and DeepSeek conversations to PDF, Markdown, DOCX, HTML, TXT, and JSON. This page
 explains what data it touches and where any network requests go.
 
 **In short: your conversations never leave your browser.** We have no server,
@@ -84,7 +84,7 @@ the chat provider whose page you are already on:
 
 The extension requests `activeTab`, `storage`, `contextMenus`, and `scripting`,
 plus host access limited to `chat.openai.com`, `chatgpt.com`, `claude.ai`,
-`gemini.google.com`, and `*.web-sandbox.oaiusercontent.com`. It cannot read or
+`gemini.google.com`, `chat.deepseek.com`, and `*.web-sandbox.oaiusercontent.com`. It cannot read or
 make requests to any other site.
 
 `scripting` is used for one thing: putting the content script back into a chat

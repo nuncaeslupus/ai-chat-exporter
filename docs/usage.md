@@ -36,6 +36,7 @@ After installing the extension (see [Installation Guide](installation.md)):
    - ChatGPT: https://chat.openai.com or https://chatgpt.com
    - Claude: https://claude.ai
    - Gemini: https://gemini.google.com
+   - DeepSeek: https://chat.deepseek.com
 
 2. Open or start a conversation
 
@@ -253,7 +254,7 @@ first; plain-text formats are wrapped in a simple monospace page.
 Click the extension icon in your browser toolbar. The popup contains:
 
 ### Status Display
-- The detected platform (ChatGPT, Claude or Gemini), with its logo
+- The detected platform (ChatGPT, Claude, Gemini or DeepSeek), with its logo
 - The conversation title
 - The number of Q&A pairs found
 
@@ -330,7 +331,7 @@ Right-click anywhere on a supported platform page:
 
 ### Batch Exporting
 
-On ChatGPT and Gemini, one run exports as many chats as you pick, into one ZIP:
+On ChatGPT, Gemini and DeepSeek, one run exports as many chats as you pick, into one ZIP:
 1. Open the popup on any page of the site and click **Export several chats**
 2. Keep the chat tab in front while it reads your chat list from the sidebar
 3. Tick the chats you want. Ticks stay when you change the search, and
@@ -400,7 +401,7 @@ Use browser download management:
 ## FAQ
 
 ### Can I export multiple conversations at once?
-Yes, on ChatGPT and Gemini: see [Batch Exporting](#batch-exporting).
+Yes, on ChatGPT, Gemini and DeepSeek: see [Batch Exporting](#batch-exporting).
 
 ### Can I export only part of a conversation?
 Yes. Open the popup's Content row and pick which Q&A exchanges to include;

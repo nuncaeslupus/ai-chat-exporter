@@ -170,6 +170,7 @@ export const COLOR = {
     chatgpt: '#10a37f',
     claude: '#D97757',
     gemini: '#4285f4',
+    deepseek: '#4D6BFE',
     default: GRAY[500],
   },
   /**
@@ -189,6 +190,7 @@ export const COLOR = {
     chatgpt: '#0C7B60',
     claude: '#BA4D2A',
     gemini: '#1163EC',
+    deepseek: '#2F52FE',
     default: TEXT_MUTED_ON_SURFACE_MUTED,
   },
 } as const;

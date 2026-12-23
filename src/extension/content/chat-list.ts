@@ -29,6 +29,13 @@ const CHAT_LISTS: Partial<Record<Platform, ChatListSelectors>> = {
     title: '.title-text',
     id: /\/app\/([\w-]+)/,
   },
+  // Loaded whole with 63 chats (checked live 2026-12-23). The link's only text
+  // is its title.
+  deepseek: {
+    link: 'a[href*="/a/chat/s/"]',
+    title: ':scope > div:not(:empty)',
+    id: /\/a\/chat\/s\/([\w-]+)/,
+  },
 };
 
 /** Stop asking for more after this many pages, whatever the site does. */
