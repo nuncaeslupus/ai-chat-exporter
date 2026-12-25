@@ -2,6 +2,8 @@
  * Claude-specific conversation parser
  */
 
+import { getMessage } from '../../../shared/i18n';
+import { uploadedImagesNote } from '../../utils/notes';
 import type {
   PlatformInfo,
   ParserConfig,
@@ -439,10 +441,9 @@ export class ClaudeParser extends BaseParser {
     if (!contentElement) {
       // If no text but has images, create a message indicating images only
       if (images.length > 0) {
-        const imageDescriptions = images.map((img) => img.alt || 'image').join(', ');
         return this.createMessageWithMetadata(
           'user',
-          `[Uploaded images: ${imageDescriptions}]`,
+          uploadedImagesNote(images),
           undefined,
           messageId,
           { images }
@@ -578,9 +579,11 @@ export class ClaudeParser extends BaseParser {
     const webSearches = this.extractWebSearches(element);
     if (webSearches.length > 0) {
       webSearches.forEach((search) => {
-        contentParts.push(`[Web Search: ${search.query}]`);
+        contentParts.push(`[${getMessage('webSearch')}: ${search.query}]`);
         if (search.results && search.results.length > 0) {
-          contentParts.push(`Found ${search.resultCount || search.results.length} results`);
+          contentParts.push(
+            getMessage('webSearchResultCount', String(search.resultCount || search.results.length))
+          );
         }
       });
     }
@@ -661,7 +664,8 @@ export class ClaudeParser extends BaseParser {
     const panel = this.extractArtifactPanel();
 
     cells.forEach((cell) => {
-      const title = cell.querySelector(titleSelector)?.textContent?.trim() || 'Untitled Artifact';
+      const title =
+        cell.querySelector(titleSelector)?.textContent?.trim() || getMessage('untitledArtifact');
 
       // e.g. "Code · JSX", "Document · MD", or -- older markup -- just "Imagen".
       const typeLabel = cell.querySelector(typeSelector)?.textContent?.trim() || '';
@@ -866,6 +870,6 @@ export class ClaudeParser extends BaseParser {
    * Get default title when none is found
    */
   private getDefaultTitle(): string {
-    return 'Claude Conversation';
+    return getMessage('defaultConversationTitle', 'Claude');
   }
 }

@@ -3,6 +3,7 @@
  * Converts basic conversations to structured format with rich content
  */
 
+import { getMessage } from '../../shared/i18n';
 import type {
   Conversation,
   Message,
@@ -117,7 +118,9 @@ export class ConversationStructureService {
         }
         blocks.push({
           type: 'paragraph' as const,
-          content: [{ type: 'text' as const, text: `[Web Search: ${search.query}]` }],
+          content: [
+            { type: 'text' as const, text: `[${getMessage('webSearch')}: ${search.query}]` },
+          ],
         });
       }
     }
@@ -128,8 +131,8 @@ export class ConversationStructureService {
     if (research) {
       const parts = [
         research.duration,
-        research.sources ? `${research.sources} sources` : '',
-        research.searches ? `${research.searches} searches` : '',
+        research.sources ? `${getMessage('exportSectionSources')}: ${research.sources}` : '',
+        research.searches ? getMessage('researchSearches', String(research.searches)) : '',
       ].filter(Boolean);
       if (parts.length > 0) {
         blocks.push({

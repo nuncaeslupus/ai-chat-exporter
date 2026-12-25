@@ -6,6 +6,7 @@
  * every part of the chat, and labels are translated.
  */
 
+import { getMessage } from '../../../shared/i18n';
 import type { SelectorSet } from '../../types';
 
 export const GROK_SELECTORS = {
@@ -47,7 +48,7 @@ export const GROK_SELECTORS = {
 } as const satisfies SelectorSet;
 
 /** Stands for a diagram whose source is not on the page. */
-export const GROK_DIAGRAM_PLACEHOLDER = '[Diagram]';
+export const diagramPlaceholder = (): string => `[${getMessage('artifactTypeDiagram')}]`;
 
 /**
  * Grok URL patterns for detection

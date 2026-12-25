@@ -5,6 +5,7 @@
  * measured.
  */
 
+import { getMessage } from '../../../shared/i18n';
 import type {
   MediaItem,
   Message,
@@ -41,7 +42,7 @@ export class DeepSeekParser extends BaseParser {
   getTitle(): string {
     const title = this.document.title.trim();
     const name = title.endsWith(TITLE_SUFFIX) ? title.slice(0, -TITLE_SUFFIX.length).trim() : '';
-    return name || 'DeepSeek Conversation';
+    return name || getMessage('defaultConversationTitle', 'DeepSeek');
   }
 
   /** The page names no model: it only has "DeepThink" and "Search" switches. */
@@ -71,7 +72,7 @@ export class DeepSeekParser extends BaseParser {
         // Kept shorter than any source: the scroll-to-load pass keeps the
         // longer of two readings of a turn.
         const note = doc.createElement('p');
-        note.textContent = '[Diagram]';
+        note.textContent = `[${getMessage('artifactTypeDiagram')}]`;
         block.replaceWith(note);
         return;
       }
@@ -166,7 +167,7 @@ export class DeepSeekParser extends BaseParser {
 
     if (files.length > 0) {
       const note = this.document.createElement('p');
-      note.textContent = `[Attached: ${files.join(', ')}]`;
+      note.textContent = `[${getMessage('attachedFiles', files.join(', '))}]`;
       content = [content, note.textContent].filter(Boolean).join('\n\n');
       if (config.preserveHtml) htmlContent = `${htmlContent ?? ''}${note.outerHTML}`;
     }
@@ -221,7 +222,7 @@ export class DeepSeekParser extends BaseParser {
     });
     if (urls.size === 0) return null;
     return {
-      query: 'Web search',
+      query: getMessage('webSearch'),
       resultCount: urls.size,
       results: [...urls].map((url) => {
         const domain = new URL(url).hostname.replace(/^www\./, '');

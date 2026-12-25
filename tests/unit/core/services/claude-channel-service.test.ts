@@ -13,6 +13,9 @@ import {
   toChannelPage,
   type ChannelMessage,
 } from '../../../../src/core/services/claude-channel-service';
+import { useLocaleMessages } from '../../../utils/locale-messages';
+
+useLocaleMessages();
 
 const msg = (
   id: string,
@@ -224,7 +227,7 @@ describe('cards', () => {
       })
     ).toBe('Checklist\n\nWater the beds');
     expect(cardMarkdown({ kind: 'widget', widget: 'card', text: 'Only text' })).toBe('Only text');
-    expect(cardMarkdown({ kind: 'widget', widget: 'card' })).toBe('[card]');
+    expect(cardMarkdown({ kind: 'widget', widget: 'card' })).toBe('[Card]');
   });
 
   it('keeps cards from the API as text and the thread title from its session', () => {

@@ -948,5 +948,129 @@
   "errorChatNotLoaded": {
     "message": "聊天未能載入完成。",
     "description": "Several-chats page: reason why one chat was not exported"
+  },
+  "webSearch": {
+    "message": "網頁搜尋",
+    "description": "Label of a web search in an exported file"
+  },
+  "webSearchResultCount": {
+    "message": "找到的結果：$1",
+    "description": "How many results a web search found. $1 = the number",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "8"
+      }
+    }
+  },
+  "uploadedImages": {
+    "message": "上傳的圖片：$1",
+    "description": "Stands in for a question that is only pictures. $1 = comma-separated picture names",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "cat.png, garden.jpg"
+      }
+    }
+  },
+  "untitledArtifact": {
+    "message": "未命名 Artifact",
+    "description": "Name of an artifact that has none"
+  },
+  "defaultConversationTitle": {
+    "message": "$1 對話",
+    "description": "Title of an exported chat that has none. $1 = the site",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "Claude"
+      }
+    }
+  },
+  "generatedImage": {
+    "message": "產生的圖片",
+    "description": "Stands in for a picture the assistant made, when it has no title"
+  },
+  "embeddedViewer": {
+    "message": "$1：顯示在 ChatGPT 未對頁面開放的內嵌檢視器中",
+    "description": "Stands in for a ChatGPT widget the page does not let us read. $1 = the name of the widget",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "Flight Search"
+      }
+    }
+  },
+  "attachedPicture": {
+    "message": "附加的圖片",
+    "description": "Link text for a picture attached to a Gemini question"
+  },
+  "attachedFile": {
+    "message": "附加的檔案",
+    "description": "Stands in for a file attached to a Gemini question whose name is unknown"
+  },
+  "canvasPreviewNote": {
+    "message": "（在 Gemini 中顯示為即時預覽；匯出前請將畫布切換到程式碼檢視，以包含其內容）",
+    "description": "Follows the title of a Gemini canvas whose content could not be read. \"Code\" is the name of a button in Gemini"
+  },
+  "geminiMode": {
+    "message": "Gemini（$1 模式）",
+    "description": "Shown as the model of a Gemini chat. $1 = the mode picked in Gemini",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "Extended"
+      }
+    }
+  },
+  "projectMainChat": {
+    "message": "主要對話",
+    "description": "Heading of the main chat in an exported Claude project"
+  },
+  "projectContents": {
+    "message": "目錄",
+    "description": "Heading of the table of contents in an exported Claude project"
+  },
+  "projectThread": {
+    "message": "討論串 $1",
+    "description": "Heading of a thread without a title in an exported Claude project. $1 = its number",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "projectChat": {
+    "message": "對話 $1",
+    "description": "Heading of a chat without a title in an exported Claude project. $1 = its number",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "projectCard": {
+    "message": "卡片",
+    "description": "Stands in for a card without text in an exported Claude project"
+  },
+  "projectInstructions": {
+    "message": "專案指示",
+    "description": "Heading of the instructions in an exported Claude project"
+  },
+  "projectKnowledgeFiles": {
+    "message": "知識檔案",
+    "description": "Label above the list of file names in an exported Claude project"
+  },
+  "researchSearches": {
+    "message": "搜尋次數：$1",
+    "description": "How many searches a deep research made. $1 = the number",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
   }
 }

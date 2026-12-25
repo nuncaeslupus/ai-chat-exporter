@@ -6,9 +6,10 @@
  * address. Shapes probed live on grok.com, 2026-12-23. Loaded on demand.
  */
 
+import { getMessage } from '../../shared/i18n';
 import type { Conversation, Message, WebSearchResult } from '../types';
 import { flattenElementText } from '../utils/dom-text';
-import { GROK_DIAGRAM_PLACEHOLDER } from '../parsers/grok/selectors';
+import { diagramPlaceholder } from '../parsers/grok/selectors';
 
 const API = 'https://grok.com/rest/app-chat/conversations';
 /** The only place the session's cookies are sent for a picture. */
@@ -81,7 +82,7 @@ function toResponse(raw: Json): GrokResponse {
 function toSources({ cited, titles }: GrokResponse): WebSearchResult | null {
   if (cited.length === 0) return null;
   return {
-    query: 'Web search',
+    query: getMessage('webSearch'),
     resultCount: cited.length,
     results: cited.map((url) => {
       const domain = new URL(url).hostname.replace(/^www\./, '');
@@ -92,7 +93,7 @@ function toSources({ cited, titles }: GrokResponse): WebSearchResult | null {
 
 /** Put the diagrams' sources where the page only had their drawings. */
 function fillDiagrams(answer: Message, markdown: string): { answer: Message; complete: boolean } {
-  if (!answer.content.includes(GROK_DIAGRAM_PLACEHOLDER)) return { answer, complete: true };
+  if (!answer.content.includes(diagramPlaceholder())) return { answer, complete: true };
   const sources = [...markdown.matchAll(/^[ \t]*```mermaid[^\n]*\n([\s\S]*?)\n[ \t]*```/gim)].map(
     (match) => match[1] ?? ''
   );
@@ -100,7 +101,7 @@ function fillDiagrams(answer: Message, markdown: string): { answer: Message; com
   const blocks = [...html.querySelectorAll('code.language-mermaid')];
   if (blocks.length !== sources.length) return { answer, complete: false };
   blocks.forEach((block, i) => {
-    if (block.textContent === GROK_DIAGRAM_PLACEHOLDER) block.textContent = sources[i] ?? '';
+    if (block.textContent === diagramPlaceholder()) block.textContent = sources[i] ?? '';
   });
   // Read again from the page's HTML: the answer's own text may hold the placeholder too.
   const content = flattenElementText(html.body).trim();

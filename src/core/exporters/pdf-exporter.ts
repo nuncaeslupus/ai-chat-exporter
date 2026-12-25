@@ -2,6 +2,7 @@
  * PDF exporter using jsPDF with structured content rendering
  */
 
+import { imageNote } from '../utils/notes';
 import { toRuns, wrapRuns, drawRunLine, type Run, type RunStyle } from './pdf-rich-text';
 import type { jsPDF } from 'jspdf';
 import type {
@@ -1276,7 +1277,7 @@ export class PdfExporter extends BaseExporter {
 
     // Same shape as txt/docx: keep the URL even when alt text exists, so a
     // failed image still points at the picture. renderText wraps it.
-    const placeholder = `[Image: ${block.alt || 'image'}] ${block.url}`;
+    const placeholder = `${imageNote(block.alt)} ${block.url}`;
 
     // Try to get the loaded image from cache
     const loadedImage = this.imageCache.get(block.url);

@@ -54,7 +54,7 @@ const str = (value: unknown): string => (typeof value === 'string' ? value : '')
 /**
  * A card notice (`{"kind":"widget","widget":"card",...}`) as markdown: a
  * decision card's question, its options and the one chosen; any other card's
- * block texts; '[card]' when nothing readable is left. Never the raw JSON.
+ * block texts; `[${getMessage('projectCard')}]` when nothing readable is left. Never the raw JSON.
  */
 export function cardMarkdown(card: Record<string, unknown>): string {
   const answered = (card.answers_decision ?? {}) as {
@@ -79,7 +79,7 @@ export function cardMarkdown(card: Record<string, unknown>): string {
   const texts = (Array.isArray(blocks) ? blocks : [])
     .map((b) => str((b as { text?: unknown } | null)?.text))
     .filter(Boolean);
-  return texts.join('\n\n') || str(card.text) || '[card]';
+  return texts.join('\n\n') || str(card.text) || `[${getMessage('projectCard')}]`;
 }
 
 /** The card inside a notice body, or null for any other notice. */
@@ -192,7 +192,7 @@ export function threadTitle(root: ChannelMessage | undefined, index: number): st
     .split('\n')
     .map((l) => l.replace(/^[#>*\-\s]+/, '').trim())
     .find(Boolean);
-  if (!line) return `Thread ${String(index + 1)}`;
+  if (!line) return getMessage('projectThread', String(index + 1));
   return line.length > 80 ? `${line.slice(0, 79)}…` : line;
 }
 
@@ -205,7 +205,7 @@ export function buildChannelConversation(
 ): Conversation {
   const pairs: QAPair[] = [];
   const sections: [string, QAPair[]][] = [
-    ['Main chat', main],
+    [getMessage('projectMainChat'), main],
     ...threads.map((t): [string, QAPair[]] => [t.title, t.pairs]),
   ];
   const nonEmpty = sections.filter(([, p]) => p.length > 0);
@@ -226,7 +226,7 @@ export function buildChannelConversation(
     pairs.push({
       id: 'channel-contents',
       index: 0,
-      section: 'Contents',
+      section: getMessage('projectContents'),
       question: { id: 'channel-contents-q', role: 'user', content: '' },
       answer: {
         id: 'channel-contents-a',

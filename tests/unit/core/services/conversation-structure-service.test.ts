@@ -9,6 +9,9 @@
 import { describe, it, expect } from 'vitest';
 import { ConversationStructureService } from '../../../../src/core/services/conversation-structure-service';
 import type { Conversation, StructuredContentBlock } from '../../../../src/core/types';
+import { useLocaleMessages } from '../../../utils/locale-messages';
+
+useLocaleMessages();
 
 function isMarkerParagraph(block: StructuredContentBlock, text: string): boolean {
   return (
@@ -39,7 +42,7 @@ function buildConversation(answerOverrides: Record<string, unknown>): Conversati
         answer: {
           id: 'a1',
           role: 'assistant',
-          content: '[Web Search: first two points]\n\nFirst pointSecond point',
+          content: '[Web search: first two points]\n\nFirst pointSecond point',
           htmlContent: '<ol><li>First point</li><li>Second point</li></ol>',
           timestamp: new Date('2025-01-01T00:00:01Z'),
           ...answerOverrides,
@@ -75,7 +78,7 @@ describe('ConversationStructureService', () => {
     const structured = ConversationStructureService.toStructured(conversation);
     const blocks = structured.pairs[0]!.answer.blocks;
 
-    const markerBlock = blocks.find((b) => isMarkerParagraph(b, '[Web Search: first two points]'));
+    const markerBlock = blocks.find((b) => isMarkerParagraph(b, '[Web search: first two points]'));
     expect(markerBlock).toBeDefined();
   });
 

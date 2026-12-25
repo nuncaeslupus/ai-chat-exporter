@@ -3,6 +3,9 @@ import type { Conversation } from '../../../../src/core/types';
 import { DocxExporter } from '../../../../src/core/exporters/docx-exporter';
 import { createTestQAPair } from '../../../utils/exporter-helpers';
 import { extractDocxEntry } from '../../../utils/docx-helpers';
+import { useLocaleMessages } from '../../../utils/locale-messages';
+
+useLocaleMessages();
 
 vi.mock('../../../../src/core/utils/image-loader', () => ({
   loadImagesParallel: () =>

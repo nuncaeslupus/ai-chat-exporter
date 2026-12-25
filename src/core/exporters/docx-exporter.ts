@@ -4,6 +4,7 @@
  * Now uses StructuredConversation for rich content rendering
  */
 
+import { imageNote } from '../utils/notes';
 import { mathToParts } from '../utils/math-text';
 import {
   AlignmentType,
@@ -777,7 +778,7 @@ export class DocxExporter extends BaseExporter {
               new Paragraph({
                 children: [
                   safeTextRun({
-                    text: `[Image: ${block.alt || 'image'}]${/^https?:/.test(block.url) ? ` ${block.url}` : ''}`,
+                    text: `${imageNote(block.alt)}${/^https?:/.test(block.url) ? ` ${block.url}` : ''}`,
                     italics: true,
                   }),
                 ],

@@ -11,6 +11,9 @@ import {
   toClaudeProjectSummary,
 } from '../../../../src/core/services/claude-project-service';
 import type { QAPair } from '../../../../src/core/types';
+import { useLocaleMessages } from '../../../utils/locale-messages';
+
+useLocaleMessages();
 
 const PROJECT = '01a23e24-0000-4000-8000-000000000001';
 

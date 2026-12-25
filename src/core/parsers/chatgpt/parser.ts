@@ -2,6 +2,8 @@
  * ChatGPT-specific conversation parser
  */
 
+import { getMessage } from '../../../shared/i18n';
+import { imageNote, uploadedImagesNote } from '../../utils/notes';
 import { stripTracking } from '../../utils/clean-url';
 import type {
   PlatformInfo,
@@ -488,7 +490,7 @@ export class ChatGPTParser extends BaseParser {
 
     const message = this.createMessage(
       'user',
-      content || `[Uploaded images: ${images.map((img) => img.alt ?? 'image').join(', ')}]`,
+      content || uploadedImagesNote(images),
       htmlContent,
       messageId
     );
@@ -610,7 +612,7 @@ export class ChatGPTParser extends BaseParser {
     const generatedImage = this.extractGeneratedImage(element);
     if (generatedImage) {
       const imageTitle = this.extractImageTitle(element);
-      const content = imageTitle ? `[Image: ${imageTitle}]` : '[Generated Image]';
+      const content = imageTitle ? imageNote(imageTitle) : `[${getMessage('generatedImage')}]`;
       const message = this.createMessage('assistant', content, undefined, messageId);
       message.metadata = { ...message.metadata, images: [generatedImage] };
       return message;
@@ -787,7 +789,7 @@ export class ChatGPTParser extends BaseParser {
     const html = proseMirrorContent.innerHTML || '';
 
     return text
-      ? { text: `[Canvas Content]\n${text}`, html: `<div class="canvas-content">${html}</div>` }
+      ? { text: `[Canvas]\n${text}`, html: `<div class="canvas-content">${html}</div>` }
       : null;
   }
 
@@ -816,7 +818,7 @@ export class ChatGPTParser extends BaseParser {
 
     const result: { src: string; alt?: string; width?: number; height?: number } = {
       src,
-      alt: img.getAttribute('alt') || 'Generated image',
+      alt: img.getAttribute('alt') || getMessage('generatedImage'),
     };
 
     // Try to get dimensions from attributes first
@@ -940,9 +942,7 @@ export class ChatGPTParser extends BaseParser {
       .trim()
       .replace(/\b[a-z]/g, (c) => c.toUpperCase());
 
-    return name
-      ? { content: `[${name}: rendered in an embedded viewer ChatGPT does not expose to the page]` }
-      : null;
+    return name ? { content: `[${getMessage('embeddedViewer', name)}]` } : null;
   }
 
   /**
@@ -1231,7 +1231,7 @@ export class ChatGPTParser extends BaseParser {
       if (!src) return [];
       const image: { src: string; alt: string; width?: number; height?: number } = {
         src,
-        alt: img.getAttribute('alt') || 'Generated image',
+        alt: img.getAttribute('alt') || getMessage('generatedImage'),
       };
       const el = img as HTMLImageElement;
       const width = Number(img.getAttribute('width')) || el.naturalWidth;
@@ -1241,7 +1241,7 @@ export class ChatGPTParser extends BaseParser {
       return [image];
     });
     if (images.length === 0) return null;
-    const message = this.createMessage('assistant', '[Generated image]');
+    const message = this.createMessage('assistant', `[${getMessage('generatedImage')}]`);
     message.metadata = { ...message.metadata, images };
     return message;
   }
@@ -1414,7 +1414,7 @@ export class ChatGPTParser extends BaseParser {
     // Return a single WebSearchResult with all citations
     return [
       {
-        query: 'Web Search',
+        query: getMessage('webSearch'),
         resultCount: results.length,
         results,
       },
@@ -1425,6 +1425,6 @@ export class ChatGPTParser extends BaseParser {
    * Get default title when none is found
    */
   private getDefaultTitle(): string {
-    return 'ChatGPT Conversation';
+    return getMessage('defaultConversationTitle', 'ChatGPT');
   }
 }

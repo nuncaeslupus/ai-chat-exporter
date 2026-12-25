@@ -12,7 +12,7 @@ import {
   CHATGPT_SELECTORS,
   EMBEDDED_FRAME_REPORT_ATTR,
 } from '../../../../src/core/parsers/chatgpt/selectors';
-import { WARNING_KEYS, ERROR_KEYS } from '../../../../src/shared/constants';
+import { WARNING_KEYS, ERROR_KEYS, STORAGE_KEYS } from '../../../../src/shared/constants';
 import { SelectionService } from '../../../../src/core/services/selection-service';
 import type { Conversation } from '../../../../src/core/types';
 import { readFileSync } from 'fs';
@@ -910,6 +910,50 @@ describe('content-script Q&A pair selection (lo-adf1)', () => {
     mockExport.mockReset();
     URL.createObjectURL = vi.fn(() => 'blob:mock');
     URL.revokeObjectURL = vi.fn();
+  });
+
+  it('finds a picked question again when the language changed since the list was made', async () => {
+    const pairs = [createTestQAPair(0, 'Q', 'A')];
+    let language = 'es';
+    const { local } = chrome.storage;
+    const original = { ...local };
+    Object.assign(local, {
+      get: () => Promise.resolve({ [STORAGE_KEYS.LANGUAGE_PREFERENCE]: language }),
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        const locale = /_locales\/(\w+)\//.exec(url)?.[1] ?? '';
+        const bundle = { attachedFiles: { message: `${locale}: $1` } };
+        return Promise.resolve({ ok: true, json: () => Promise.resolve(bundle) });
+      })
+    );
+    mockExport.mockResolvedValue({ success: true, blob: new Blob(['# hi']) });
+
+    const listener = await loadMessageListener();
+    // After the listener, which starts from fresh modules: the same `i18n` it uses.
+    const { getMessage } = await import('../../../../src/shared/i18n');
+    mockParse.mockImplementation(() => {
+      pairs[0]!.question.content = getMessage('attachedFiles', 'a.pdf');
+      return { success: true, conversation: createTestConversation(pairs) };
+    });
+    const send = async (message: unknown): Promise<unknown> => {
+      const sendResponse = vi.fn();
+      listener(message, {}, sendResponse);
+      await vi.waitFor(() => {
+        expect(sendResponse).toHaveBeenCalled();
+      });
+      return sendResponse.mock.calls[0]![0];
+    };
+    const list = (await send({ type: 'get_conversation' })) as { data: Conversation };
+    expect(list.data.pairs[0]!.question.content).toBe('es: a.pdf');
+    language = 'de';
+    const selectedPairIds = [list.data.pairs[0]!.id];
+    expect(await send({ type: 'export_conversation', format: 'md', selectedPairIds })).toEqual({
+      success: true,
+    });
+    vi.unstubAllGlobals();
+    Object.assign(local, original);
   });
 
   it('export includes only pairs with selected === true', async () => {

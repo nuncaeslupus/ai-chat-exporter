@@ -948,5 +948,129 @@
   "errorChatNotLoaded": {
     "message": "Sohbetin yüklenmesi tamamlanmadı.",
     "description": "Several-chats page: reason why one chat was not exported"
+  },
+  "webSearch": {
+    "message": "Web araması",
+    "description": "Label of a web search in an exported file"
+  },
+  "webSearchResultCount": {
+    "message": "Bulunan sonuç sayısı: $1",
+    "description": "How many results a web search found. $1 = the number",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "8"
+      }
+    }
+  },
+  "uploadedImages": {
+    "message": "Yüklenen görseller: $1",
+    "description": "Stands in for a question that is only pictures. $1 = comma-separated picture names",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "cat.png, garden.jpg"
+      }
+    }
+  },
+  "untitledArtifact": {
+    "message": "Adsız yapıt",
+    "description": "Name of an artifact that has none"
+  },
+  "defaultConversationTitle": {
+    "message": "$1 sohbeti",
+    "description": "Title of an exported chat that has none. $1 = the site",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "Claude"
+      }
+    }
+  },
+  "generatedImage": {
+    "message": "Oluşturulan görsel",
+    "description": "Stands in for a picture the assistant made, when it has no title"
+  },
+  "embeddedViewer": {
+    "message": "$1: ChatGPT'nin sayfaya açmadığı gömülü bir görüntüleyicide gösteriliyor",
+    "description": "Stands in for a ChatGPT widget the page does not let us read. $1 = the name of the widget",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "Flight Search"
+      }
+    }
+  },
+  "attachedPicture": {
+    "message": "Ekli görsel",
+    "description": "Link text for a picture attached to a Gemini question"
+  },
+  "attachedFile": {
+    "message": "Ekli dosya",
+    "description": "Stands in for a file attached to a Gemini question whose name is unknown"
+  },
+  "canvasPreviewNote": {
+    "message": "(Gemini'de canlı önizleme olarak gösteriliyor; içeriğini eklemek için dışa aktarmadan önce kanvası Kod görünümüne geçirin)",
+    "description": "Follows the title of a Gemini canvas whose content could not be read. \"Code\" is the name of a button in Gemini"
+  },
+  "geminiMode": {
+    "message": "Gemini ($1 modu)",
+    "description": "Shown as the model of a Gemini chat. $1 = the mode picked in Gemini",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "Extended"
+      }
+    }
+  },
+  "projectMainChat": {
+    "message": "Ana sohbet",
+    "description": "Heading of the main chat in an exported Claude project"
+  },
+  "projectContents": {
+    "message": "İçindekiler",
+    "description": "Heading of the table of contents in an exported Claude project"
+  },
+  "projectThread": {
+    "message": "Konu $1",
+    "description": "Heading of a thread without a title in an exported Claude project. $1 = its number",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "projectChat": {
+    "message": "Sohbet $1",
+    "description": "Heading of a chat without a title in an exported Claude project. $1 = its number",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "projectCard": {
+    "message": "Kart",
+    "description": "Stands in for a card without text in an exported Claude project"
+  },
+  "projectInstructions": {
+    "message": "Proje talimatları",
+    "description": "Heading of the instructions in an exported Claude project"
+  },
+  "projectKnowledgeFiles": {
+    "message": "Bilgi dosyaları",
+    "description": "Label above the list of file names in an exported Claude project"
+  },
+  "researchSearches": {
+    "message": "Aramalar: $1",
+    "description": "How many searches a deep research made. $1 = the number",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
   }
 }

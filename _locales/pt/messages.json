@@ -948,5 +948,129 @@
   "errorChatNotLoaded": {
     "message": "A conversa não acabou de carregar.",
     "description": "Several-chats page: reason why one chat was not exported"
+  },
+  "webSearch": {
+    "message": "Pesquisa na Web",
+    "description": "Label of a web search in an exported file"
+  },
+  "webSearchResultCount": {
+    "message": "Resultados encontrados: $1",
+    "description": "How many results a web search found. $1 = the number",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "8"
+      }
+    }
+  },
+  "uploadedImages": {
+    "message": "Imagens carregadas: $1",
+    "description": "Stands in for a question that is only pictures. $1 = comma-separated picture names",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "cat.png, garden.jpg"
+      }
+    }
+  },
+  "untitledArtifact": {
+    "message": "Artefacto sem título",
+    "description": "Name of an artifact that has none"
+  },
+  "defaultConversationTitle": {
+    "message": "Conversa do $1",
+    "description": "Title of an exported chat that has none. $1 = the site",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "Claude"
+      }
+    }
+  },
+  "generatedImage": {
+    "message": "Imagem gerada",
+    "description": "Stands in for a picture the assistant made, when it has no title"
+  },
+  "embeddedViewer": {
+    "message": "$1: apresentado num visualizador incorporado que o ChatGPT não expõe à página",
+    "description": "Stands in for a ChatGPT widget the page does not let us read. $1 = the name of the widget",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "Flight Search"
+      }
+    }
+  },
+  "attachedPicture": {
+    "message": "Imagem anexada",
+    "description": "Link text for a picture attached to a Gemini question"
+  },
+  "attachedFile": {
+    "message": "Ficheiro anexado",
+    "description": "Stands in for a file attached to a Gemini question whose name is unknown"
+  },
+  "canvasPreviewNote": {
+    "message": "(apresentado como pré-visualização no Gemini; mude a tela para Código antes de exportar para incluir o conteúdo)",
+    "description": "Follows the title of a Gemini canvas whose content could not be read. \"Code\" is the name of a button in Gemini"
+  },
+  "geminiMode": {
+    "message": "Gemini (modo $1)",
+    "description": "Shown as the model of a Gemini chat. $1 = the mode picked in Gemini",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "Extended"
+      }
+    }
+  },
+  "projectMainChat": {
+    "message": "Conversa principal",
+    "description": "Heading of the main chat in an exported Claude project"
+  },
+  "projectContents": {
+    "message": "Índice",
+    "description": "Heading of the table of contents in an exported Claude project"
+  },
+  "projectThread": {
+    "message": "Tópico $1",
+    "description": "Heading of a thread without a title in an exported Claude project. $1 = its number",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "projectChat": {
+    "message": "Conversa $1",
+    "description": "Heading of a chat without a title in an exported Claude project. $1 = its number",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "projectCard": {
+    "message": "Cartão",
+    "description": "Stands in for a card without text in an exported Claude project"
+  },
+  "projectInstructions": {
+    "message": "Instruções do projeto",
+    "description": "Heading of the instructions in an exported Claude project"
+  },
+  "projectKnowledgeFiles": {
+    "message": "Ficheiros de conhecimento",
+    "description": "Label above the list of file names in an exported Claude project"
+  },
+  "researchSearches": {
+    "message": "Pesquisas: $1",
+    "description": "How many searches a deep research made. $1 = the number",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
   }
 }

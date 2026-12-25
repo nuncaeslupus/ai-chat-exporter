@@ -6,6 +6,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { setMockUrl } from '../../../setup/vitest.setup';
 import { createTestQAPair } from '../../../utils/exporter-helpers';
+import { useLocaleMessages } from '../../../utils/locale-messages';
+
+useLocaleMessages();
 
 const PROJECT = '01a23e24-0000-4000-8000-000000000001';
 const ORG = '84011667-0000-4000-8000-000000000002';

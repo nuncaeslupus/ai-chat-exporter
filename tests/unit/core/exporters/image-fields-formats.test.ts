@@ -19,6 +19,9 @@ import { HtmlExporter } from '../../../../src/core/exporters/html-exporter';
 import { ConversationStructureService } from '../../../../src/core/services/conversation-structure-service';
 import { blobToText } from '../../../utils/exporter-helpers';
 import { extractDocxEntry } from '../../../utils/docx-helpers';
+import { useLocaleMessages } from '../../../utils/locale-messages';
+
+useLocaleMessages();
 
 const IMAGE_URL = 'https://example.test/generated/diagram.png';
 const LINK_URL = 'https://example.test/source-article';

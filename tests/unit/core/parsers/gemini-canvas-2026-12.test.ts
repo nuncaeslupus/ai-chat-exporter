@@ -4,6 +4,9 @@ import { JSDOM } from 'jsdom';
 import { readFileSync } from 'fs';
 import { GeminiParser } from '../../../../src/core/parsers/gemini/parser';
 import { HtmlContentParser } from '../../../../src/core/services/html-content-parser';
+import { useLocaleMessages } from '../../../utils/locale-messages';
+
+useLocaleMessages();
 
 const doc = new JSDOM(
   readFileSync('tests/fixtures/dom-snapshots/gemini/canvas-2026-12.html', 'utf8'),

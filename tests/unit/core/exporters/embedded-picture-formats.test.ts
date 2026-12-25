@@ -15,6 +15,9 @@ import {
   createTestQAPair,
 } from '../../../utils/exporter-helpers';
 import { extractDocxEntry } from '../../../utils/docx-helpers';
+import { useLocaleMessages } from '../../../utils/locale-messages';
+
+useLocaleMessages();
 
 vi.mock('../../../../src/core/utils/image-loader', () => ({ loadImagesParallel: vi.fn() }));
 

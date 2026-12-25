@@ -52,6 +52,9 @@ import { DocxExporter } from '../../../../src/core/exporters/docx-exporter';
 import { HtmlExporter } from '../../../../src/core/exporters/html-exporter';
 import { blobToText } from '../../../utils/exporter-helpers';
 import { extractDocxEntry, docxRunText } from '../../../utils/docx-helpers';
+import { useLocaleMessages } from '../../../utils/locale-messages';
+
+useLocaleMessages();
 
 const TITLE = 'Uso de mangueras de agua en incendios grandes';
 
@@ -256,7 +259,7 @@ describe('Deep Research report: realistic body survives intact (D-33)', () => {
     const paragraphTexts = blocks.flatMap((b) =>
       b.type === 'paragraph' ? b.content.flatMap((c) => ('text' in c ? [c.text] : [])) : []
     );
-    expect(paragraphTexts).toContain('[Deep Research: 8m, 18 sources, 60 searches]');
+    expect(paragraphTexts).toContain('[Deep Research: 8m, Sources: 18, Searches: 60]');
   });
 });
 
@@ -318,7 +321,7 @@ describe('Deep Research report: captured HTML fidelity (synthetic artifact remov
     const paragraphTexts = blocks.flatMap((b) =>
       b.type === 'paragraph' ? b.content.flatMap((c) => ('text' in c ? [c.text] : [])) : []
     );
-    expect(paragraphTexts).toContain('[Deep Research: 8m, 18 sources, 60 searches]');
+    expect(paragraphTexts).toContain('[Deep Research: 8m, Sources: 18, Searches: 60]');
   });
 });
 

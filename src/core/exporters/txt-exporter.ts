@@ -2,6 +2,7 @@
  * Plain text format exporter
  */
 
+import { imageNote } from '../utils/notes';
 import type {
   ExportFormat,
   ExportOptions,
@@ -334,9 +335,7 @@ export class TextExporter extends BaseExporter {
         case 'image':
           lines.push('');
           // A blob: or data: address leads nowhere outside the page.
-          lines.push(
-            `[Image: ${block.alt || 'image'}]${/^https?:/.test(block.url) ? ` ${block.url}` : ''}`
-          );
+          lines.push(`${imageNote(block.alt)}${/^https?:/.test(block.url) ? ` ${block.url}` : ''}`);
           lines.push('');
           break;
 

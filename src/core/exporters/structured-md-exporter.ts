@@ -389,7 +389,7 @@ export class StructuredMarkdownExporter extends BaseExporter {
            * thumbnail everywhere the file is read. Width belongs to whatever
            * renders the file.
            */
-          const alt = block.alt || 'image';
+          const alt = block.alt || getMessage('artifactTypeImage');
           lines.push(`![${escapeInline(alt, true)}](${escapeAddress(block.url)})`);
           lines.push('');
           break;

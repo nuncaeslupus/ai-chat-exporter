@@ -22,6 +22,9 @@ import {
   UNSUPPORTED_SCRIPT_PLACEHOLDER,
 } from '../../../../src/core/utils/pdf-characters';
 import { WARNING_KEYS } from '../../../../src/shared/constants';
+import { useLocaleMessages } from '../../../utils/locale-messages';
+
+useLocaleMessages();
 
 interface Call {
   method: string;

@@ -4,6 +4,9 @@ import { ClaudeParser } from '../../../../src/core/parsers/claude/parser';
 import { CLAUDE_SELECTORS } from '../../../../src/core/parsers/claude/selectors';
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { useLocaleMessages } from '../../../utils/locale-messages';
+
+useLocaleMessages();
 
 describe('ClaudeParser', () => {
   let parser: ClaudeParser;
@@ -316,7 +319,7 @@ describe('ClaudeParser', () => {
       const result = parser.parse();
       const firstPair = result.conversation?.pairs[0];
 
-      expect(firstPair?.answer.content).toContain('[Web Search: placeholder fixture search query]');
+      expect(firstPair?.answer.content).toContain('[Web search: placeholder fixture search query]');
     });
 
     it('preserves HTML content when available', () => {

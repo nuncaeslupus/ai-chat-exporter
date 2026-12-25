@@ -10,6 +10,7 @@ import { FilenameService } from '../../core/services/filename-service';
 import { ClaudeApiService, type EnrichmentResult } from '../../core/services/claude-api-service';
 import { EXTENSION_NAME, WARNING_KEYS, ERROR_KEYS, MESSAGE_TYPES } from '../../shared/constants';
 import { applyLanguagePreference, getMessage, getUILanguage } from '../../shared/i18n';
+import type { LanguagePreference } from '../../core/types/config';
 import { SelectionService } from '../../core/services/selection-service';
 import { StorageService } from '../../shared/storage';
 import type { Conversation, ExportFormat } from '../../core/types';
@@ -68,8 +69,10 @@ const PRINT_LOAD_TIMEOUT_MS = 10_000;
  * setting existed. Any failure to read the bundle degrades the same way, so an
  * export is never blocked on a translation.
  */
-async function applyExportLanguage(): Promise<void> {
-  await applyLanguagePreference(await StorageService.getLanguagePreference());
+async function applyExportLanguage(): Promise<LanguagePreference> {
+  const language = await StorageService.getLanguagePreference();
+  await applyLanguagePreference(language);
+  return language;
 }
 
 /**
@@ -108,6 +111,8 @@ class ContentScript {
     at: number;
     result: Promise<{ conversation: Conversation; warnings?: string[] } | null>;
   } | null = null;
+  /** The language of the notes in the list the popup last got. */
+  private listLanguage: LanguagePreference | undefined;
   /** Drift from the most recent parse. Content-free; see `src/core/drift`. */
   private drift: DriftReport | undefined;
   /** Set by the popup's Stop: the project load keeps the chats it already has. */
@@ -122,6 +127,8 @@ class ContentScript {
    * load: the content script only listens until someone asks.
    */
   async initialize(): Promise<void> {
+    // The parsers write notes of their own into the text, such as a chat's default title.
+    this.listLanguage = await applyExportLanguage();
     // Always re-parse for ChatGPT since it's a dynamic SPA
     const parsed = await this.parseConversation();
     if (!parsed) {
@@ -379,6 +386,11 @@ class ContentScript {
     // Re-parse conversation to get latest content (ChatGPT is dynamic SPA).
     // Operate on a local snapshot, not `this.conversation` — a concurrent
     // export/print call must never see or clobber this call's data (lo-08b0).
+    // A picked question is found again by its text, and that text can hold a
+    // translated note. So read the page in the language the list was made in,
+    // even when the setting changed since.
+    if (selectedPairIds && this.listLanguage) await applyLanguagePreference(this.listLanguage);
+    else await applyExportLanguage();
     const parsed = await this.parseConversation();
 
     if (!parsed) {
