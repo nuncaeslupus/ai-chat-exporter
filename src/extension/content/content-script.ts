@@ -208,32 +208,41 @@ class ContentScript {
     const fetched = pageOnly ? WARNING_KEYS.IDS_MISSING : await this.fetchClaudeChat(url);
     // When Claude does not answer now, what it answered for the list still holds.
     const api = typeof fetched === 'string' ? list?.api : fetched;
-    if (api) {
-      const parser = (await loadDetector())();
-      const toHtml = await markdownRenderer();
-      return this.inLanguage(language, () => {
-        this.drift = undefined;
-        const model = parser?.getModel() ?? api.model;
-        const pairs = ClaudeApiService.pairsFromApi(api, toHtml);
-        return {
-          conversation: {
-            id: api.uuid,
-            title:
-              api.name || parser?.getTitle() || getMessage('defaultConversationTitle', 'Claude'),
-            platform: 'claude' as const,
-            pairs: SelectionService.assignStableIds(pairs),
-            url,
-            exportedAt: new Date(),
-            ...(model && { model }),
-          },
-          api,
-          ...(listedFromPage && { whole: true }),
-        };
-      });
-    }
+    const fromApi = api && (await this.buildClaudeChat(url, language, api));
+    if (fromApi) return { ...fromApi, ...(listedFromPage && { whole: true }) };
 
     const read = await this.inLanguage(language, () => this.parseConversation());
-    return read && { ...read, ...(typeof fetched === 'string' && { warning: fetched }) };
+    const warning = typeof fetched === 'string' ? fetched : WARNING_KEYS.FETCH_FAILED;
+    return read && { ...read, warning };
+  }
+
+  /** Null when the answer holds something this code cannot read. */
+  private async buildClaudeChat(
+    url: string,
+    language: LanguagePreference,
+    api: ClaudeApiConversationResponse
+  ): Promise<PageRead | null> {
+    const parser = (await loadDetector())();
+    const toHtml = await markdownRenderer();
+    return this.inLanguage(language, () => {
+      try {
+        const model = parser?.getModel() ?? api.model;
+        const conversation: Conversation = {
+          id: api.uuid,
+          title: api.name || parser?.getTitle() || getMessage('defaultConversationTitle', 'Claude'),
+          platform: 'claude',
+          pairs: SelectionService.assignStableIds(ClaudeApiService.pairsFromApi(api, toHtml)),
+          url,
+          exportedAt: new Date(),
+          ...(model && { model }),
+        };
+        this.drift = undefined;
+        return { conversation, api };
+      } catch (error) {
+        console.warn(`[${EXTENSION_NAME}] Failed to build the chat from Claude's API:`, error);
+        return null;
+      }
+    });
   }
 
   /** The chat as Claude's API has it, or the warning that says why not. */

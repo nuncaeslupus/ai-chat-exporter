@@ -9,7 +9,8 @@
  * `del` tokenizer to require **two** tildes, matching GitHub's own behavior
  * for `~~strikethrough~~` while leaving a lone `~` alone.
  */
-import type { Marked } from 'marked';
+import type { Marked, TokenizerAndRendererExtension } from 'marked';
+import { escapeHtml } from './sanitize-html';
 
 /** GFM's del regex (from marked's source) with the opening/closing delimiter narrowed to exactly `~~`. */
 const STRICT_DEL_RULE = /^~~(?=[^\s~])((?:\\[\s\S]|[^\\])*?(?:\\[\s\S]|[^\s~\\]))~~(?=[^~]|$)/;
@@ -29,5 +30,65 @@ export function requireDoubleTildeStrikethrough(markedInstance: Marked): void {
         };
       },
     },
+  });
+}
+
+/** One LaTeX rule: `$1` is the source; `delimiter` is how the exporters expect it. */
+function mathRule(
+  name: string,
+  level: 'block' | 'inline',
+  rule: RegExp,
+  delimiter: '$' | '$$'
+): TokenizerAndRendererExtension {
+  const display = delimiter === '$$' ? 'block' : 'inline';
+  return {
+    name,
+    level,
+    start: (src) => {
+      // A block opens at the start of a line: a price must not cut a paragraph.
+      const found = (level === 'block' ? /(?:^|\n) {0,3}(?=\$\$|\\\[)/ : /\$|\\[([]/).exec(src);
+      return found ? found.index + (found[0].startsWith('\n') ? 1 : 0) : undefined;
+    },
+    tokenizer: (src) => {
+      const match = rule.exec(src);
+      const text = match?.slice(1).find(Boolean)?.trim();
+      return match && text ? { type: name, raw: match[0], text } : undefined;
+    },
+    renderer: ({ text }) => {
+      const source = escapeHtml(`${delimiter}${text as string}${delimiter}`);
+      const span = `<span data-math-display="${display}">${source}</span>`;
+      return level === 'block' ? `<p>${span}</p>\n` : span;
+    },
+  };
+}
+
+/**
+ * Keep LaTeX as typed, marked the way the page parsers mark it (see
+ * `BaseParser.cleanupElement`): to markdown, `\\`, `_` and `*` in a formula are
+ * escapes and emphasis. A lone `$` opens a formula only next to a character
+ * and closes one only when no digit follows, so prices stay prose.
+ */
+export function keepMath(markedInstance: Marked): void {
+  markedInstance.use({
+    extensions: [
+      mathRule(
+        'mathBlock',
+        'block',
+        /^ {0,3}(?:\$\$((?:\\[\s\S]|[^\\$])+)\$\$|\\\[([\s\S]+?)\\\])[ \t]*(?:\n+|$)/,
+        '$$'
+      ),
+      mathRule(
+        'mathDisplay',
+        'inline',
+        /^(?:\$\$((?:\\[\s\S]|[^\\$])+)\$\$|\\\[([\s\S]+?)\\\])/,
+        '$$'
+      ),
+      mathRule(
+        'mathInline',
+        'inline',
+        /^(?:\$(?![\s$])((?:\\.|[^\\$\n])+)(?<!\s)\$(?!\d)|\\\(([\s\S]+?)\\\))/,
+        '$'
+      ),
+    ],
   });
 }

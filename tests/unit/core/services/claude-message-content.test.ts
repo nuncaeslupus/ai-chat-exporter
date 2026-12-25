@@ -60,7 +60,6 @@ describe('readContent', () => {
             title: 'Tulips',
             url: 'https://example.com/tulips',
             domain: 'example.com',
-            favicon: 'https://example.com/i.png',
           },
         ],
       },
@@ -83,6 +82,27 @@ describe('readContent', () => {
       'Tulips ([A](<https://example.com/a>)) grow.'
     );
     expect(cited('One.', [cite(4, 'A', 'javascript:alert(1)')])).toBe('One. (A)');
+  });
+
+  it('puts the link after the text where it would break the markdown around it', () => {
+    const cited = (value: string, end: number): string =>
+      markdown({
+        type: 'text',
+        text: value,
+        citations: [{ url: 'https://example.com/a', title: 'Src', end_index: end }],
+      });
+    const source = '([Src](<https://example.com/a>))';
+    for (const value of [
+      'See [the docs](https://example.com/docs) now',
+      'Run `pnpm install now` first',
+      '```\nlet a = 1;\nlet b = 2;\n```',
+      '| a | b |\n| - | - |\n| one | two |',
+      'So $a + b$ holds',
+    ]) {
+      expect(cited(value, value.length - 8)).toBe(`${value}\n\n${source}`);
+    }
+    // A passage that ends with its line break must not take over the next line.
+    expect(cited('First.\n\n# Next', 8)).toBe(`First. ${source}\n\n# Next`);
   });
 
   it('names the files Claude handed over, each once', () => {
@@ -111,5 +131,16 @@ describe('readContent', () => {
     const publish = call('mcp__claude-artifacts__publish_files', { files: [] });
     expect(markdown(publish, result(published))).toBe(`[Artifact](<${address}>)`);
     expect(markdown(publish, result(published, { is_error: true }))).toBe('');
+  });
+
+  it('escapes file names for the page but not for the raw text', () => {
+    const { markdown: escaped, plain } = readContent([], ['my_file.pdf']);
+    expect(escaped).toContain('my\\_file.pdf');
+    expect(plain).toContain('my_file.pdf');
+  });
+
+  it('survives a call without its input', () => {
+    const bare = { type: 'tool_use', id: 't1', name: 'web_search' } as unknown as ClaudeApiContent;
+    expect(readContent([bare, result([])], []).markdown).toBe('');
   });
 });

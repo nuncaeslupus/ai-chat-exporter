@@ -31,6 +31,8 @@ interface NextData {
   };
 }
 
+const asString = (value: unknown): string => (typeof value === 'string' ? value : '');
+
 /**
  * Reads conversations from Claude's API
  */
@@ -459,6 +461,8 @@ export class ClaudeApiService {
     for (const content of message.content || []) {
       if (isArtifactContent(content)) {
         const input = content.input;
+        // Not every call that carries contents says of what kind.
+        const mime = asString(input.type);
 
         // Map Claude API artifact type to our artifact type
         // The chain below ends in an `else`, so every path assigns before
@@ -467,12 +471,12 @@ export class ClaudeApiService {
         let type: string;
         let language: string | undefined;
 
-        if (input.type.includes('svg')) {
+        if (mime.includes('svg')) {
           type = 'image';
           language = 'svg';
-        } else if (input.type.includes('html')) {
+        } else if (mime.includes('html')) {
           // Pure HTML files
-          if (input.language === 'react' || input.type.includes('vnd.ant.react')) {
+          if (input.language === 'react' || mime.includes('vnd.ant.react')) {
             // React/JSX artifacts
             type = 'react';
             language = 'tsx';
@@ -481,10 +485,10 @@ export class ClaudeApiService {
             type = 'react'; // Keep type as 'react' for backwards compatibility
             language = 'html';
           }
-        } else if (input.type.includes('vnd.ant.react')) {
+        } else if (mime.includes('vnd.ant.react')) {
           type = 'react';
           language = 'tsx';
-        } else if (input.type.includes('markdown')) {
+        } else if (mime.includes('markdown')) {
           type = 'document';
           language = 'markdown';
         } else if (input.language === 'mermaid') {
@@ -497,7 +501,7 @@ export class ClaudeApiService {
 
         artifacts.push({
           type,
-          title: input.title,
+          title: asString(input.title) || getMessage('untitledArtifact'),
           ...(language && { language }),
           content: input.content,
           typeLabel: this.getTypeLabelFromType(type),
@@ -550,10 +554,13 @@ export class ClaudeApiService {
       ...(message.text ? [{ type: 'text' as const, text: message.text }] : []),
       ...(message.content ?? []).filter((block) => !message.text || block.type !== 'text'),
     ]);
-    const { markdown, webSearches } = readContent(blocks, names);
-    // A message that is one long paste has no words of its own, and the paste no name.
-    const text =
-      markdown || attachments.map(({ extracted_content }) => extracted_content ?? '').join('\n\n');
+    const { markdown, plain, webSearches } = readContent(blocks, names);
+    // A long paste becomes an attachment without a name: these are the user's words too.
+    const pasted = attachments
+      .filter((file) => !file.file_name)
+      .map((file) => file.extracted_content ?? '');
+    const withPastes = (text: string): string => [text, ...pasted].filter(Boolean).join('\n\n');
+    const text = withPastes(markdown);
     const artifacts = apiMessages.flatMap((message) => this.extractArtifacts(message));
 
     const metadata = {
@@ -564,7 +571,7 @@ export class ClaudeApiService {
     return {
       id: first?.uuid ?? '',
       role,
-      content: text || (images.length > 0 ? uploadedImagesNote(images) : ''),
+      content: withPastes(plain) || (images.length > 0 ? uploadedImagesNote(images) : ''),
       // The API sends markdown source; without HTML, exporters print it as is.
       ...(text && { htmlContent: toHtml(text, { breaks: role === 'user' }) }),
       ...(timestamp && { timestamp }),

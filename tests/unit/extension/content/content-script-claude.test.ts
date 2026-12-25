@@ -149,6 +149,15 @@ describe('content-script on a Claude chat', () => {
     expect(exported()).toEqual(['human 1', 'human 2', 'human 3']);
   });
 
+  it("reads the page when Claude's answer cannot be read", async () => {
+    const odd = chat(1);
+    Object.assign(odd.chat_messages[1]!, { content: [null] });
+    fetchChat.mockResolvedValue(odd);
+    const answer = await ask({ type: 'get_conversation' });
+    expect(answer.data?.pairs.map((pair) => pair.question.content)).toEqual(['page 2', 'page 3']);
+    expect((await save()).warning).toBe(WARNING_KEYS.FETCH_FAILED);
+  });
+
   it('reads a project transcript from the page, with no warning', async () => {
     setMockUrl('https://claude.ai/code/session_1');
     expect((await save()).warning).toBeUndefined();

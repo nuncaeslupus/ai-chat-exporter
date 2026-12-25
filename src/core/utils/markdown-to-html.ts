@@ -1,5 +1,5 @@
 import { escapeHtml, sanitizeHtml } from './sanitize-html';
-import { requireDoubleTildeStrikethrough } from './markdown-options';
+import { keepMath, requireDoubleTildeStrikethrough } from './markdown-options';
 
 export type MarkdownToHtml = (markdown: string, options?: { breaks?: boolean }) => string;
 
@@ -16,6 +16,7 @@ export async function loadMarkdownToSafeHtml(): Promise<MarkdownToHtml> {
   const { Marked } = await import('marked');
   const marked = new Marked({ gfm: true, async: false });
   requireDoubleTildeStrikethrough(marked);
+  keepMath(marked);
   marked.use({
     renderer: {
       html: ({ text }) => escapeHtml(text),
