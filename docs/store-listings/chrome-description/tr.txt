@@ -1,6 +1,6 @@
 Yapay zekâ sohbetlerinizi profesyonel biçimde dışa aktarın: AI Chat Exporter, ChatGPT, Claude, Gemini, DeepSeek ve Grok sohbetlerinizi birden çok biçimde kaydetmeyi ve paylaşmayı kolaylaştırır.
 
-✨ v1.6.0'de yenilikler
+✨ v1.6.0'da yenilikler
 
 • Birden fazla sohbeti aynı anda dışa aktarın: listenizden işaretleyin ve tek bir ZIP dosyası alın
 • DeepSeek ve Grok artık destekleniyor

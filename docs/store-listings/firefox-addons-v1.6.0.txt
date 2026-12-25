@@ -57,7 +57,7 @@ Rich Content Preservation:
 
 Multi-Language Interface:
 
-• English, Spanish, French, German, Italian, Portuguese, Catalan
+• 19 languages, including English, Spanish, French, German, Japanese and Chinese
 • Automatic language detection
 • Localized user interface and messages
 
