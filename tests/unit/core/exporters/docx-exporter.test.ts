@@ -667,6 +667,7 @@ describe('DocxExporter links (#446)', () => {
             results: [
               { title: 'Bad', url: 'javascript:alert(1)' },
               { title: 'Local', url: '/here' },
+              { title: 'Empty', url: 'https:' },
             ],
           },
         ],

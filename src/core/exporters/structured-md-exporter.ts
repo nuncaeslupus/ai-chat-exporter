@@ -54,7 +54,7 @@ const isWordChar = (char: string): boolean => /[\p{L}\p{N}]/u.test(char);
  */
 function escapeInline(text: string, label = false): string {
   return text.replace(
-    /(?<![a-z0-9])(?:https?:\/\/|www\.)[^\s<`\]]+|\\(?=[!-/:-@[-`{-~\n]|$)|`|\*+|_+|~+|<(?=[a-z/!?])|&(?=#?\w+;)|[[\]]|!$/gi,
+    /(?<![a-z0-9])(?:https?:\/\/|www\.)(?=[\p{L}\p{N}])[^\s<`\]]+|\\(?=[!-/:-@[-`{-~\n]|$)|`|\*+|_+|~+|<(?=[a-z/!?])|&(?=#?\w+;)|[[\]]|!$/giu,
     (match, offset: number) => {
       if (/^(?:http|www)/i.test(match)) return label ? match.replace(/[*_~\\[&]/g, '\\$&') : match;
       const before = text.charAt(offset - 1);

@@ -120,7 +120,7 @@ function safeTextRun(options: IRunOptions): TextRun {
 /** The runs as one clickable link, or unchanged when the address is not a safe, absolute one. */
 function linkTo(url: string | undefined, runs: TextRun[]): ParagraphChild[] {
   const safe = safeUrl(url);
-  if (!safe || !/^[a-z][a-z\d+.-]*:/i.test(safe)) return runs;
+  if (!safe || !URL.canParse(safe)) return runs;
   return [new ExternalHyperlink({ link: new URL(safe).href, children: runs })];
 }
 

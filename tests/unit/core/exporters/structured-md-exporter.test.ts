@@ -388,6 +388,7 @@ describe('EXP-3: Markdown structural escaping', () => {
       'a `tick` and ``two``',
       '[x](y) and ![x](y) and [a][b] and [a]: b',
       '<b>tag</b> <br> <!-- note --> a < b > c',
+      'Use https://*.example.com/* and http://*.foo.com/* here',
       '~~gone~~ and ~gone~ and ~64 days',
       'C:\\*dir and a \\ b and end \\',
       '&amp; &#35; AT&T',
