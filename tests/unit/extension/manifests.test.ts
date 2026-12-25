@@ -74,7 +74,7 @@ describe('firefox manifest localized name', () => {
 
 // D-28. Every content script is a one-line loader that `import()`s its real
 // module out of `assets/` (see build/vite.content.ts). Chrome refuses that
-// import unless `assets/*` is web-accessible **to the origin the loader is
+// import unless the file is web-accessible **to the origin the loader is
 // running on** -- so a host listed under `content_scripts` but missing from
 // `web_accessible_resources[].matches` gets a script that loads and then dies
 // with "Failed to fetch dynamically imported module".
@@ -93,30 +93,22 @@ describe('web_accessible_resources covers every content-script host', () => {
     ['firefox', firefox],
   ];
 
-  it.each(perBrowser)('%s exposes assets/* to all content-script hosts', (_name, browser) => {
-    const [, scriptHosts] = must(
-      'base content_scripts matches (all entries)',
-      base.content_scripts?.flatMap((entry) => entry.matches)
-    );
-    const assetEntry = browser.web_accessible_resources?.find((entry) =>
-      entry.resources?.includes('assets/*.js')
-    );
-    if (assetEntry === undefined) {
-      throw new Error('no web_accessible_resources entry exposes assets/*');
+  // `check-release.cjs manifest` pins the exact lists against the built files.
+  it.each(perBrowser)(
+    '%s exposes a loader entry to every content-script host',
+    (_name, browser) => {
+      const hosts = (base.content_scripts ?? []).flatMap((entry) => entry.matches);
+      expect(hosts.length).toBeGreaterThan(1);
+      for (const host of hosts) {
+        const resources = (browser.web_accessible_resources ?? [])
+          .filter((entry) => entry.matches.includes(host))
+          .flatMap((entry) => entry.resources ?? []);
+        const isSandbox = host.includes('web-sandbox');
+        expect(resources).toContain(
+          isSandbox ? 'assets/deep-research-frame.js' : 'assets/content-main.js'
+        );
+        expect(resources.includes('fonts/pdf/*')).toBe(!isSandbox);
+      }
     }
-
-    expect(scriptHosts.length).toBeGreaterThan(1);
-    for (const host of scriptHosts) {
-      expect(assetEntry.matches).toContain(host);
-    }
-  });
-
-  // Named explicitly so a future manifest edit that drops it fails on the
-  // reason rather than on an opaque set difference.
-  it.each(perBrowser)('%s keeps the Deep Research sandbox host', (_name, browser) => {
-    const assetEntry = browser.web_accessible_resources?.find((entry) =>
-      entry.resources?.includes('assets/*.js')
-    );
-    expect(assetEntry?.matches).toContain('https://*.web-sandbox.oaiusercontent.com/*');
-  });
+  );
 });
