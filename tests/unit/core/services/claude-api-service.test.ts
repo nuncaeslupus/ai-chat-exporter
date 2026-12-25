@@ -988,6 +988,14 @@ describe('ClaudeApiService', () => {
       expect(answer.blocks.map((b) => b.type)).toEqual(['heading', 'list', 'code']);
     });
 
+    it('keeps the lines of a question apart, also inside a list or bold text', () => {
+      const { question } = blocksOf('one\ntwo\n\n- three\n  four\n\n**five\nsix**', 'Hi');
+      const text = JSON.stringify(question.blocks);
+      expect(question.blocks.slice(0, 2).map((b) => b.type)).toEqual(['paragraph', 'paragraph']);
+      expect(text).toContain('three four');
+      expect(text).toContain('five six');
+    });
+
     it('keeps a tag typed in the text', () => {
       const { question } = blocksOf('Why does <div class="x"> break?\n<br>', 'Because');
       expect(JSON.stringify(question.blocks)).toContain('<div class=\\"x\\">');
