@@ -10,13 +10,13 @@ AI Chat Exporter and Printer
 SUMMARY (250 characters max)
 ========================================
 
-Export and print ChatGPT, Claude and Gemini conversations to PDF, Markdown, Word and other formats. Preserve code artifacts, web citations, images, and formatting.
+Export and print ChatGPT, Claude, Gemini, DeepSeek and Grok conversations to PDF, Markdown, Word and other formats. Preserve code artifacts, web citations, images, and formatting.
 
 ========================================
 DESCRIPTION
 ========================================
 
-Export your AI conversations with professional formatting. AI Chat Exporter makes it easy to save and share your conversations with ChatGPT, Claude and Gemini in multiple formats.
+Export your AI conversations with professional formatting. AI Chat Exporter makes it easy to save and share your conversations with ChatGPT, Claude, Gemini, DeepSeek and Grok in multiple formats.
 
 ✨ What's New in v1.6.0
 
@@ -87,20 +87,20 @@ DeepSeek (chat.deepseek.com) and Grok (grok.com)
 • No Data Collection - The extension has no backend. We never see, store, or receive your conversations
 • No Tracking - No analytics, no telemetry
 • Local Processing - Reading the page, formatting the export, and generating the file all happen in your browser
-• No Third Parties - The extension sends nothing to any third party. Its only network requests go to the chat provider whose page you are already on: claude.ai's own API (using your existing session) to fetch Claude conversation data, and, for PDF exports, the images already in your conversation so they can be embedded in the file. See our Privacy Policy for details.
+• No Third Parties - The extension sends nothing to any third party. Its only network requests go to the chat provider whose page you are already on: claude.ai's and grok.com's own APIs (using your existing session) to fetch Claude and Grok conversation data, and the images already in your conversation so they can be embedded in the file. See our Privacy Policy for details.
 • Open Source - Full transparency with publicly available source code
 • No Account Required - Works immediately, no sign-up needed
 
 📋 How to Use
 
 Method 1: Extension Popup
-1. Navigate to ChatGPT, Claude or Gemini
+1. Navigate to ChatGPT, Claude, Gemini, DeepSeek or Grok
 2. Click the AI Chat Exporter icon in your toolbar
 3. Choose your preferred export format
 4. Click "Export" and your formatted conversation downloads immediately (the whole conversation is exported)
 
 Method 2: Right-Click Context Menu ⚡ NEW!
-1. Navigate to ChatGPT, Claude or Gemini
+1. Navigate to ChatGPT, Claude, Gemini, DeepSeek or Grok
 2. Right-click anywhere on the page
 3. Hover over "Export" or "Print" in the context menu
 4. Select your desired format from the submenu

@@ -1,4 +1,4 @@
-Ekspor percakapan AI Anda dengan format profesional: AI Chat Exporter memudahkan Anda menyimpan dan membagikan percakapan dengan ChatGPT, Claude, dan Gemini dalam berbagai format.
+Ekspor percakapan AI Anda dengan format profesional: AI Chat Exporter memudahkan Anda menyimpan dan membagikan percakapan dengan ChatGPT, Claude, Gemini, DeepSeek, dan Grok dalam berbagai format.
 
 ✨ Yang Baru di v1.6.0
 
@@ -55,7 +55,7 @@ Dukungan multibahasa:
 
 • Pemrosesan lokal - Membaca halaman, memformat ekspor, dan membuat file semuanya berlangsung di browser Anda
 • Tanpa pengumpulan data - Ekstensi ini tidak punya server, analitik, atau telemetri. Kami tidak pernah melihat, menyimpan, atau menerima percakapan Anda
-• Tanpa pihak ketiga - Ekstensi tidak mengirim apa pun ke pihak ketiga. Satu-satunya permintaan jaringannya menuju penyedia chat yang halamannya sudah Anda buka: API milik claude.ai (dengan sesi Anda yang ada) untuk mengambil data percakapan Claude, dan, untuk ekspor PDF, gambar yang sudah ada di percakapan agar dapat disematkan ke file. Lihat Kebijakan Privasi kami untuk detailnya.
+• Tanpa pihak ketiga - Ekstensi tidak mengirim apa pun ke pihak ketiga. Satu-satunya permintaan jaringannya menuju penyedia chat yang halamannya sudah Anda buka: API milik claude.ai dan grok.com (dengan sesi Anda yang ada) untuk mengambil data percakapan Claude dan Grok, serta gambar yang sudah ada di percakapan agar dapat disematkan ke file. Lihat Kebijakan Privasi kami untuk detailnya.
 • Sumber terbuka - Transparansi penuh dengan kode sumber publik
 
 📋 Cara Menggunakan

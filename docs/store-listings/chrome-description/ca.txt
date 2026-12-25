@@ -1,4 +1,4 @@
-Exporta les teves converses amb IA amb un format professional: AI Chat Exporter fa fàcil desar i compartir les teves converses amb ChatGPT, Claude i Gemini en diversos formats.
+Exporta les teves converses amb IA amb un format professional: AI Chat Exporter fa fàcil desar i compartir les teves converses amb ChatGPT, Claude, Gemini, DeepSeek i Grok en diversos formats.
 
 ✨ Novetats de la v1.6.0
 
@@ -55,7 +55,7 @@ Diversos idiomes:
 
 • Processament local - Llegir la pàgina, donar format a l'exportació i generar el fitxer passa al teu navegador
 • Sense recollida de dades - L'extensió no té servidor, analítiques ni telemetria. Mai no veiem, desem ni rebem les teves converses
-• Sense tercers - L'extensió no envia res a tercers. Les seves úniques peticions de xarxa van al proveïdor del xat la pàgina del qual ja tens oberta: l'API de claude.ai (amb la teva sessió actual) per obtenir les dades de les converses de Claude i, en les exportacions a PDF, les imatges que ja són a la conversa per incrustar-les al fitxer. Consulta la nostra Política de privadesa per a més detalls.
+• Sense tercers - L'extensió no envia res a tercers. Les seves úniques peticions de xarxa van al proveïdor del xat la pàgina del qual ja tens oberta: les API de claude.ai i grok.com (amb la teva sessió actual) per obtenir les dades de les converses de Claude i Grok, i les imatges que ja són a la conversa per incrustar-les al fitxer. Consulta la nostra Política de privadesa per a més detalls.
 • Codi obert - Transparència total amb el codi font públic
 
 📋 Com s'utilitza

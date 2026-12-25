@@ -1,4 +1,4 @@
-Yapay zekâ sohbetlerinizi profesyonel biçimde dışa aktarın: AI Chat Exporter, ChatGPT, Claude ve Gemini sohbetlerinizi birden çok biçimde kaydetmeyi ve paylaşmayı kolaylaştırır.
+Yapay zekâ sohbetlerinizi profesyonel biçimde dışa aktarın: AI Chat Exporter, ChatGPT, Claude, Gemini, DeepSeek ve Grok sohbetlerinizi birden çok biçimde kaydetmeyi ve paylaşmayı kolaylaştırır.
 
 ✨ v1.6.0'de yenilikler
 
@@ -55,7 +55,7 @@ Zengin içerik korunur:
 
 • Yerel işlem - Sayfayı okuma, dışa aktarımı biçimlendirme ve dosyayı oluşturma tarayıcınızda gerçekleşir
 • Veri toplanmaz - Eklentinin sunucusu, analizi ya da telemetrisi yoktur. Sohbetlerinizi asla görmeyiz, saklamayız ya da almayız
-• Üçüncü taraf yok - Eklenti üçüncü taraflara hiçbir şey göndermez. Tek ağ istekleri, sayfasını zaten açmış olduğunuz sohbet sağlayıcısına gider: Claude sohbet verilerini almak için claude.ai'nin kendi API'sine (mevcut oturumunuzla) ve PDF dışa aktarımlarında, dosyaya gömmek için sohbetinizde zaten bulunan görsellere. Ayrıntılar için Gizlilik Politikamıza bakın.
+• Üçüncü taraf yok - Eklenti üçüncü taraflara hiçbir şey göndermez. Tek ağ istekleri, sayfasını zaten açmış olduğunuz sohbet sağlayıcısına gider: Claude ve Grok sohbet verilerini almak için claude.ai ve grok.com'un kendi API'lerine (mevcut oturumunuzla) ve dosyaya gömmek için sohbetinizde zaten bulunan görsellere. Ayrıntılar için Gizlilik Politikamıza bakın.
 • Açık kaynak - Herkese açık kaynak koduyla tam şeffaflık
 
 📋 Nasıl kullanılır

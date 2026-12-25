@@ -1,4 +1,4 @@
-Exporte as suas conversas com IA com formatação profissional: o AI Chat Exporter facilita guardar e partilhar as suas conversas com ChatGPT, Claude e Gemini em vários formatos.
+Exporte as suas conversas com IA com formatação profissional: o AI Chat Exporter facilita guardar e partilhar as suas conversas com ChatGPT, Claude, Gemini, DeepSeek e Grok em vários formatos.
 
 ✨ Novidades da v1.6.0
 
@@ -55,7 +55,7 @@ Vários idiomas:
 
 • Processamento local - Ler a página, formatar a exportação e gerar o ficheiro acontece no seu navegador
 • Nenhuma recolha de dados - A extensão não tem servidor, análises nem telemetria. Nunca vemos, guardamos ou recebemos as suas conversas
-• Sem terceiros - A extensão não envia nada a terceiros. Suas únicas pedidos de rede vão para o provedor do chat cuja página já tem aberta: a API do claude.ai (com a sua sessão atual) para obter os dados das conversas do Claude e, nas exportações em PDF, as imagens que já estão na conversa para incorporá-las ao ficheiro. Consulte a nossa Política de Privacidade para mais detalhes.
+• Sem terceiros - A extensão não envia nada a terceiros. Os seus únicos pedidos de rede vão para o provedor do chat cuja página já tem aberta: as API do claude.ai e do grok.com (com a sua sessão atual) para obter os dados das conversas do Claude e do Grok, e as imagens que já estão na conversa para incorporá-las ao ficheiro. Consulte a nossa Política de Privacidade para mais detalhes.
 • Código aberto - Transparência total com código-fonte público
 
 📋 Como usar

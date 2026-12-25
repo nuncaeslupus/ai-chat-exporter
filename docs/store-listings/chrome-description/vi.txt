@@ -1,4 +1,4 @@
-Xuất các cuộc trò chuyện AI với định dạng chuyên nghiệp: AI Chat Exporter giúp bạn dễ dàng lưu và chia sẻ các cuộc trò chuyện với ChatGPT, Claude và Gemini ở nhiều định dạng.
+Xuất các cuộc trò chuyện AI với định dạng chuyên nghiệp: AI Chat Exporter giúp bạn dễ dàng lưu và chia sẻ các cuộc trò chuyện với ChatGPT, Claude, Gemini, DeepSeek và Grok ở nhiều định dạng.
 
 ✨ Có gì mới trong v1.6.0
 
@@ -55,7 +55,7 @@ Hỗ trợ nhiều ngôn ngữ:
 
 • Xử lý cục bộ - Việc đọc trang, định dạng bản xuất và tạo tệp đều diễn ra trong trình duyệt của bạn
 • Không thu thập dữ liệu - Tiện ích không có máy chủ, phân tích hay đo lường từ xa. Chúng tôi không bao giờ xem, lưu hay nhận các cuộc trò chuyện của bạn
-• Không có bên thứ ba - Tiện ích không gửi gì cho bên thứ ba. Các yêu cầu mạng duy nhất của nó đi tới nhà cung cấp chat mà bạn đang mở trang: API của chính claude.ai (dùng phiên hiện có của bạn) để lấy dữ liệu cuộc trò chuyện Claude, và với bản xuất PDF, các hình ảnh đã có trong cuộc trò chuyện để nhúng vào tệp. Xem Chính sách quyền riêng tư để biết chi tiết.
+• Không có bên thứ ba - Tiện ích không gửi gì cho bên thứ ba. Các yêu cầu mạng duy nhất của nó đi tới nhà cung cấp chat mà bạn đang mở trang: API của chính claude.ai và grok.com (dùng phiên hiện có của bạn) để lấy dữ liệu cuộc trò chuyện Claude và Grok, và các hình ảnh đã có trong cuộc trò chuyện để nhúng vào tệp. Xem Chính sách quyền riêng tư để biết chi tiết.
 • Mã nguồn mở - Minh bạch hoàn toàn với mã nguồn công khai
 
 📋 Cách sử dụng

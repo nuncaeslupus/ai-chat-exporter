@@ -1,4 +1,4 @@
-Exportiere deine KI-Unterhaltungen professionell formatiert: Mit AI Chat Exporter speicherst und teilst du deine Unterhaltungen mit ChatGPT, Claude und Gemini ganz einfach in mehreren Formaten.
+Exportiere deine KI-Unterhaltungen professionell formatiert: Mit AI Chat Exporter speicherst und teilst du deine Unterhaltungen mit ChatGPT, Claude, Gemini, DeepSeek und Grok ganz einfach in mehreren Formaten.
 
 ✨ Neu in v1.6.0
 
@@ -55,7 +55,7 @@ Mehrsprachig:
 
 • Lokale Verarbeitung - Seite lesen, Export formatieren und Datei erzeugen geschieht alles in deinem Browser
 • Keine Datenerhebung - Die Erweiterung hat kein Backend, keine Analyse und keine Telemetrie. Wir sehen, speichern oder empfangen deine Unterhaltungen nie
-• Keine Dritten - Die Erweiterung sendet nichts an Dritte. Ihre einzigen Netzwerkanfragen gehen an den Chat-Anbieter, dessen Seite du bereits geöffnet hast: die eigene API von claude.ai (mit deiner bestehenden Sitzung), um Claude-Unterhaltungen abzurufen, und bei PDF-Exporten die Bilder, die schon in deiner Unterhaltung sind, um sie in die Datei einzubetten. Details findest du in unserer Datenschutzerklärung.
+• Keine Dritten - Die Erweiterung sendet nichts an Dritte. Ihre einzigen Netzwerkanfragen gehen an den Chat-Anbieter, dessen Seite du bereits geöffnet hast: die eigenen APIs von claude.ai und grok.com (mit deiner bestehenden Sitzung), um Claude- und Grok-Unterhaltungen abzurufen, und die Bilder, die schon in deiner Unterhaltung sind, um sie in die Datei einzubetten. Details findest du in unserer Datenschutzerklärung.
 • Open Source - Volle Transparenz mit öffentlichem Quellcode
 
 📋 So funktioniert's
