@@ -149,26 +149,25 @@ export class FilenameService {
   }
 
   private static fillTemplate(template: string, variables: FilenameVariables): string {
-    let filename = template;
+    const values: Record<string, string> = {
+      platform: variables.platform,
+      title: variables.title,
+      date: variables.date,
+      time: variables.time,
+      datetime: variables.datetime,
+      pairCount: variables.pairCount ?? '',
+      model: variables.model ?? '',
+    };
 
-    // Replace all variables. Function replacers, because a scraped title is
-    // data: as a replacement *string* its "$&" / "$$" would be expanded.
-    filename = filename.replace(/{platform}/g, () => variables.platform);
-    filename = filename.replace(/{title}/g, () => variables.title);
-    filename = filename.replace(/{date}/g, () => variables.date);
-    filename = filename.replace(/{time}/g, () => variables.time);
-    filename = filename.replace(/{datetime}/g, () => variables.datetime);
-    filename = filename.replace(/{pairCount}/g, () => variables.pairCount ?? '');
+    // With no model, its separator goes too.
+    const used = variables.model ? template : template.replace(/_{model}|{model}_?/g, '');
 
-    // Handle optional model - remove if not present
-    if (variables.model) {
-      const model = variables.model;
-      filename = filename.replace(/{model}/g, () => model);
-    } else {
-      filename = filename.replace(/_{model}/g, '');
-      filename = filename.replace(/{model}_/g, '');
-      filename = filename.replace(/{model}/g, '');
-    }
+    // One pass: a value put in is never scanned again, so a chat titled
+    // "How to use {date}" keeps its title.
+    let filename = used.replace(
+      /{(platform|title|date|time|datetime|pairCount|model)}/g,
+      (_, name: string) => values[name] ?? ''
+    );
 
     // Clean up empty parts (e.g., "_{date}" when title is empty)
     filename = filename.replace(/^_+|_+$/g, ''); // Remove leading/trailing underscores

@@ -196,6 +196,19 @@ describe('FilenameService', () => {
       expect(result).toContain('тест');
     });
 
+    it('leaves placeholders inside the title alone (#434)', () => {
+      const variables = {
+        platform: 'Claude',
+        title: 'Use {date} and {model} here',
+        date: '2026-01-02',
+        time: '10-00',
+        datetime: '2026-01-02_10-00',
+      };
+      expect(FilenameService.generateFilename('{platform}_{model}_{title}_{date}', variables)).toBe(
+        'Claude_Use-{date}-and-{model}-here_2026-01-02'
+      );
+    });
+
     it('handles empty title gracefully', () => {
       const variables: FilenameVariables = {
         platform: 'ChatGPT',

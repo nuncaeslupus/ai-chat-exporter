@@ -18,6 +18,7 @@ import type {
 import { BaseExporter } from './base-exporter';
 import { isProseArtifact } from './artifact-content';
 import { ConversationStructureService } from '../services';
+import { escapeHtml } from '../utils/sanitize-html';
 import { getMessage } from '../../shared/i18n';
 import { DOC_HEADING_LEVEL, bodyHeadingLevel, buildHeadingLevelMap } from './style-tokens';
 import type { HeadingLevelMap } from './style-tokens';
@@ -39,6 +40,62 @@ function longestBacktickRun(text: string): number {
  */
 function codeFence(content: string): string {
   return '`'.repeat(Math.max(3, longestBacktickRun(content) + 1));
+}
+
+const isWordChar = (char: string): boolean => /[\p{L}\p{N}]/u.test(char);
+
+/**
+ * Escape what Markdown would read as inline syntax, so text shows as it did on
+ * the page. A character that cannot act where it stands stays bare, to keep the
+ * file readable as text: `5 * 2`, `my_var_name`, `~64 days`, `a < b`, `[note]`.
+ */
+function escapeInline(text: string): string {
+  return text.replace(
+    /\\(?=[!-/:-@[-`{-~\n]|$)|`|\*+|_+|~+|<(?=[a-z/!?])|&(?=#?\w+;)|\](?=[([:])|!$/gi,
+    (match, offset: number) => {
+      const before = text.charAt(offset - 1);
+      const after = text.charAt(offset + match.length);
+      if (match.startsWith('*') || match.startsWith('_')) {
+        if (/\s/.test(before) && /\s/.test(after)) return match;
+        if (match.startsWith('_') && isWordChar(before) && isWordChar(after)) return match;
+      }
+      // A single tilde strikes only when it can close, right after a character.
+      if (match === '~' && (!before || /\s/.test(before))) return match;
+      return match.replace(/[^]/g, '\\$&');
+    }
+  );
+}
+
+/** Text between a link's or a picture's brackets, where no bracket can stay bare. */
+function escapeLabel(text: string): string {
+  return escapeInline(text).replace(/\\?([[\]])/g, '\\$1');
+}
+
+/** A link's address: spaces and angle brackets encoded, parentheses escaped. */
+function escapeAddress(url: string): string {
+  return url
+    .replace(/[\s<>]/g, (char) => encodeURIComponent(char))
+    .replace(/[\\()]/g, '\\$&')
+    .replace(/&(?=#?\w+;)/g, '&amp;');
+}
+
+/** Inline code, fenced by more backticks than any run inside it. */
+function codeSpan(code: string): string {
+  if (!code) return '';
+  const fence = '`'.repeat(longestBacktickRun(code) + 1);
+  // Markdown strips one space from both ends, so give it one to strip.
+  const pad = /^`|`$|^ .* $/s.test(code) && code.trim() ? ' ' : '';
+  return `${fence}${pad}${code}${pad}${fence}`;
+}
+
+/** Wrap in `**`, `*` or `~~`, which only work against a non-space character. */
+function emphasize(text: string, marker: string): string {
+  const inner = text.trim();
+  if (!inner) return text;
+  const start = text.indexOf(inner);
+  return (
+    text.slice(0, start) + marker + escapeInline(inner) + marker + text.slice(start + inner.length)
+  );
 }
 
 export class StructuredMarkdownExporter extends BaseExporter {
@@ -76,7 +133,7 @@ export class StructuredMarkdownExporter extends BaseExporter {
     );
 
     // Title
-    lines.push(`${'#'.repeat(DOC_HEADING_LEVEL.title)} ${conversation.title}`);
+    lines.push(`${'#'.repeat(DOC_HEADING_LEVEL.title)} ${this.headingText(conversation.title)}`);
     lines.push('');
 
     // Metadata as a table
@@ -131,7 +188,7 @@ export class StructuredMarkdownExporter extends BaseExporter {
 
     for (const [i, pair] of conversation.pairs.entries()) {
       if (pair.section) {
-        lines.push(`## ${pair.section}`, '');
+        lines.push(`## ${this.headingText(pair.section)}`, '');
       }
       // User question — quoted, which is what separates the voices now that the
       // role label is no longer a heading.
@@ -164,7 +221,7 @@ export class StructuredMarkdownExporter extends BaseExporter {
 
           for (const artifact of artifactsWithContent) {
             // Add artifact header
-            lines.push(`#### ${artifact.title}`);
+            lines.push(`#### ${this.headingText(artifact.title)}`);
 
             if (artifact.typeLabel) {
               lines.push(`*${this.artifactTypeFieldLabel()}: ${artifact.typeLabel}*`);
@@ -189,7 +246,7 @@ export class StructuredMarkdownExporter extends BaseExporter {
               try {
                 const svgDataUrl = `data:image/svg+xml,${encodeURIComponent(artifact.content)}`;
                 lines.push(
-                  `<img src="${svgDataUrl}" alt="${artifact.title}" style="max-width: 100%; height: auto;">`
+                  `<img src="${svgDataUrl}" alt="${escapeHtml(artifact.title)}" style="max-width: 100%; height: auto;">`
                 );
                 lines.push('');
               } catch {
@@ -233,7 +290,7 @@ export class StructuredMarkdownExporter extends BaseExporter {
           lines.push('');
           for (const result of search.results) {
             lines.push(
-              `- [${result.title.replace(/[\\[\]<>`*_]/g, '\\$&')}](${result.url})${result.domain ? ` — *${result.domain}*` : ''}`
+              `- [${escapeLabel(result.title)}](${escapeAddress(result.url)})${result.domain ? ` — *${result.domain}*` : ''}`
             );
           }
           lines.push('');
@@ -274,7 +331,11 @@ export class StructuredMarkdownExporter extends BaseExporter {
     for (const block of blocks) {
       switch (block.type) {
         case 'paragraph': {
-          const paraText = this.escapeLeadingMarker(this.renderInline(block.content).trim());
+          const paraText = this.renderInline(block.content)
+            .trim()
+            .split('\n')
+            .map((line) => this.escapeLeadingMarker(line))
+            .join('\n');
           if (paraText) {
             lines.push(paraText);
             lines.push('');
@@ -284,7 +345,7 @@ export class StructuredMarkdownExporter extends BaseExporter {
 
         case 'heading': {
           const hashes = '#'.repeat(bodyHeadingLevel(block.level, levelMap)); // # is the title; body headings start at ##
-          const headingText = this.renderInline(block.content).trim();
+          const headingText = this.escapeClosingHashes(this.renderInline(block.content).trim());
           if (headingText) {
             lines.push(`${hashes} ${headingText}`);
             lines.push('');
@@ -328,14 +389,14 @@ export class StructuredMarkdownExporter extends BaseExporter {
            * renders the file.
            */
           const alt = block.alt || 'image';
-          lines.push(`![${alt}](${block.url})`);
+          lines.push(`![${escapeLabel(alt)}](${escapeAddress(block.url)})`);
           lines.push('');
           break;
         }
 
         // No markdown syntax plays video or audio, so link it with a label.
         case 'media':
-          lines.push(`[${this.mediaLabel(block)}](${block.url})`);
+          lines.push(`[${escapeLabel(this.mediaLabel(block))}](${escapeAddress(block.url)})`);
           lines.push('');
           break;
 
@@ -388,6 +449,16 @@ export class StructuredMarkdownExporter extends BaseExporter {
     return lines;
   }
 
+  /** A title on a heading line of its own. */
+  private headingText(text: string): string {
+    return this.escapeClosingHashes(escapeInline(text));
+  }
+
+  /** `# About C #` would lose its last `#`, which Markdown reads as a closing mark. */
+  private escapeClosingHashes(text: string): string {
+    return text.replace(/(^|\s)(#+)$/, '$1\\$2');
+  }
+
   /**
    * Escape a marker that would start new block structure if it opened the
    * rendered line: an ATX heading (`#`), a blockquote (`>`), a bullet
@@ -403,6 +474,8 @@ export class StructuredMarkdownExporter extends BaseExporter {
    * disappearing into `1.`.
    */
   private escapeLeadingMarker(text: string): string {
+    // A line of dashes or equals signs is a rule, or makes the line above a heading.
+    if (/^\s*(-{2,}|=+)\s*$/.test(text)) return text.replace(/[-=]/, '\\$&');
     if (/^#{1,6}(?=\s|$)/.test(text)) return `\\${text}`;
     if (text.startsWith('>')) return `\\${text}`;
     if (/^[-+](?=\s|$)/.test(text)) return `\\${text}`;
@@ -430,7 +503,10 @@ export class StructuredMarkdownExporter extends BaseExporter {
 
     block.items.forEach((item, index) => {
       const prefix = block.ordered ? `${index + 1}.` : '-';
-      const content = this.renderInline(item.content).trim();
+      const content = this.escapeLeadingMarker(this.renderInline(item.content).trim()).replace(
+        /^\[(?=[ x]\](\s|$))/i, // literal text, not a task checkbox
+        '\\['
+      );
 
       // Put content on the same line as the bullet/number
       if (content) {
@@ -453,22 +529,22 @@ export class StructuredMarkdownExporter extends BaseExporter {
       .map((item) => {
         switch (item.type) {
           case 'text':
-            return item.text;
+            return escapeInline(item.text);
 
           case 'bold':
-            return `**${item.text}**`;
+            return emphasize(item.text, '**');
 
           case 'italic':
-            return `*${item.text}*`;
+            return emphasize(item.text, '*');
 
           case 'code':
-            return `\`${item.text}\``;
+            return codeSpan(item.text);
 
           case 'link':
-            return `[${item.text}](${item.url})`;
+            return `[${escapeLabel(item.text)}](${escapeAddress(item.url ?? '')})`;
 
           case 'strikethrough':
-            return `~~${item.text}~~`;
+            return emphasize(item.text, '~~');
 
           // lo-320b: `item.text` already carries the `$…$` / `$$…$$` delimiters
           // every markdown math renderer expects, so markdown needs no wrapping
