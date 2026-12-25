@@ -153,7 +153,7 @@ Paste each into the field with the matching name.
 | `storage` | Saves the user's preferences (last used format, language, theme, meta-info toggle) in `chrome.storage.local`, on the device only. Nothing is synced or sent anywhere. |
 | `contextMenus` | Adds the right-click "Export" and "Print" entries on supported chat pages. |
 | `scripting` | Re-injects the extension's own content script into a supported chat tab that was already open when the extension was installed, updated or reloaded, so export works without a page refresh. It can only run on the hosts listed below. |
-| Host permissions: `chat.openai.com`, `chatgpt.com`, `claude.ai`, `gemini.google.com` | Needed to read the conversation on the open page, which is the extension's single purpose. On claude.ai the extension also calls Claude's own API with the user's existing session to get artifact content the page does not render. No other site is accessible. |
+| Host permissions: `chat.openai.com`, `chatgpt.com`, `claude.ai`, `gemini.google.com` | Needed to read the conversation on the open page, which is the extension's single purpose. On claude.ai the extension also calls Claude's own API with the user's existing session to read the chat, because the page holds only part of it. No other site is accessible. |
 | Host permission: `*.web-sandbox.oaiusercontent.com` | A ChatGPT Deep Research report renders in a sandboxed frame served from this subdomain, cross-origin from chatgpt.com. Without access the report text cannot be exported. Scoped to the `web-sandbox` subdomain only, not all of `oaiusercontent.com`. |
 | Remote code | **No, I am not using remote code.** All JavaScript ships inside the package (the PDF, Word and other exporters are bundled). No `eval`, no remotely hosted scripts or modules. |
 
@@ -191,9 +191,10 @@ made with "pnpm package:firefox"). Dependencies are pinned by pnpm-lock.yaml.
 Network use: the extension has no backend and no analytics. The only requests
 go to the chat site the user is already on: on claude.ai it calls
 /api/organizations and /api/organizations/<id>/chat_conversations/<id> with the
-user's own session to read artifact content, and lists the user's chats from
+user's own session to read the chat, and lists the user's chats from
 /api/organizations/<id>/chat_conversations for "Export several chats"; during PDF export it downloads
-images that the chat page already shows. No remote code is loaded; there is no
+images that the chat page already shows, and other formats fetch the pictures
+the user attached on claude.ai and grok.com. No remote code is loaded; there is no
 eval or Function use.
 
 Permissions: activeTab, storage, contextMenus, scripting, and host access to

@@ -76,6 +76,8 @@ const ALLOWED_TAGS = new Set([
 const ALLOWED_ATTRS: Record<string, Set<string>> = {
   a: new Set(['href', 'title']),
   img: new Set(['src', 'alt', 'title']),
+  // Marks LaTeX source for HtmlContentParser; its value is only compared.
+  span: new Set(['data-math-display']),
   svg: new Set(['width', 'height', 'viewbox', 'aria-label']),
   // A11Y-2: keeps a scrollable code block reachable by keyboard (WCAG 2.1.1) —
   // mirrors the `tabindex="0"` the html-exporter's own <pre> already carries

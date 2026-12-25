@@ -7,16 +7,17 @@ import type {
   ClaudeApiConversationResponse,
   ClaudeApiRequest,
   ClaudeApiChatMessage,
-  ClaudeApiTextContent,
+  ClaudeApiContent,
+  ClaudeApiFile,
   Artifact,
-  Conversation,
   Message,
   QAPair,
 } from '../types';
 import { isArtifactContent } from '../types';
 import type { MessageResponse } from '../../shared/messages';
-import { WARNING_KEYS } from '../../shared/constants';
 import { getMessage } from '../../shared/i18n';
+import { uploadedImagesNote } from '../utils/notes';
+import { readContent } from './claude-message-content';
 import type { MarkdownToHtml } from '../utils/markdown-to-html';
 import type { ClaudeChatName, ClaudeProjectSummary } from './claude-project-service';
 
@@ -30,20 +31,10 @@ interface NextData {
   };
 }
 
-/**
- * Outcome of an enrichment attempt.
- *
- * `warning` is set when the export is degraded — artifact contents could not
- * be recovered — so the caller can tell the user rather than shipping an
- * export that is silently missing them.
- */
-export interface EnrichmentResult {
-  conversation: Conversation;
-  warning?: string;
-}
+const asString = (value: unknown): string => (typeof value === 'string' ? value : '');
 
 /**
- * Service for enriching conversations with Claude API data
+ * Reads conversations from Claude's API
  */
 export class ClaudeApiService {
   /**
@@ -348,7 +339,7 @@ export class ClaudeApiService {
 
       if (!organizationId) {
         console.warn(
-          '[Claude API Service] Organization ID not found. API enrichment will not be available.'
+          '[Claude API Service] Organization ID not found. The chat will be read from the page.'
         );
         return null;
       }
@@ -365,17 +356,18 @@ export class ClaudeApiService {
     return (await this.resolveOrganizationId(document)) ?? this.extractOrganizationId(document);
   }
 
+  /** Every pair of a conversation, on the branch the user last viewed. */
+  static pairsFromApi(apiData: ClaudeApiConversationResponse, toHtml: MarkdownToHtml): QAPair[] {
+    return this.buildPairs(this.activeBranch(apiData).chat_messages, toHtml);
+  }
+
   /**
-   * Every pair of a conversation, straight from its API response, on the
-   * branch the user last viewed. Used where there is no DOM to scrape at all
-   * (a chat exported from its project page).
+   * Whether the response holds the whole chat. The API has sent some chats
+   * without their questions (seen live 2026-12-18): the page is better then.
    */
-  static pairsFromApi(
-    fullApiData: ClaudeApiConversationResponse,
-    toHtml: MarkdownToHtml
-  ): QAPair[] {
-    const apiData = this.activeBranch(fullApiData);
-    return this.buildPairsFromApiMessages(apiData, this.extractArtifacts(apiData), toHtml);
+  static isReadable(apiData: ClaudeApiConversationResponse): boolean {
+    const messages = this.activeBranch(apiData).chat_messages;
+    return messages[0]?.sender === 'human' && messages.some(({ sender }) => sender === 'assistant');
   }
 
   /**
@@ -461,77 +453,63 @@ export class ClaudeApiService {
     }
   }
 
-  /**
-   * Extract all artifacts from Claude API response, keyed by the message's
-   * stable API uuid (never by array position or title).
-   */
-  static extractArtifacts(apiData: ClaudeApiConversationResponse): Map<string, Artifact[]> {
-    const artifactsByMessageUuid = new Map<string, Artifact[]>();
+  /** The artifacts written in one message, with their contents. */
+  private static extractArtifacts(message: ClaudeApiChatMessage): Artifact[] {
+    const artifacts: Artifact[] = [];
 
-    for (const message of apiData.chat_messages) {
-      // Only process assistant messages
-      if (message.sender !== 'assistant') {
-        continue;
-      }
+    // Look for artifact tool use in content
+    for (const content of message.content || []) {
+      if (isArtifactContent(content)) {
+        const input = content.input;
+        // Not every call that carries contents says of what kind.
+        const mime = asString(input.type);
 
-      const artifacts: Artifact[] = [];
+        // Map Claude API artifact type to our artifact type
+        // The chain below ends in an `else`, so every path assigns before
+        // this is read -- an initializer here is dead (ESLint 10's
+        // `no-useless-assignment`).
+        let type: string;
+        let language: string | undefined;
 
-      // Look for artifact tool use in content
-      for (const content of message.content || []) {
-        if (isArtifactContent(content)) {
-          const input = content.input;
-
-          // Map Claude API artifact type to our artifact type
-          // The chain below ends in an `else`, so every path assigns before
-          // this is read -- an initializer here is dead (ESLint 10's
-          // `no-useless-assignment`).
-          let type: string;
-          let language: string | undefined;
-
-          if (input.type.includes('svg')) {
-            type = 'image';
-            language = 'svg';
-          } else if (input.type.includes('html')) {
-            // Pure HTML files
-            if (input.language === 'react' || input.type.includes('vnd.ant.react')) {
-              // React/JSX artifacts
-              type = 'react';
-              language = 'tsx';
-            } else {
-              // Plain HTML
-              type = 'react'; // Keep type as 'react' for backwards compatibility
-              language = 'html';
-            }
-          } else if (input.type.includes('vnd.ant.react')) {
+        if (mime.includes('svg')) {
+          type = 'image';
+          language = 'svg';
+        } else if (mime.includes('html')) {
+          // Pure HTML files
+          if (input.language === 'react' || mime.includes('vnd.ant.react')) {
+            // React/JSX artifacts
             type = 'react';
             language = 'tsx';
-          } else if (input.type.includes('markdown')) {
-            type = 'document';
-            language = 'markdown';
-          } else if (input.language === 'mermaid') {
-            type = 'diagram';
-            language = 'mermaid';
           } else {
-            type = 'code';
-            language = input.language;
+            // Plain HTML
+            type = 'react'; // Keep type as 'react' for backwards compatibility
+            language = 'html';
           }
-
-          artifacts.push({
-            type,
-            title: input.title,
-            ...(language && { language }),
-            content: input.content,
-            typeLabel: this.getTypeLabelFromType(type),
-          });
+        } else if (mime.includes('vnd.ant.react')) {
+          type = 'react';
+          language = 'tsx';
+        } else if (mime.includes('markdown')) {
+          type = 'document';
+          language = 'markdown';
+        } else if (input.language === 'mermaid') {
+          type = 'diagram';
+          language = 'mermaid';
+        } else {
+          type = 'code';
+          language = input.language;
         }
-      }
 
-      if (artifacts.length > 0) {
-        artifactsByMessageUuid.set(message.uuid, artifacts);
+        artifacts.push({
+          type,
+          title: asString(input.title) || getMessage('untitledArtifact'),
+          ...(language && { language }),
+          content: input.content,
+          typeLabel: this.getTypeLabelFromType(type),
+        });
       }
     }
 
-    return artifactsByMessageUuid;
+    return artifacts;
   }
 
   /**
@@ -549,58 +527,6 @@ export class ClaudeApiService {
     return getMessage(keyMap[type] ?? 'artifactTypeGeneric');
   }
 
-  /**
-   * Pair up each Q&A pair with the API messages that produced it.
-   *
-   * The DOM exposes no id related to the API's uuid, so the match is
-   * *positional*: the Nth pair is the Nth human message and the Nth assistant
-   * message. That assumption breaks when the two disagree in shape (an edited,
-   * regenerated or deleted turn), so both counts are validated up front and a
-   * mismatch bails out with a user-facing warning rather than guessing.
-   */
-  private static matchPairsToApiMessages(
-    conversation: Conversation,
-    apiData: ClaudeApiConversationResponse
-  ):
-    | {
-        matched: {
-          pair: QAPair;
-          human: ClaudeApiChatMessage | undefined;
-          assistant: ClaudeApiChatMessage | undefined;
-        }[];
-      }
-    | { warning: string } {
-    const humanMessages = apiData.chat_messages.filter((m) => m.sender === 'human');
-    const assistantMessages = apiData.chat_messages.filter((m) => m.sender === 'assistant');
-    const pairCount = conversation.pairs.length;
-
-    if (assistantMessages.length !== pairCount || humanMessages.length !== pairCount) {
-      // Always state the actual measured counts for both sides (never just
-      // the one the brief's original wording assumed was the culprit) so the
-      // message can never claim two equal counts while reporting a mismatch.
-      // Does not claim a specific cause (edited/regenerated/deleted) or that
-      // reloading fixes it — neither is reliably true (PAR-2).
-      const plural = (n: number, noun: string): string =>
-        `${String(n)} ${noun}${n === 1 ? '' : 's'}`;
-      // A locale key, not prose: the popup resolves it with getMessage().
-      // The measured counts stay in the console for debugging.
-      console.warn(
-        `[Claude API Service] message count mismatch: ${plural(pairCount, 'Q&A pair')}, ` +
-          `${plural(humanMessages.length, 'human message')}, ` +
-          `${plural(assistantMessages.length, 'assistant message')}`
-      );
-      return { warning: WARNING_KEYS.PAIR_MISMATCH };
-    }
-
-    return {
-      matched: conversation.pairs.map((pair, index) => ({
-        pair,
-        human: humanMessages[index],
-        assistant: assistantMessages[index],
-      })),
-    };
-  }
-
   /** An API `created_at` as a Date, or undefined when it is absent or unparseable. */
   private static parseApiTime(iso?: string): Date | undefined {
     if (!iso) return undefined;
@@ -608,132 +534,101 @@ export class ClaudeApiService {
     return Number.isNaN(date.getTime()) ? undefined : date;
   }
 
-  /** Build a `Message` straight from an API chat message — no DOM involved. */
-  private static buildMessageFromApi(
-    apiMessage: ClaudeApiChatMessage,
+  /** Build a `Message` from the API's own: several for one long reply (see `buildPairs`). */
+  private static buildMessage(
+    apiMessages: ClaudeApiChatMessage[],
     role: 'user' | 'assistant',
     toHtml: MarkdownToHtml
   ): Message {
-    const timestamp = this.parseApiTime(apiMessage.created_at);
-    const text = this.extractApiMessageText(apiMessage);
+    const first = apiMessages[0];
+    const timestamp = this.parseApiTime(first?.created_at);
+    const files = apiMessages.flatMap((message) => message.files ?? []);
+    const images = files.flatMap((file) => this.imageOf(file) ?? []);
+    const attachments = apiMessages.flatMap((message) => message.attachments ?? []);
+    const names = [...files.filter((file) => !this.imageOf(file)), ...attachments]
+      .map((file) => file.file_name ?? '')
+      .filter(Boolean);
+    // `text` is the documented field, but it was empty on every message of two
+    // live surveys (2026-07-31, 2026-12-25): the words are in the blocks.
+    const blocks = apiMessages.flatMap((message): ClaudeApiContent[] => [
+      ...(message.text ? [{ type: 'text' as const, text: message.text }] : []),
+      ...(message.content ?? []).filter((block) => !message.text || block.type !== 'text'),
+    ]);
+    const { markdown, plain, webSearches } = readContent(blocks, names);
+    // A long paste becomes an attachment without a name: these are the user's words too.
+    const pasted = attachments
+      .filter((file) => !file.file_name)
+      .map((file) => file.extracted_content ?? '');
+    const withPastes = (text: string): string => [text, ...pasted].filter(Boolean).join('\n\n');
+    const text = withPastes(markdown);
+    const artifacts = apiMessages.flatMap((message) => this.extractArtifacts(message));
+
+    const metadata = {
+      ...(images.length > 0 && { images }),
+      ...(artifacts.length > 0 && { artifacts }),
+      ...(webSearches.length > 0 && { webSearches }),
+    };
     return {
-      id: apiMessage.uuid,
+      id: first?.uuid ?? '',
       role,
-      content: text || this.attachedFilesNote(apiMessage),
+      content: withPastes(plain) || (images.length > 0 ? uploadedImagesNote(images) : ''),
       // The API sends markdown source; without HTML, exporters print it as is.
       ...(text && { htmlContent: toHtml(text, { breaks: role === 'user' }) }),
       ...(timestamp && { timestamp }),
+      ...(Object.keys(metadata).length > 0 && { metadata }),
+    };
+  }
+
+  /** A picture of a message, or null for any other file. */
+  private static imageOf(
+    file: ClaudeApiFile
+  ): { src: string; alt?: string; width?: number; height?: number } | null {
+    if (file.file_kind !== 'image' || !file.preview_url?.startsWith('/')) return null;
+    const { image_width: width, image_height: height } = file.preview_asset ?? {};
+    return {
+      src: new URL(file.preview_url, 'https://claude.ai').href,
+      ...(file.file_name && { alt: file.file_name }),
+      ...(width && { width }),
+      ...(height && { height }),
     };
   }
 
   /**
-   * "Attached: a.png, b.pdf" for a message that is only files -- otherwise
-   * its question exported blank (12 of 23 empty questions in one live
-   * project, 2026-12-18). Names only: file contents never enter an export.
+   * Walk the messages in order, pairing each question with the reply after it.
+   * Never zip two lists by position: senders do not strictly alternate (seen in
+   * 36% of the chats of one survey), and that puts answers under the wrong question.
    */
-  private static attachedFilesNote(apiMessage: ClaudeApiChatMessage): string {
-    const names = [...(apiMessage.files ?? []), ...(apiMessage.attachments ?? [])]
-      .map((file) => file.file_name)
-      .filter(Boolean);
-    return names.length > 0 ? getMessage('attachedFiles', names.join(', ')) : '';
-  }
-
-  /**
-   * Plain text for an API chat message.
-   *
-   * `message.text` is the documented field, but a live capture (2026-07-31,
-   * a real 12-exchange conversation) showed it empty on **all 24** messages,
-   * with the real content in `content[]` blocks instead — so `text` is only a
-   * fallback for a payload that does populate it, never the primary source.
-   *
-   * Block types are handled deliberately, not by default:
-   *  - `text` — the turn's actual narration. Included.
-   *  - `thinking` — Claude's internal reasoning, collapsed in the UI by
-   *    default. Excluded; an export is the conversation, not the reasoning.
-   *  - `tool_use` / `tool_result` — a tool invocation and its raw output, not
-   *    turn narration. Excluded here; artifact `tool_use` blocks are already
-   *    recovered separately via `extractArtifacts`.
-   *
-   * A turn made entirely of non-text blocks (the live capture had one) has no
-   * text, and this returns `''` rather than fabricating placeholder content
-   * (the D-18 rule that also governs timestamps).
-   */
-  private static extractApiMessageText(apiMessage: ClaudeApiChatMessage): string {
-    if (apiMessage.text) return apiMessage.text;
-    return apiMessage.content
-      .filter((block): block is ClaudeApiTextContent => block.type === 'text')
-      .map((block) => block.text)
-      .join('\n\n');
-  }
-
-  /**
-   * Build the conversation's pairs directly from the API response, bypassing
-   * the DOM scrape entirely (PAR-2).
-   *
-   * claude.ai renders messages in a windowed virtual list that never holds
-   * more than a handful of turns at once, so a long conversation's DOM-scraped
-   * pair count can be far short of the true count. When that happens the API
-   * — which returns every turn in one response — is the source of truth, not
-   * an enrichment layer bolted onto a truncated scrape.
-   */
-  private static buildPairsFromApiMessages(
-    apiData: ClaudeApiConversationResponse,
-    artifactsByMessageUuid: Map<string, Artifact[]>,
-    toHtml: MarkdownToHtml
-  ): QAPair[] {
-    // Walk `chat_messages` in order, pairing each human with the assistant
-    // that follows it -- the same structural walk `ClaudeParser.extractQAPairs`
-    // does over the DOM, so both paths agree on what a pair is.
-    //
-    // This used to filter into two lists and zip them positionally, which is
-    // only sound when the senders strictly alternate. A live audit
-    // (2026-09-03) found 8 of 22 conversations carrying one extra assistant
-    // message, and in the worst case it sat mid-conversation --
-    // `H A H A [A] H A H A H A`. Zipping that attaches answers 3-5 to the
-    // wrong questions and drops the last one, so the caller guarded the zip
-    // with `humans.length === assistants.length`. That guard traded silent
-    // corruption for silent truncation: an asymmetric conversation kept
-    // whatever few turns the virtual-scroll DOM happened to hold (1 of 5 on
-    // the audited chat). Walking in order is correct for both shapes, so the
-    // guard is gone and the caller simply asks whether this walk found more
-    // pairs than the DOM did.
-    const pairs: QAPair[] = [];
-    let pendingHuman: ClaudeApiChatMessage | null = null;
-
-    const pushPair = (human: ClaudeApiChatMessage, assistant: ClaudeApiChatMessage | null) => {
-      const answer = assistant
-        ? this.buildMessageFromApi(assistant, 'assistant', toHtml)
-        : { id: `${human.uuid}-unanswered`, role: 'assistant' as const, content: '' };
-      const apiArtifacts = assistant ? artifactsByMessageUuid.get(assistant.uuid) : undefined;
-
-      pairs.push({
-        id: assistant?.uuid ?? `${human.uuid}-unanswered`,
-        index: pairs.length,
-        question: this.buildMessageFromApi(human, 'user', toHtml),
-        answer: apiArtifacts ? { ...answer, metadata: { artifacts: apiArtifacts } } : answer,
-        selected: true,
-      });
-    };
-
-    for (const message of apiData.chat_messages) {
+  private static buildPairs(messages: ClaudeApiChatMessage[], toHtml: MarkdownToHtml): QAPair[] {
+    const turns: { human: ClaudeApiChatMessage; replies: ClaudeApiChatMessage[] }[] = [];
+    for (const message of messages) {
+      const turn = turns.at(-1);
       if (message.sender === 'human') {
-        // Two questions in a row: the first never got an answer. Keep it as
-        // its own pair rather than letting the next answer slide onto it.
-        if (pendingHuman) pushPair(pendingHuman, null);
-        pendingHuman = message;
-        continue;
+        turns.push({ human: message, replies: [] });
+      } else if (
+        turn &&
+        // The page shows a reply that goes on in further messages as one. Without
+        // the link to the one before, it is another version of the same reply.
+        (turn.replies.length === 0 || message.parent_message_uuid === turn.replies.at(-1)?.uuid)
+      ) {
+        turn.replies.push(message);
       }
-      if (message.sender !== 'assistant') continue;
-      // An assistant message with no question ahead of it -- a regenerated or
-      // branched reply. It belongs to no pair, exactly as in the DOM walk.
-      if (!pendingHuman) continue;
-      pushPair(pendingHuman, message);
-      pendingHuman = null;
     }
+    // A last question without a reply yet is a turn in progress.
+    if (turns.at(-1)?.replies.length === 0) turns.pop();
 
-    // A trailing unanswered question is an in-progress turn; the DOM walk
-    // skips it, so this does too.
-    return pairs;
+    return turns.map(({ human, replies }, index) => {
+      const id = replies[0]?.uuid ?? `${human.uuid}-unanswered`;
+      return {
+        id,
+        index,
+        question: this.buildMessage([human], 'user', toHtml),
+        answer:
+          replies.length > 0
+            ? this.buildMessage(replies, 'assistant', toHtml)
+            : { id, role: 'assistant', content: '' },
+        selected: true,
+      };
+    });
   }
 
   /**
@@ -763,137 +658,5 @@ export class ClaudeApiService {
       return apiData;
     }
     return { ...apiData, chat_messages: branch.reverse() };
-  }
-
-  /**
-   * Enrich conversation with artifact content and per-message timestamps
-   * from the API.
-   *
-   * The DOM scrape and the API response are independently sourced and share
-   * no common identifier: the API exposes a stable `uuid` per message, but
-   * the DOM-scraped `Message.id` is generated locally by the parser and has
-   * no relationship to it. So a Q&A pair can only be matched to its API
-   * message *positionally* — by assuming the Nth DOM pair corresponds to the
-   * Nth human message and Nth assistant message in the API response (see
-   * `matchPairsToApiMessages`).
-   *
-   * That assumption breaks when the two disagree in shape (an edited or
-   * regenerated turn, a deleted message, ...). Rather than guess, this bails
-   * out of enrichment entirely when the counts don't match and returns a
-   * `warning` so the caller can surface the degraded export to the user — a
-   * console.warn alone left the user with an artifact-less export and no
-   * signal at all. Once a pair IS matched to its API message, all further
-   * artifact data for that pair comes straight from the API's own artifact
-   * list (keyed by the API's own stable message uuid) — never from
-   * title-matching, which silently collides when two artifacts share a
-   * title.
-   *
-   * `picked` says what the user left ticked in the popup's list, which holds
-   * only what the page showed. After `'some'`, a question they unticked, or were
-   * never offered, must not be added from the API (see `keepOffered`).
-   */
-  static enrichConversation(
-    conversation: Conversation,
-    fullApiData: ClaudeApiConversationResponse,
-    toHtml: MarkdownToHtml,
-    picked?: 'all' | 'some'
-  ): EnrichmentResult {
-    const apiData = this.activeBranch(fullApiData);
-    const artifactsByMessageUuid = this.extractArtifacts(apiData);
-
-    // PAR-2: claude.ai's virtual-scroll DOM can capture far fewer turns than
-    // the conversation actually has. Whenever the API's own ordered walk finds
-    // more pairs than the DOM scrape did, the DOM count is the truncated one —
-    // rebuild every pair from the API instead of discarding the turns the DOM
-    // never saw.
-    //
-    // The old form of this test also required the human and assistant counts
-    // to match, because `buildPairsFromApiMessages` zipped the two lists
-    // positionally and a mid-conversation extra assistant would misalign them.
-    // That walk is now in message order and correct for asymmetric shapes, so
-    // the count comparison is the whole condition — which matters, because a
-    // live audit (2026-09-03) found 36% of conversations asymmetric, and every
-    // one of them was previously excluded from the rebuild and exported
-    // truncated.
-    const apiPairs = this.buildPairsFromApiMessages(apiData, artifactsByMessageUuid, toHtml);
-    if (apiPairs.length > conversation.pairs.length) {
-      // The page can show less now than when the list was made, so the pairs
-      // left here do not say whether anything was unticked: `picked` does.
-      if (picked === 'some' || conversation.pairs.some((pair) => !pair.selected)) {
-        return this.keepOffered(conversation, apiPairs);
-      }
-      return {
-        conversation: { ...conversation, pairs: apiPairs },
-        // Everything ticked means the whole chat, but it is more than was listed.
-        ...(picked && { warning: WARNING_KEYS.LIST_INCOMPLETE }),
-      };
-    }
-
-    const match = this.matchPairsToApiMessages(conversation, apiData);
-
-    if ('warning' in match) {
-      return { conversation, warning: match.warning };
-    }
-
-    const enrichedPairs = match.matched.map(({ pair, human, assistant }) => {
-      const apiArtifacts = assistant ? artifactsByMessageUuid.get(assistant.uuid) : undefined;
-      const questionTime = this.parseApiTime(human?.created_at);
-      const answerTime = this.parseApiTime(assistant?.created_at);
-
-      return {
-        ...pair,
-        question: {
-          ...pair.question,
-          ...(questionTime && { timestamp: questionTime }),
-        },
-        answer: {
-          ...pair.answer,
-          ...(answerTime && { timestamp: answerTime }),
-          ...(apiArtifacts && {
-            metadata: { ...pair.answer.metadata, artifacts: apiArtifacts },
-          }),
-        },
-      };
-    });
-
-    return { conversation: { ...conversation, pairs: enrichedPairs } };
-  }
-
-  /**
-   * The page's own pairs, with the user's ticks, when the API knows of more.
-   * Each takes its artifacts and times from the API pair with the same
-   * question. Positions do not line up here, so a question that is missing
-   * from the API's list, or is in either list twice, gets nothing.
-   */
-  private static keepOffered(conversation: Conversation, apiPairs: QAPair[]): EnrichmentResult {
-    const textOf = (pair: QAPair): string => pair.question.content.replace(/\s+/g, '');
-    const only = (pairs: QAPair[], text: string): QAPair | undefined => {
-      const same = pairs.filter((pair) => textOf(pair) === text);
-      return same.length === 1 ? same[0] : undefined;
-    };
-    let unmatched = false;
-    const pairs = conversation.pairs.map((pair) => {
-      const text = textOf(pair);
-      const api = only(conversation.pairs, text) && only(apiPairs, text);
-      if (!api) {
-        unmatched ||= pair.selected;
-        return pair;
-      }
-      const { timestamp: questionTime } = api.question;
-      const { timestamp: answerTime, metadata } = api.answer;
-      return {
-        ...pair,
-        question: { ...pair.question, ...(questionTime && { timestamp: questionTime }) },
-        answer: {
-          ...pair.answer,
-          ...(answerTime && { timestamp: answerTime }),
-          ...(metadata && { metadata: { ...pair.answer.metadata, ...metadata } }),
-        },
-      };
-    });
-    return {
-      conversation: { ...conversation, pairs },
-      warning: unmatched ? WARNING_KEYS.PAIR_MISMATCH : WARNING_KEYS.LIST_INCOMPLETE,
-    };
   }
 }

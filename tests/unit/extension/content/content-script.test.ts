@@ -20,9 +20,6 @@ import { resolve } from 'path';
 
 const mockParse = vi.fn();
 const mockExport = vi.fn();
-const mockExtractIds = vi.fn();
-const mockFetchApiData = vi.fn();
-const mockEnrich = vi.fn();
 
 vi.mock('../../../../src/core/parsers/load-detector', () => ({
   loadDetector: () =>
@@ -33,14 +30,6 @@ vi.mock('../../../../src/core/parsers/load-detector', () => ({
       selectors: CHATGPT_SELECTORS,
       parse: mockParse,
     })),
-}));
-
-vi.mock('../../../../src/core/services/claude-api-service', () => ({
-  ClaudeApiService: {
-    extractIdsFromPage: (...args: unknown[]) => mockExtractIds(...args) as unknown,
-    fetchConversationData: (...args: unknown[]) => mockFetchApiData(...args) as unknown,
-    enrichConversation: (...args: unknown[]) => mockEnrich(...args) as unknown,
-  },
 }));
 
 vi.mock('../../../../src/core/exporters', () => ({
@@ -153,171 +142,9 @@ describe('content-script degraded-export reporting (lo-872a)', () => {
   beforeEach(() => {
     mockParse.mockReset();
     mockExport.mockReset();
-    mockExtractIds.mockReset();
-    mockFetchApiData.mockReset();
-    mockEnrich.mockReset();
     // jsdom has no object-URL support; these tests reach the download path.
     URL.createObjectURL = vi.fn(() => 'blob:mock');
     URL.revokeObjectURL = vi.fn();
-  });
-
-  it('reports the enrichment skip to the popup instead of exporting silently', async () => {
-    const pairs = [createTestQAPair(0, 'Q', 'A')];
-    const conversation = { ...createTestConversation(pairs), platform: 'claude' as const };
-    mockParse.mockReturnValue({ success: true, conversation });
-    mockExport.mockResolvedValue({ success: true, blob: new Blob(['# hi']) });
-    mockExtractIds.mockReturnValue({ organizationId: 'org-1', conversationId: 'conv-1' });
-    mockFetchApiData.mockResolvedValue({ chat_messages: [] });
-    mockEnrich.mockReturnValue({
-      conversation,
-      warning: 'Artifact contents could not be matched to this conversation.',
-    });
-
-    const listener = await loadMessageListener();
-    const sendResponse = vi.fn();
-    listener({ type: 'export_conversation', format: 'md' }, {}, sendResponse);
-
-    await vi.waitFor(() => {
-      expect(sendResponse).toHaveBeenCalled();
-    });
-    // The export still happens (a partial export beats no export) — but the
-    // user is told the artifacts are missing.
-    expect(mockExport).toHaveBeenCalled();
-    expect(sendResponse).toHaveBeenCalledWith({
-      success: true,
-      warning: expect.stringContaining('Artifact contents') as string,
-    });
-  });
-
-  it('reports the ids-missing warning key (not prose) when IDs cannot be read from the page (D-26)', async () => {
-    const pairs = [createTestQAPair(0, 'Q', 'A')];
-    const conversation = { ...createTestConversation(pairs), platform: 'claude' as const };
-    mockParse.mockReturnValue({ success: true, conversation });
-    mockExport.mockResolvedValue({ success: true, blob: new Blob(['# hi']) });
-    mockExtractIds.mockReturnValue(null);
-
-    const listener = await loadMessageListener();
-    const sendResponse = vi.fn();
-    listener({ type: 'export_conversation', format: 'md' }, {}, sendResponse);
-
-    await vi.waitFor(() => {
-      expect(sendResponse).toHaveBeenCalled();
-    });
-    expect(mockFetchApiData).not.toHaveBeenCalled();
-    expect(sendResponse).toHaveBeenCalledWith({
-      success: true,
-      warning: WARNING_KEYS.IDS_MISSING,
-    });
-  });
-
-  it('warns about nothing on a Claude project transcript, which has no chat to enrich', async () => {
-    const pairs = [createTestQAPair(0, 'Q', 'A')];
-    const conversation = {
-      ...createTestConversation(pairs),
-      platform: 'claude' as const,
-      url: 'https://claude.ai/code/project/chan_TEST',
-    };
-    mockParse.mockReturnValue({ success: true, conversation });
-    mockExport.mockResolvedValue({ success: true, blob: new Blob(['# hi']) });
-    mockExtractIds.mockReturnValue(null);
-
-    const listener = await loadMessageListener();
-    const sendResponse = vi.fn();
-    listener({ type: 'export_conversation', format: 'md' }, {}, sendResponse);
-
-    await vi.waitFor(() => {
-      expect(sendResponse).toHaveBeenCalled();
-    });
-    expect(mockFetchApiData).not.toHaveBeenCalled();
-    expect(sendResponse).toHaveBeenCalledWith({ success: true });
-  });
-
-  it('reports the fetch-failed warning key (not prose) when the Claude API returns nothing (D-26)', async () => {
-    const pairs = [createTestQAPair(0, 'Q', 'A')];
-    const conversation = { ...createTestConversation(pairs), platform: 'claude' as const };
-    mockParse.mockReturnValue({ success: true, conversation });
-    mockExport.mockResolvedValue({ success: true, blob: new Blob(['# hi']) });
-    mockExtractIds.mockReturnValue({ organizationId: 'org-1', conversationId: 'conv-1' });
-    mockFetchApiData.mockResolvedValue(null);
-
-    const listener = await loadMessageListener();
-    const sendResponse = vi.fn();
-    listener({ type: 'export_conversation', format: 'md' }, {}, sendResponse);
-
-    await vi.waitFor(() => {
-      expect(sendResponse).toHaveBeenCalled();
-    });
-    expect(sendResponse).toHaveBeenCalledWith({
-      success: true,
-      warning: WARNING_KEYS.FETCH_FAILED,
-    });
-  });
-
-  it('reports the fetch-failed warning key when enrichment throws', async () => {
-    const pairs = [createTestQAPair(0, 'Q', 'A')];
-    const conversation = { ...createTestConversation(pairs), platform: 'claude' as const };
-    mockParse.mockReturnValue({ success: true, conversation });
-    mockExport.mockResolvedValue({ success: true, blob: new Blob(['# hi']) });
-    mockExtractIds.mockReturnValue({ organizationId: 'org-1', conversationId: 'conv-1' });
-    mockFetchApiData.mockRejectedValue(new Error('network down'));
-
-    const listener = await loadMessageListener();
-    const sendResponse = vi.fn();
-    listener({ type: 'export_conversation', format: 'md' }, {}, sendResponse);
-
-    await vi.waitFor(() => {
-      expect(sendResponse).toHaveBeenCalled();
-    });
-    expect(sendResponse).toHaveBeenCalledWith({
-      success: true,
-      warning: WARNING_KEYS.FETCH_FAILED,
-    });
-  });
-
-  it('tells the enrichment whether the questions were picked in the popup (#431)', async () => {
-    const pairs = [createTestQAPair(0, 'Q', 'A'), createTestQAPair(1, 'Q2', 'A2')];
-    const conversation = { ...createTestConversation(pairs), platform: 'claude' as const };
-    mockParse.mockReturnValue({ success: true, conversation });
-    mockExport.mockResolvedValue({ success: true, blob: new Blob(['# hi']) });
-    mockExtractIds.mockReturnValue({ organizationId: 'org-1', conversationId: 'conv-1' });
-    mockFetchApiData.mockResolvedValue({ chat_messages: [] });
-    mockEnrich.mockImplementation((given: unknown) => ({ conversation: given }));
-
-    const listener = await loadMessageListener();
-    for (const selection of [
-      { selectedPairIds: [stableId(pairs, 1)], allPairsSelected: false },
-      { selectedPairIds: [stableId(pairs, 0), stableId(pairs, 1)], allPairsSelected: true },
-      {},
-    ]) {
-      const sendResponse = vi.fn();
-      listener({ type: 'export_conversation', format: 'md', ...selection }, {}, sendResponse);
-      await vi.waitFor(() => {
-        expect(sendResponse).toHaveBeenCalled();
-      });
-    }
-
-    const calls = mockEnrich.mock.calls as [Conversation, unknown, unknown, string | undefined][];
-    expect(calls[0]![0].pairs.map((pair) => pair.selected)).toEqual([false, true]);
-    expect(calls.map((call) => call[3])).toEqual(['some', 'all', undefined]);
-  });
-
-  it('reports no warning when enrichment succeeds', async () => {
-    const pairs = [createTestQAPair(0, 'Q', 'A')];
-    const conversation = { ...createTestConversation(pairs), platform: 'claude' as const };
-    mockParse.mockReturnValue({ success: true, conversation });
-    mockExport.mockResolvedValue({ success: true, blob: new Blob(['# hi']) });
-    mockExtractIds.mockReturnValue({ organizationId: 'org-1', conversationId: 'conv-1' });
-    mockFetchApiData.mockResolvedValue({ chat_messages: [] });
-    mockEnrich.mockReturnValue({ conversation });
-
-    const listener = await loadMessageListener();
-    const sendResponse = vi.fn();
-    listener({ type: 'export_conversation', format: 'md' }, {}, sendResponse);
-
-    await vi.waitFor(() => {
-      expect(sendResponse).toHaveBeenCalled();
-    });
-    expect(sendResponse).toHaveBeenCalledWith({ success: true });
   });
 
   it('propagates a warning the exporter itself returns (EXP-2: PDF unsupported-script)', async () => {
@@ -367,34 +194,6 @@ describe('content-script degraded-export reporting (lo-872a)', () => {
     // Pinned so an undeclared/undefined key can't pass this assertion by
     // matching `warning: undefined` on a response that never set it at all.
     expect(WARNING_KEYS.PARSER_CONTENT).toBe('warningParserContentUnreadable');
-    expect(sendResponse).toHaveBeenCalledWith({
-      success: true,
-      warning: WARNING_KEYS.PARSER_CONTENT,
-    });
-  });
-
-  it('does not lose a parser-content warning when Claude enrichment succeeds cleanly', async () => {
-    // Enrichment's own (unconditional) assignment used to clobber whatever
-    // warning was already set — verify it now falls back with `??` instead.
-    const pairs = [createTestQAPair(0, 'Q', 'A')];
-    const conversation = { ...createTestConversation(pairs), platform: 'claude' as const };
-    mockParse.mockReturnValue({
-      success: true,
-      conversation,
-      warnings: ['Turn 1: the answer could not be read'],
-    });
-    mockExport.mockResolvedValue({ success: true, blob: new Blob(['# hi']) });
-    mockExtractIds.mockReturnValue({ organizationId: 'org-1', conversationId: 'conv-1' });
-    mockFetchApiData.mockResolvedValue({ chat_messages: [] });
-    mockEnrich.mockReturnValue({ conversation });
-
-    const listener = await loadMessageListener();
-    const sendResponse = vi.fn();
-    listener({ type: 'export_conversation', format: 'md' }, {}, sendResponse);
-
-    await vi.waitFor(() => {
-      expect(sendResponse).toHaveBeenCalled();
-    });
     expect(sendResponse).toHaveBeenCalledWith({
       success: true,
       warning: WARNING_KEYS.PARSER_CONTENT,
@@ -795,9 +594,6 @@ describe('content-script concurrent export/print isolation (lo-08b0)', () => {
   beforeEach(() => {
     mockParse.mockReset();
     mockExport.mockReset();
-    mockExtractIds.mockReset();
-    mockFetchApiData.mockReset();
-    mockEnrich.mockReset();
     URL.createObjectURL = vi.fn(() => 'blob:mock');
     URL.revokeObjectURL = vi.fn();
 

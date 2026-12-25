@@ -18,7 +18,6 @@ const ORG = '84011667-0000-4000-8000-000000000002';
 const mockParse = vi.fn();
 const mockFetchProject = vi.fn();
 const mockFetchApiData = vi.fn();
-const mockEnrich = vi.fn();
 const mockFetchChannel = vi.fn();
 
 vi.mock('../../../../src/core/parsers/load-detector', () => ({
@@ -34,7 +33,6 @@ vi.mock('../../../../src/core/services/claude-api-service', () => ({
     fetchConversationData: (...args: unknown[]) => mockFetchApiData(...args) as unknown,
     // The fixture "API response" is already the pairs it stands for.
     pairsFromApi: (data: unknown) => data,
-    enrichConversation: (...args: unknown[]) => mockEnrich(...args) as unknown,
   },
 }));
 

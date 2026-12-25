@@ -26,6 +26,9 @@ export interface ClaudeApiArtifactInput {
  */
 export interface ClaudeApiToolUseContent {
   type: 'tool_use';
+  id?: string;
+  /** The page does not show this call. */
+  hidden_in_chat?: boolean;
   /** Tool name (e.g., 'artifacts', 'web_search') */
   name: string;
   /** Tool input data */
@@ -38,6 +41,15 @@ export interface ClaudeApiToolUseContent {
 export interface ClaudeApiTextContent {
   type: 'text';
   text: string;
+  citations?: ClaudeApiCitation[] | null;
+}
+
+/** A source for the passage of a text block that ends at `end_index`. */
+export interface ClaudeApiCitation {
+  url?: string;
+  title?: string;
+  end_index?: number;
+  metadata?: { site_name?: string; site_domain?: string };
 }
 
 /**
@@ -54,7 +66,11 @@ export interface ClaudeApiThinkingContent {
  */
 export interface ClaudeApiToolResultContent {
   type: 'tool_result';
+  tool_use_id?: string;
   content?: unknown;
+  is_error?: boolean;
+  /** Files the call handed to the user. */
+  file_deliveries?: { path?: string }[];
 }
 
 /**
@@ -90,9 +106,18 @@ export interface ClaudeApiChatMessage {
   /** Content blocks (text, tool use, etc.) */
   content: ClaudeApiContent[];
   /** Attachments: pasted text documents (`file_name`, `extracted_content`, ...) */
-  attachments?: { file_name?: string }[];
+  attachments?: { file_name?: string; extracted_content?: string }[];
   /** Uploaded files, images included (`file_name`, `file_kind`, ...) */
-  files?: { file_name?: string }[];
+  files?: ClaudeApiFile[];
+}
+
+export interface ClaudeApiFile {
+  file_name?: string;
+  /** 'image', 'document' or 'blob' */
+  file_kind?: string;
+  /** Address of a picture, relative to claude.ai */
+  preview_url?: string;
+  preview_asset?: { image_width?: number; image_height?: number };
 }
 
 /**
@@ -113,6 +138,8 @@ export interface ClaudeApiConversationResponse {
   chat_messages: ClaudeApiChatMessage[];
   /** UUID of the last message of the branch the page is showing */
   current_leaf_message_uuid?: string;
+  /** Model id, on some chats */
+  model?: string | null;
   /** Project UUID if conversation is in a project */
   project_uuid?: string | null;
 }

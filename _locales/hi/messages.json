@@ -689,10 +689,6 @@
       }
     }
   },
-  "warningArtifactsPairMismatch": {
-    "message": "आर्टिफ़ैक्ट की सामग्री और संदेशों का समय इस एक्सपोर्ट में शामिल नहीं किया गया: पेज पर संदेशों की संख्या Claude की बताई संख्या से मेल नहीं खाती, इसलिए उन्हें सही बारी से नहीं जोड़ा जा सका।",
-    "description": "Warning shown when the Claude API message counts do not match the conversation parsed from the page"
-  },
   "warningListIncomplete": {
     "message": "प्रश्नों की सूची में इस लंबी चैट का केवल एक हिस्सा दिखा था। अगर सभी प्रश्न चुने गए थे, तो फ़ाइल में पूरी चैट है। अगर नहीं, तो उसमें केवल चुने गए प्रश्न हैं।",
     "description": "Warning shown when the page held only part of a long Claude chat, so the popup listed only some of its questions"

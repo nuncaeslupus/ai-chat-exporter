@@ -157,9 +157,9 @@ gear icon -> "Manage Extension Shortcuts".
 
 Platform notes:
 
-- **Claude**: artifact bodies are fetched from Claude's own API with your existing
-  session, because the page only renders an artifact chip. If that call fails the
-  export still succeeds and tells you the bodies are missing.
+- **Claude**: the whole chat is read from Claude's own API with your existing
+  session, because the page holds only a few turns of a long chat and no artifact
+  bodies. If that call fails the export reads the page instead and tells you so.
 - **Gemini**: the thinking panel and action bars are left out.
 - **DeepSeek**: the DeepThink reasoning is left out; attached files are named, not included.
 - **Grok**: the reasoning is left out; attached files are named, not included. Cited pages, diagram
@@ -188,8 +188,8 @@ Supported browsers: Chrome, Edge and Firefox (minimum versions are set in `manif
 The extension collects nothing and sends your conversations nowhere: parsing,
 formatting and file generation happen in the browser, with no analytics or
 third-party SDKs. The only network requests go to the chat provider whose page you
-are on: Claude's API for artifact content, Grok's for cited pages and diagram sources,
-either one's for your chat list when you export several chats, and conversation images. Exported HTML and Markdown reference images by their original URL, except pictures you attached in Grok, which are embedded.
+are on: Claude's API for the chat, Grok's for cited pages and diagram sources,
+either one's for your chat list when you export several chats, and conversation images. Exported HTML and Markdown reference images by their original URL, except pictures you attached in Claude or Grok, which are embedded.
 
 Permissions: `activeTab`, `storage`, `contextMenus`, `scripting`, plus host access
 to `chat.openai.com`, `chatgpt.com`, `claude.ai`, `gemini.google.com`,

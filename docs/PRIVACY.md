@@ -35,8 +35,9 @@ the chat provider whose page you are already on:
 - **Claude conversation data.** When exporting from `claude.ai`, the extension
   calls Claude's own API
   (`https://claude.ai/api/organizations/.../chat_conversations/...`) using your
-  existing logged-in session, to retrieve message content the page does not
-  fully render in the DOM. This is the same request the page itself makes, it
+  existing logged-in session, to read the conversation: its messages,
+  dates, sources, artifacts and the pictures you attached. The page itself holds
+  only part of a long chat, and is read only when that call fails. This is the same request the page itself makes, it
   uses your own Claude session, and it goes only to `claude.ai`. When the page
   does not reveal which organization the conversation belongs to, the extension
   first asks `https://claude.ai/api/organizations` for your organization list
@@ -68,13 +69,13 @@ the chat provider whose page you are already on:
 ## What the exported files do when you open them
 
 - **PDF** and **DOCX** embed the images they can read. **TXT** replaces
-  images with a text placeholder, and **JSON** records their URLs as plain data.
+  images with a text placeholder, and **JSON** records their URLs as plain data, except as said next.
   None of these four fetch anything when you open them.
-- **Pictures you attached in Grok** are readable only with your session, so the
+- **Pictures you attached in Claude or Grok** are readable only with your session, so the
   extension fetches them with it and puts the picture itself in the **HTML**,
   **Markdown** and **JSON** file. Anyone you give the file to can see it, also
   after you sign out.
-- **HTML** and **Markdown** exports reference conversation images by their
+- **HTML** and **Markdown** exports reference other conversation images by their
   original URL rather than embedding them, so opening one asks the provider's
   servers for those images. Those URLs are usually session-scoped, which means
   the images typically fail to load once you are signed out. No other resource

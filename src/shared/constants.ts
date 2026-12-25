@@ -78,22 +78,20 @@ export const TOAST_DURATION = 3000;
 
 /**
  * Locale keys the content script hands back (as `MessageResponse.warning`)
- * when Claude enrichment degrades an export, so the popup resolves the
+ * when an export is degraded, so the popup resolves the
  * user-facing text with `getMessage()` instead of the content script
  * hardcoding English prose.
  */
 export const WARNING_KEYS = {
   /** The page's own conversation/organization id couldn't be read — reload/sign-in fixes it, not a retry. */
   IDS_MISSING: 'warningArtifactsIdsMissing',
-  /** The Claude API call for enrichment data failed or returned nothing — can be a one-off network blip. */
+  /** Claude's API gave no chat, so the page was read instead: its call failed or returned nothing — can be a one-off network blip. */
   FETCH_FAILED: 'warningArtifactsFetchFailed',
   /** The PDF's embedded fonts can't render some script in the conversation (CJK/Arabic/Hebrew/Cyrillic/...) — those characters were replaced with a placeholder. Not retryable; DOCX/HTML render them correctly instead. */
   PDF_UNSUPPORTED_SCRIPT: 'warningPdfUnsupportedScript',
   /** A parser reported it could not read some turns' content (`ParseResult.warnings`, D-39) — the export still completes but some text may be missing or blank. Not known to clear on a retry (it's a DOM read failure, not a network one). */
   PARSER_CONTENT: 'warningParserContentUnreadable',
-  /** The Claude API's human/assistant message counts do not match the pairs parsed off the page, so artifacts and timestamps could not be attached to the right turn. Not retryable by itself. */
-  PAIR_MISMATCH: 'warningArtifactsPairMismatch',
-  /** The page showed only part of a long Claude chat, so the popup's list was missing questions. With every question ticked the file has the whole chat, otherwise only the ticked ones. */
+  /** The popup's list came from the page, which holds only part of a long Claude chat; with every question ticked, the file has the whole chat from the API. */
   LIST_INCOMPLETE: 'warningListIncomplete',
 } as const;
 

@@ -689,10 +689,6 @@
       }
     }
   },
-  "warningArtifactsPairMismatch": {
-    "message": "Nội dung artifact và thời gian tin nhắn bị bỏ qua: số tin nhắn trên trang không khớp với số Claude báo cáo, nên không thể ghép với đúng lượt.",
-    "description": "Warning shown when the Claude API message counts do not match the conversation parsed from the page"
-  },
   "warningListIncomplete": {
     "message": "Danh sách câu hỏi chỉ hiển thị một phần của cuộc trò chuyện dài này. Nếu mọi câu hỏi đều được chọn, tệp chứa toàn bộ cuộc trò chuyện. Nếu không, tệp chỉ chứa những câu đã chọn.",
     "description": "Warning shown when the page held only part of a long Claude chat, so the popup listed only some of its questions"

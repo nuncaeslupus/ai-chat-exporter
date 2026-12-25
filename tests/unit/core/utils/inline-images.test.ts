@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { inlineBlobImages } from '../../../../src/core/utils/inline-images';
+import { inlineImages } from '../../../../src/core/utils/inline-images';
 import { createTestQAPair } from '../../../utils/exporter-helpers';
 
 const load = vi.hoisted(() => vi.fn());
@@ -10,7 +10,7 @@ const pairWith = (htmlContent: string) => {
   return { ...pair, answer: { ...pair.answer, htmlContent } };
 };
 
-describe('inlineBlobImages', () => {
+describe('inlineImages', () => {
   beforeEach(() => {
     load.mockReset();
     load.mockResolvedValue(
@@ -24,7 +24,7 @@ describe('inlineBlobImages', () => {
   it('puts the picture in the text, and leaves other addresses alone', async () => {
     const html =
       '<img class="x" src="blob:a" alt="One"><img src="blob:gone"><img src="https://e.com/p.png">';
-    const [pair] = await inlineBlobImages([pairWith(html)], 'md');
+    const [pair] = await inlineImages([pairWith(html)], 'md');
     expect(pair!.answer.htmlContent).toBe(
       '<img class="x" src="data:image/png;base64,AAAA" alt="One"><img src="blob:gone"><img src="https://e.com/p.png">'
     );
@@ -33,7 +33,24 @@ describe('inlineBlobImages', () => {
 
   it('loads nothing for formats that hold no pictures in the text', async () => {
     const pairs = [pairWith('<img src="blob:a">')];
-    expect(await inlineBlobImages(pairs, 'json')).toBe(pairs);
+    expect(await inlineImages(pairs, 'json')).toBe(pairs);
     expect(load).not.toHaveBeenCalled();
   });
+
+  it.each(['md', 'html', 'json'] as const)(
+    'puts a picture only the signed-in user can open in the %s file',
+    async (format) => {
+      const src = 'https://claude.ai/api/org/files/f1/preview';
+      load.mockResolvedValue(new Map([[src, { dataUrl: 'data:image/png;base64,AAAA' }]]));
+      const pair = createTestQAPair(0, 'Look', 'Here');
+      const other = { src: 'https://e.com/p.png' };
+      const question = { ...pair.question, metadata: { images: [{ src, alt: 'Cat' }, other] } };
+      const [ready] = await inlineImages([{ ...pair, question }], format);
+      expect(ready!.question.metadata?.images).toEqual([
+        { src: 'data:image/png;base64,AAAA', alt: 'Cat' },
+        other,
+      ]);
+      expect(load).toHaveBeenCalledWith([src]);
+    }
+  );
 });
