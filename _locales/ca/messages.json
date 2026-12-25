@@ -693,6 +693,10 @@
     "message": "S'han omès el contingut dels artefactes i les hores dels missatges d'aquesta exportació: el nombre de missatges de la pàgina no coincideix amb el que indica Claude, per la qual cosa no s'han pogut associar al torn correcte.",
     "description": "Warning shown when the Claude API message counts do not match the conversation parsed from the page"
   },
+  "warningListIncomplete": {
+    "message": "La llista de preguntes mostrava només una part d'aquest xat llarg. Si totes les preguntes estaven marcades, el fitxer conté el xat sencer. Si no, conté només les marcades.",
+    "description": "Warning shown when the page held only part of a long Claude chat, so the popup listed only some of its questions"
+  },
   "printPreparing": {
     "message": "Preparant el document per imprimir…",
     "description": "Placeholder text shown in the print window while the document is generated"

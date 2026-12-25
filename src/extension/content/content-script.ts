@@ -31,6 +31,7 @@ import {
   EMBEDDED_FRAME_REPORT_ATTR,
   EMBEDDED_FRAME_REPORT_HTML_ATTR,
 } from '../../core/parsers/chatgpt/selectors';
+import type { MarkdownToHtml } from '../../core/utils/markdown-to-html';
 import { parseAllTurns } from './scroll-to-load';
 import {
   buildProjectConversation,
@@ -95,6 +96,12 @@ function applySelection(conversation: Conversation, selectedPairIds?: string[]):
     ...conversation,
     pairs: conversation.pairs.map((pair) => ({ ...pair, selected: selected.has(pair.id) })),
   };
+}
+
+/** Loaded on demand: `marked` is only needed for text that comes from an API. */
+async function markdownRenderer(): Promise<MarkdownToHtml> {
+  const { loadMarkdownToSafeHtml } = await import('../../core/utils/markdown-to-html');
+  return loadMarkdownToSafeHtml();
 }
 
 /**
@@ -203,6 +210,7 @@ class ContentScript {
     if (!organizationId) return null;
     const summary = await ClaudeApiService.fetchProject({ organizationId, projectId });
     if (!summary) return null;
+    const toHtml = await markdownRenderer();
 
     const chats: ClaudeProjectChat[] = [];
     const warnings: string[] = [];
@@ -224,7 +232,7 @@ class ContentScript {
         organizationId,
         conversationId: chat.uuid,
       });
-      const pairs = data ? ClaudeApiService.pairsFromApi(data) : [];
+      const pairs = data ? ClaudeApiService.pairsFromApi(data, toHtml) : [];
       if (pairs.length > 0) {
         chats.push({ name: chat.name, pairs });
       } else {
@@ -278,7 +286,7 @@ class ContentScript {
       ClaudeApiService.fetchChannel({ channelId, name: true }) as Promise<{ name: string } | null>,
       readAll({}),
       readAll({ roots: true }),
-      markdownToSafeHtml(),
+      markdownRenderer(),
     ]);
     if (!main) return null;
 
@@ -416,7 +424,10 @@ class ContentScript {
 
     // Enrich Claude conversations with API data (artifacts content)
     if (conversation.platform === 'claude' && !extractProjectId(conversation.url)) {
-      const enrichment = await this.enrichClaudeConversation(conversation);
+      const enrichment = await this.enrichClaudeConversation(
+        conversation,
+        selectedPairIds !== undefined
+      );
       conversation = enrichment.conversation;
       warning = enrichment.warning ?? warning;
     }
@@ -481,7 +492,10 @@ class ContentScript {
    * prose — the popup resolves it with `getMessage()` and decides whether
    * Retry can help from the key itself (see `RETRYABLE_WARNING_KEYS`).
    */
-  private async enrichClaudeConversation(conversation: Conversation): Promise<EnrichmentResult> {
+  private async enrichClaudeConversation(
+    conversation: Conversation,
+    chosenInPopup: boolean
+  ): Promise<EnrichmentResult> {
     if (conversation.url.startsWith(CLAUDE_CODE_PAGE)) {
       // A project transcript (claude.ai/code/...) is not a chat-API
       // conversation: there is nothing to enrich, so nothing was left out.
@@ -504,9 +518,12 @@ class ContentScript {
         return { conversation, warning: WARNING_KEYS.FETCH_FAILED };
       }
 
-      const enriched = ClaudeApiService.enrichConversation(conversation, apiData);
-
-      return enriched;
+      return ClaudeApiService.enrichConversation(
+        conversation,
+        apiData,
+        await markdownRenderer(),
+        chosenInPopup
+      );
     } catch (error) {
       console.warn(`[${EXTENSION_NAME}] Failed to enrich Claude conversation:`, error);
       // Export the un-enriched conversation, but say so.
@@ -855,15 +872,3 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   // Return true to indicate we'll send a response asynchronously
   return true;
 });
-
-/** The project API sends markdown; exporters read sanitized HTML. */
-async function markdownToSafeHtml(): Promise<(markdown: string) => string> {
-  const [{ Marked }, { requireDoubleTildeStrikethrough }, { sanitizeHtml }] = await Promise.all([
-    import('marked'),
-    import('../../core/utils/markdown-options'),
-    import('../../core/utils/sanitize-html'),
-  ]);
-  const marked = new Marked({ gfm: true, breaks: false, async: false });
-  requireDoubleTildeStrikethrough(marked);
-  return (markdown) => sanitizeHtml(marked.parse(markdown) as string);
-}
