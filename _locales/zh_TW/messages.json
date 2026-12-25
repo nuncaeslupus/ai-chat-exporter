@@ -950,7 +950,7 @@
     "description": "Several-chats page: reason why one chat was not exported"
   },
   "webSearch": {
-    "message": "網頁搜尋",
+    "message": "網路搜尋",
     "description": "Label of a web search in an exported file"
   },
   "webSearchResultCount": {

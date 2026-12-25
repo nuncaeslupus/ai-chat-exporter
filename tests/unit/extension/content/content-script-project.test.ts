@@ -101,6 +101,35 @@ describe('content-script on a Claude project page', () => {
     expect(conversation.pairs.map((p) => p.question.content)).toEqual(['', '', 'Q1', 'Q2', 'Q3']);
   });
 
+  it('reads the project again when the language changed, instead of serving the old labels', async () => {
+    setMockUrl(`https://claude.ai/project/${PROJECT}`);
+    mockFetchProject.mockClear();
+    mockFetchProject.mockResolvedValue({
+      name: 'Weekend project',
+      instructions: '',
+      chats: [{ uuid: 'c1', name: 'Garden planning' }],
+      files: [],
+    });
+    mockFetchApiData.mockResolvedValue([createTestQAPair(0, 'Q1', 'A1')]);
+    const { local } = chrome.storage;
+    const original = { ...local };
+
+    await getConversation();
+    const ask = async (): Promise<void> => {
+      const sendResponse = vi.fn();
+      listener({ type: 'get_conversation' }, {}, sendResponse);
+      await vi.waitFor(() => {
+        expect(sendResponse).toHaveBeenCalled();
+      });
+    };
+    await ask();
+    expect(mockFetchProject).toHaveBeenCalledTimes(1);
+    Object.assign(local, { get: () => Promise.resolve({ language_preference: 'es' }) });
+    await ask();
+    Object.assign(local, original);
+    expect(mockFetchProject).toHaveBeenCalledTimes(2);
+  });
+
   it('leaves out a chat that fails to load instead of failing the project', async () => {
     setMockUrl(`https://claude.ai/project/${PROJECT}`);
     mockFetchProject.mockResolvedValue({

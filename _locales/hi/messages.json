@@ -964,7 +964,7 @@
     }
   },
   "uploadedImages": {
-    "message": "अपलोड की गई छवियाँ: $1",
+    "message": "अपलोड किए गए चित्र: $1",
     "description": "Stands in for a question that is only pictures. $1 = comma-separated picture names",
     "placeholders": {
       "value": {
@@ -988,7 +988,7 @@
     }
   },
   "generatedImage": {
-    "message": "बनाई गई छवि",
+    "message": "बनाया गया चित्र",
     "description": "Stands in for a picture the assistant made, when it has no title"
   },
   "embeddedViewer": {
@@ -1002,7 +1002,7 @@
     }
   },
   "attachedPicture": {
-    "message": "संलग्न छवि",
+    "message": "संलग्न चित्र",
     "description": "Link text for a picture attached to a Gemini question"
   },
   "attachedFile": {

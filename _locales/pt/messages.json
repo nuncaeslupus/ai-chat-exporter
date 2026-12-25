@@ -1010,7 +1010,7 @@
     "description": "Stands in for a file attached to a Gemini question whose name is unknown"
   },
   "canvasPreviewNote": {
-    "message": "(apresentado como pré-visualização no Gemini; mude a tela para Código antes de exportar para incluir o conteúdo)",
+    "message": "(apresentado como pré-visualização no Gemini; muda a tela para Código antes de exportar para incluíres o conteúdo)",
     "description": "Follows the title of a Gemini canvas whose content could not be read. \"Code\" is the name of a button in Gemini"
   },
   "geminiMode": {

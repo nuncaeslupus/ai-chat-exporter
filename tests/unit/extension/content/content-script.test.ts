@@ -945,13 +945,24 @@ describe('content-script Q&A pair selection (lo-adf1)', () => {
       });
       return sendResponse.mock.calls[0]![0];
     };
-    const list = (await send({ type: 'get_conversation' })) as { data: Conversation };
+    const list = (await send({ type: 'get_conversation' })) as {
+      data: Conversation;
+      language: string;
+    };
     expect(list.data.pairs[0]!.question.content).toBe('es: a.pdf');
     language = 'de';
     const selectedPairIds = [list.data.pairs[0]!.id];
-    expect(await send({ type: 'export_conversation', format: 'md', selectedPairIds })).toEqual({
-      success: true,
+    // The popup reads the page again after a language change; the user can
+    // press Export while it still shows the old list.
+    const reread = send({ type: 'get_conversation' });
+    const exported = send({
+      type: 'export_conversation',
+      format: 'md',
+      selectedPairIds,
+      listLanguage: list.language,
     });
+    expect(await exported).toEqual({ success: true });
+    expect(((await reread) as typeof list).data.pairs[0]!.question.content).toBe('de: a.pdf');
     vi.unstubAllGlobals();
     Object.assign(local, original);
   });

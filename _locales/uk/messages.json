@@ -950,7 +950,7 @@
     "description": "Several-chats page: reason why one chat was not exported"
   },
   "webSearch": {
-    "message": "Пошук в інтернеті",
+    "message": "Вебпошук",
     "description": "Label of a web search in an exported file"
   },
   "webSearchResultCount": {

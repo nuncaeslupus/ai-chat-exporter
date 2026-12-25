@@ -1183,7 +1183,7 @@ export class ChatGPTParser extends BaseParser {
         return;
       }
       const marker = svg.ownerDocument.createElement('p');
-      marker.textContent = '[Diagram: not shown -- not representable in this export]';
+      marker.textContent = `[${getMessage('artifactTypeDiagram')}]`;
       svg.replaceWith(marker);
     });
   }

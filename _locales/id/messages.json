@@ -950,7 +950,7 @@
     "description": "Several-chats page: reason why one chat was not exported"
   },
   "webSearch": {
-    "message": "Pencarian web",
+    "message": "Penelusuran web",
     "description": "Label of a web search in an exported file"
   },
   "webSearchResultCount": {
@@ -1064,7 +1064,7 @@
     "description": "Label above the list of file names in an exported Claude project"
   },
   "researchSearches": {
-    "message": "Pencarian: $1",
+    "message": "Penelusuran: $1",
     "description": "How many searches a deep research made. $1 = the number",
     "placeholders": {
       "value": {

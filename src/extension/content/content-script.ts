@@ -69,10 +69,8 @@ const PRINT_LOAD_TIMEOUT_MS = 10_000;
  * setting existed. Any failure to read the bundle degrades the same way, so an
  * export is never blocked on a translation.
  */
-async function applyExportLanguage(): Promise<LanguagePreference> {
-  const language = await StorageService.getLanguagePreference();
-  await applyLanguagePreference(language);
-  return language;
+async function applyExportLanguage(): Promise<void> {
+  await applyLanguagePreference(await StorageService.getLanguagePreference());
 }
 
 /**
@@ -108,11 +106,12 @@ class ContentScript {
   private conversation: Conversation | null = null;
   private projectCache: {
     url: string;
+    language: LanguagePreference;
     at: number;
     result: Promise<{ conversation: Conversation; warnings?: string[] } | null>;
   } | null = null;
-  /** The language of the notes in the list the popup last got. */
-  private listLanguage: LanguagePreference | undefined;
+  /** The last page read; the next waits for it. See `readPage`. */
+  private reading: Promise<unknown> = Promise.resolve();
   /** Drift from the most recent parse. Content-free; see `src/core/drift`. */
   private drift: DriftReport | undefined;
   /** Set by the popup's Stop: the project load keeps the chats it already has. */
@@ -124,22 +123,37 @@ class ContentScript {
 
   /**
    * Parse on demand (GET_CONVERSATION from the popup). Nothing parses at page
-   * load: the content script only listens until someone asks.
+   * load: the content script only listens until someone asks. Resolves with
+   * the language of the list, which the popup sends back with its selection.
    */
-  async initialize(): Promise<void> {
-    // The parsers write notes of their own into the text, such as a chat's default title.
-    this.listLanguage = await applyExportLanguage();
+  async initialize(): Promise<LanguagePreference> {
+    const language = await StorageService.getLanguagePreference();
     // Always re-parse for ChatGPT since it's a dynamic SPA
-    const parsed = await this.parseConversation();
+    const parsed = await this.readPage(language);
     if (!parsed) {
       // The page no longer has a readable conversation (SPA navigation to a
       // settings/projects view): drop the previous chat, or GET_CONVERSATION
       // would keep answering with it.
       this.conversation = null;
-      return;
+      return language;
     }
 
     this.conversation = parsed.conversation;
+    return language;
+  }
+
+  /**
+   * `parseConversation` in one language: the parsers write notes of their own
+   * into the text, such as "[Uploaded images: ...]". One at a time, because the
+   * loaded language is shared and a page can take seconds to read.
+   */
+  private readPage(language: LanguagePreference): ReturnType<ContentScript['parseConversation']> {
+    const read = this.reading.then(async () => {
+      await applyLanguagePreference(language);
+      return this.parseConversation(language);
+    });
+    this.reading = read.catch(() => undefined);
+    return read;
   }
 
   /**
@@ -154,7 +168,7 @@ class ContentScript {
    * (D-39) rides along the same return value for the same reason — a second
    * instance field would reintroduce that race for parser warnings instead.
    */
-  private async parseConversation(): Promise<{
+  private async parseConversation(language: LanguagePreference): Promise<{
     conversation: Conversation;
     warnings?: string[] | undefined;
   } | null> {
@@ -163,11 +177,15 @@ class ContentScript {
     if (projectId || channelId) {
       this.drift = undefined;
       const url = window.location.href;
-      if (this.projectCache?.url !== url || Date.now() - this.projectCache.at > PROJECT_CACHE_MS) {
+      if (
+        this.projectCache?.url !== url ||
+        this.projectCache.language !== language ||
+        Date.now() - this.projectCache.at > PROJECT_CACHE_MS
+      ) {
         const result = projectId
           ? this.parseClaudeProject(projectId, url)
           : this.parseClaudeChannel(channelId ?? '', url);
-        this.projectCache = { url, at: Date.now(), result };
+        this.projectCache = { url, language, at: Date.now(), result };
         // A failed fetch must not be served from the cache on the next try.
         void result.then((value) => {
           if (!value && this.projectCache?.result === result) this.projectCache = null;
@@ -372,7 +390,7 @@ class ContentScript {
    * logging and cleanup.
    */
   async runExportPipeline(
-    { format, selectedPairIds, allPairsSelected }: ExportRequest,
+    { format, selectedPairIds, allPairsSelected, listLanguage }: ExportRequest,
     failureKey: string,
     /** The title in the site's own chat list, where the page's may still be a generic one. */
     title?: string
@@ -389,9 +407,9 @@ class ContentScript {
     // A picked question is found again by its text, and that text can hold a
     // translated note. So read the page in the language the list was made in,
     // even when the setting changed since.
-    if (selectedPairIds && this.listLanguage) await applyLanguagePreference(this.listLanguage);
-    else await applyExportLanguage();
-    const parsed = await this.parseConversation();
+    const parsed = await this.readPage(
+      listLanguage ?? (await StorageService.getLanguagePreference())
+    );
 
     if (!parsed) {
       console.error(`[${EXTENSION_NAME}] No conversation available`);
@@ -761,7 +779,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     try {
       if (isGetConversationMessage(message)) {
         // Re-parse conversation to get latest content
-        await contentScript.initialize();
+        const language = await contentScript.initialize();
         const conversation = contentScript.getConversation();
         const drift = contentScript.getDrift();
         sendResponse({
@@ -778,6 +796,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
               answer: { ...pair.answer, htmlContent: undefined },
             })),
           },
+          language,
           ...(drift && { drift }),
         });
       } else if (isGetDriftSkeletonMessage(message)) {

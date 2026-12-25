@@ -291,7 +291,7 @@ describe('Deep Research report: captured HTML fidelity (synthetic artifact remov
   });
 
   it('replaces the diagram with an honest marker instead of bare axis labels', () => {
-    expect(answer!.content).toContain('[Diagram: not shown -- not representable in this export]');
+    expect(answer!.content).toContain('[Diagram]');
     expect(answer!.content).not.toContain('2006-01-01');
   });
 
@@ -387,7 +387,7 @@ describe('Deep Research report: cleanup heuristics never delete real content', (
     `;
     const result = new ChatGPTParser(buildFixtureDocument(html)).parse();
     const answer = result.conversation!.pairs[0]!.answer;
-    expect(answer.content.match(/\[Diagram: not shown/g)).toHaveLength(1);
+    expect(answer.content.match(/\[Diagram\]/g)).toHaveLength(1);
     expect(answer.content).not.toContain('2006-01-01');
   });
 });
