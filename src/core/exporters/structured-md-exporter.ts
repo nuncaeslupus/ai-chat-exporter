@@ -18,7 +18,7 @@ import type {
 import { BaseExporter } from './base-exporter';
 import { isProseArtifact } from './artifact-content';
 import { ConversationStructureService } from '../services';
-import { escapeHtml } from '../utils/sanitize-html';
+import { escapeHtml, safeUrl } from '../utils/sanitize-html';
 import { getMessage } from '../../shared/i18n';
 import { DOC_HEADING_LEVEL, bodyHeadingLevel, buildHeadingLevelMap } from './style-tokens';
 import type { HeadingLevelMap } from './style-tokens';
@@ -289,8 +289,9 @@ export class StructuredMarkdownExporter extends BaseExporter {
           lines.push(`### ${this.sourcesSectionLabel(search.query)}`);
           lines.push('');
           for (const result of search.results) {
+            const url = safeUrl(result.url);
             lines.push(
-              `- [${escapeInline(result.title, true)}](${escapeAddress(result.url)})${result.domain ? ` — *${result.domain}*` : ''}`
+              `- ${url ? `[${escapeInline(result.title, true)}](${escapeAddress(url)})` : escapeInline(result.title)}${result.domain ? ` — *${result.domain}*` : ''}`
             );
           }
           lines.push('');

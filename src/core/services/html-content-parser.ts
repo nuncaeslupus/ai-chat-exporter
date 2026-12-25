@@ -4,6 +4,7 @@
  */
 
 import { stripTracking } from '../utils/clean-url';
+import { safeUrl } from '../utils/sanitize-html';
 import type {
   StructuredContentBlock,
   ParagraphBlock,
@@ -146,7 +147,7 @@ export class HtmlContentParser {
           const img = el.querySelector('img');
           const image = img ? this.parseImage(img) : null;
           if (image) {
-            const href = stripTracking((el as HTMLAnchorElement).href);
+            const href = this.linkAddress(el);
             if (href) image.linkUrl = href;
             blocks.push(image);
             break;
@@ -305,6 +306,14 @@ export class HtmlContentParser {
       type: 'blockquote',
       content,
     };
+  }
+
+  /**
+   * The address an anchor is exported with, or null when it is not a web or mail
+   * address: checked here so every format gives such a link as plain text.
+   */
+  private static linkAddress(el: Element): string | null {
+    return safeUrl(stripTracking((el as HTMLAnchorElement).href));
   }
 
   /**
@@ -617,12 +626,13 @@ export class HtmlContentParser {
           break;
         }
         case 'a': {
-          const href = stripTracking((el as HTMLAnchorElement).href);
-          result.push({
-            type: 'link',
-            text: this.inlineText(el),
-            url: href,
-          });
+          const href = this.linkAddress(el);
+          const text = this.inlineText(el);
+          if (href) {
+            result.push({ type: 'link', text, url: href });
+          } else {
+            this.pushText(result, text);
+          }
           break;
         }
         case 'del':
