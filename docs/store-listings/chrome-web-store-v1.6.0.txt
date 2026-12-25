@@ -10,7 +10,7 @@ AI Chat Exporter and Printer
 SHORT DESCRIPTION (132 characters max)
 ========================================
 
-Export and print ChatGPT, Claude, Gemini, DeepSeek and Grok conversations to PDF, Markdown, Word and other formats with rich formatting.
+Export and print ChatGPT, Claude, Gemini, DeepSeek and Grok conversations to PDF, Markdown, Word and other formats.
 
 ========================================
 DETAILED DESCRIPTION
