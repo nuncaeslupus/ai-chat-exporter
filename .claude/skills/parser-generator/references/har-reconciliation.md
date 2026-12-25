@@ -111,9 +111,8 @@ endpoint. So the later steps address the request step 2 found; they do not re-ru
 its filter. Output is capped at 20 rows / 4096 bytes by default — `--limit 0` removes
 both caps, `--output PATH` writes the full result to a file.
 
-Then compare against the parser: open the page, run
-`detectParser().parse().conversation.pairs.length` in the console, and put the two
-numbers side by side.
+Then compare against the parser: open the page, count
+the questions the popup lists, and put the two numbers side by side.
 
 **Match, do not multiply.** The two numbers are not the same unit, and the obvious
 conversion is wrong: "one pair is two messages" only holds when senders strictly

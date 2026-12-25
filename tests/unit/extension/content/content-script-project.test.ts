@@ -262,6 +262,31 @@ describe('content-script on a Claude project page', () => {
     ]);
   });
 
+  it('stops before the first chat when Stop comes that early, and starts over next time', async () => {
+    oneChatProject();
+    const project: unknown = await mockFetchProject();
+    mockFetchApiData.mockClear();
+    mockFetchProject.mockImplementationOnce(() => {
+      listener({ type: 'cancel_project_load' }, {}, vi.fn());
+      return Promise.resolve(project);
+    });
+
+    expect((await getConversation()).data).toBeNull();
+    expect(mockFetchApiData).not.toHaveBeenCalled();
+    expect((await ask()).data.pairs.map((p) => p.section)).toContain('Garden planning');
+  });
+
+  it('forgets a Stop pressed while nothing is loading', async () => {
+    oneChatProject();
+    await getConversation();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 120_000);
+    await ask({ type: 'cancel_project_load' });
+    mockFetchApiData.mockClear();
+    expect((await ask()).data.pairs.map((p) => p.section)).toContain('Garden planning');
+    expect(mockFetchApiData).toHaveBeenCalledTimes(1);
+    clock.mockRestore();
+  });
+
   it('exports a new-style project: main chat, then every thread', async () => {
     setMockUrl('https://claude.ai/code/project/chan_TEST?overviewTab=library');
     const m = (id: string, minute: number, human: boolean, body: string) => ({
@@ -307,5 +332,31 @@ describe('content-script on a Claude project page', () => {
       ['Seed order', 'Seed order', 'Tulips.'],
     ]);
     expect(sendMessage).toHaveBeenCalledWith({ type: 'project_progress', done: 0, total: 1 });
+  });
+
+  it('stops between the threads of a new-style project', async () => {
+    setMockUrl('https://claude.ai/code/project/chan_TEST');
+    const m = (id: string, minute: number, body: string) => ({
+      id,
+      createdAt: `2026-12-18T10:0${String(minute)}:00Z`,
+      human: true,
+      notice: false,
+      body,
+      files: [],
+    });
+    const roots = [m('r1', 0, 'Seed order'), m('r2', 1, 'Watering')];
+    mockFetchChannel.mockClear();
+    mockFetchChannel.mockImplementation(
+      (r: { name?: boolean; roots?: boolean; threadId?: string }) => {
+        if (r.name) return Promise.resolve({ name: 'Garden' });
+        // The popup's Stop arrives while the first thread is loading.
+        if (r.threadId) listener({ type: 'cancel_project_load' }, {}, vi.fn());
+        return Promise.resolve({ messages: r.threadId ? [roots[0]] : roots });
+      }
+    );
+
+    expect((await getConversation()).success).toBe(true);
+    expect(mockFetchChannel).toHaveBeenCalledWith(expect.objectContaining({ threadId: 'r1' }));
+    expect(mockFetchChannel).not.toHaveBeenCalledWith(expect.objectContaining({ threadId: 'r2' }));
   });
 });

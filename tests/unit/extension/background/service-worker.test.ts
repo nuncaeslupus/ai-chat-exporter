@@ -329,7 +329,8 @@ describe('fetch_claude_api_data message validation', () => {
   });
 
   it('never calls fetch when organizationId is not a UUID (e.g. a page-controlled path escape)', async () => {
-    await send({ organizationId: '../../evil', conversationId: VALID_CONVO });
+    const response = await send({ organizationId: '../../evil', conversationId: VALID_CONVO });
+    expect(response.success).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -521,10 +522,10 @@ describe('fetch_claude_organizations message', () => {
     expect(response.data).toBeUndefined();
   });
 
-  it('does not fetch organizations for a non-object or differently-typed message', async () => {
-    await send('fetch_claude_organizations');
-    await send({ type: 'not_a_real_message' });
-
+  it('does not fetch organizations for a non-object or differently-typed message', () => {
+    for (const message of [null, 'fetch_claude_organizations', { type: 'something_else' }]) {
+      onMessageHandler(message, CLAUDE_SENDER, vi.fn());
+    }
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
@@ -578,6 +579,15 @@ describe('sender of a Claude request', () => {
     onMessageHandler(REQUESTS[1], { ...CLAUDE_SENDER, id: 'other' }, reply);
     expect(reply).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('a message the background script does not know', () => {
+  it('gets no answer, so another listener can give one', () => {
+    const reply = vi.fn();
+    const sender = { id: 'own-extension-id' };
+    expect(onMessageHandler({ type: 'project_progress' }, sender, reply)).toBe(false);
+    expect(reply).not.toHaveBeenCalled();
   });
 });
 

@@ -37,8 +37,6 @@ export const MESSAGE_TYPES = {
   EXPORT_CHAT_FILE: 'export_chat_file',
   /** Content script -> several-chats page: the user pressed Stop on the chat page. */
   BULK_CANCEL: 'bulk_cancel',
-  UPDATE_PREFERENCES: 'update_preferences',
-  SHOW_NOTIFICATION: 'show_notification',
 } as const;
 
 /**

@@ -16,7 +16,7 @@ import { BaseParser } from '../base-parser';
 import { CLAUDE_SELECTORS, isClaudeUrl } from './selectors';
 
 // content-script.ts creates a fresh ClaudeParser per parse() call (see
-// detectParser()), so an instance-level cache would never hit. This module
+// loadDetector()), so an instance-level cache would never hit. This module
 // stays loaded for the lifetime of the content script, so a module-level
 // cache survives across parser instances and avoids re-encoding the same
 // image on every export_conversation / print_conversation / get_conversation

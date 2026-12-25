@@ -102,6 +102,8 @@ class ContentScript {
     url: string;
     /** When the load finished; Infinity until then, so a second reader joins it. */
     at: number;
+    /** Stops this load, and no later one. */
+    stop: AbortController;
     /** The fetched project, still without labels: `null` when it failed. */
     load: Promise<(() => PageRead) | null>;
     /** The last conversation built from it, and the language of its labels. */
@@ -111,11 +113,10 @@ class ContentScript {
   private reading: Promise<unknown> = Promise.resolve();
   /** Drift from the most recent parse. Content-free; see `src/core/drift`. */
   private drift: DriftReport | undefined;
-  /** Set by the popup's Stop: the project load keeps the chats it already has. */
-  private projectLoadCancelled = false;
 
+  /** The popup's Stop: the current project load keeps the chats it already has. */
   cancelProjectLoad(): void {
-    this.projectLoadCancelled = true;
+    this.projectCache?.stop.abort();
   }
 
   /**
@@ -161,10 +162,10 @@ class ContentScript {
     const projectId = extractProjectId(url);
     const channelId = extractChannelId(url);
     if (!projectId && !channelId) return this.inLanguage(language, () => this.parseConversation());
-    return this.readProject(url, language, () =>
+    return this.readProject(url, language, (stop) =>
       projectId
-        ? this.loadClaudeProject(projectId, url)
-        : this.loadClaudeChannel(channelId ?? '', url)
+        ? this.loadClaudeProject(projectId, url, stop)
+        : this.loadClaudeChannel(channelId ?? '', url, stop)
     );
   }
 
@@ -176,11 +177,12 @@ class ContentScript {
   private async readProject(
     url: string,
     language: LanguagePreference,
-    fetchProject: () => Promise<(() => PageRead) | null>
+    fetchProject: (stop: AbortSignal) => Promise<(() => PageRead) | null>
   ): Promise<PageRead | null> {
     let cache = this.projectCache;
     if (cache?.url !== url || Date.now() - cache.at > PROJECT_CACHE_MS) {
-      cache = { url, at: Infinity, load: fetchProject() };
+      const stop = new AbortController();
+      cache = { url, at: Infinity, stop, load: fetchProject(stop.signal) };
       this.projectCache = cache;
     }
     const project = cache;
@@ -246,7 +248,8 @@ class ContentScript {
    */
   private async loadClaudeProject(
     projectId: string,
-    url: string
+    url: string,
+    stop: AbortSignal
   ): Promise<(() => PageRead) | null> {
     const organizationId = await ClaudeApiService.organizationIdFor(document);
     if (!organizationId) return null;
@@ -259,11 +262,12 @@ class ContentScript {
       data: Parameters<typeof ClaudeApiService.pairsFromApi>[0] | null;
     }[] = [];
     const warnings: string[] = [];
-    this.projectLoadCancelled = false;
     // ponytail: one chat at a time, to stay a polite client of claude.ai; a
     // small concurrency pool is the upgrade if large projects feel slow.
     for (const [done, chat] of summary.chats.entries()) {
-      if (this.projectLoadCancelled) {
+      if (stop.aborted) {
+        // Nothing loaded: not kept, so opening the popup again starts over.
+        if (done === 0) return null;
         // Kept in the cache like a full load, so Export uses what is loaded
         // instead of fetching everything again; the warning marks it partial.
         warnings.push(`Stopped after ${done} of ${summary.chats.length} chats`);
@@ -317,7 +321,8 @@ class ContentScript {
    */
   private async loadClaudeChannel(
     channelId: string,
-    url: string
+    url: string,
+    stop: AbortSignal
   ): Promise<(() => PageRead) | null> {
     // Every page of one list; null when any page fails.
     const readAll = async (
@@ -352,9 +357,8 @@ class ContentScript {
     const loaded: { root: ChannelMessage; index: number; messages: ChannelMessage[] }[] = [];
     const ordered = [...(roots ?? [])].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     if (!roots) warnings.push('The threads of this project could not be read');
-    this.projectLoadCancelled = false;
     for (const [done, root] of ordered.entries()) {
-      if (this.projectLoadCancelled) {
+      if (stop.aborted) {
         warnings.push(`Stopped after ${done} of ${ordered.length} threads`);
         break;
       }
@@ -753,15 +757,15 @@ class ContentScript {
     // rendered identically to plain escaped text anyway. Escaping the code
     // text directly produces the same visible output for a fraction of the
     // weight.
-    const [{ marked }, { requireDoubleTildeStrikethrough }, { MARKDOWN_PRINT_CSS }] =
+    const [{ Marked }, { requireDoubleTildeStrikethrough }, { MARKDOWN_PRINT_CSS }] =
       await Promise.all([
         import('marked'),
         import('../../core/utils/markdown-options'),
         import('./print-styles'),
       ]);
 
-    // Configure marked for GitHub Flavored Markdown
-    marked.setOptions({ gfm: true, breaks: false });
+    // An instance of its own: `use` on the shared `marked` adds up with every print.
+    const marked = new Marked({ gfm: true, breaks: false });
     requireDoubleTildeStrikethrough(marked);
     marked.use({
       renderer: {

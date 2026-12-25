@@ -24,8 +24,7 @@ export { GROK_SELECTORS, isGrokUrl } from './grok';
 
 /**
  * Registry of available parsers. Each factory takes the `Document` to parse,
- * so the same map serves both the live page (`detectParser()`) and an
- * arbitrary document (tests, drift tooling).
+ * so tests can hand it any document.
  *
  * Importing this file brings in every parser: the content script loads only its
  * own site's, through `load-detector.ts`.
@@ -37,17 +36,3 @@ export const parserRegistry: ParserRegistry = new Map<Platform, ParserFactory>([
   ['deepseek', (doc) => new DeepSeekParser(doc)],
   ['grok', (doc) => new GrokParser(doc)],
 ]);
-
-/**
- * Detect the current platform and return the appropriate parser
- */
-export function detectParser(doc: Document = document): ReturnType<ParserFactory> | null {
-  for (const [, factory] of parserRegistry) {
-    const parser = factory(doc);
-    if (parser.canParse()) {
-      return parser;
-    }
-  }
-
-  return null;
-}
