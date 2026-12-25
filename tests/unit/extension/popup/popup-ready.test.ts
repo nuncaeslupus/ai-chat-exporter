@@ -7,9 +7,10 @@
  * markup change that drops an element these tests drive fails here.
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
+import { mockStoredFormat } from '../../../utils/last-format';
 import type { QAPair } from '../../../../src/core/types/conversation';
 import type { ExportFormat } from '../../../../src/core/types/exporter';
 
@@ -195,12 +196,8 @@ describe('popup ready view — split action bar', () => {
     mockTabsQuery.mockResolvedValue([{ id: 1, url: 'https://gemini.google.com/app/abc' }]);
   });
 
-  afterEach(() => {
-    localStorage.removeItem('lastExportFormat');
-  });
-
   it.each(ALL_FORMATS)('labels the export button with the selected format (%s)', async (format) => {
-    localStorage.setItem('lastExportFormat', format);
+    mockStoredFormat(format);
     await loadPopup(conversationWith([pairAt(0)]));
 
     expect(document.getElementById('export-button-label')?.textContent).toBe(
@@ -209,7 +206,7 @@ describe('popup ready view — split action bar', () => {
   });
 
   it.each(ALL_FORMATS)('disables print for DOCX only (%s)', async (format) => {
-    localStorage.setItem('lastExportFormat', format);
+    mockStoredFormat(format);
     await loadPopup(conversationWith([pairAt(0)]));
 
     const print = document.getElementById('print-button') as HTMLButtonElement;

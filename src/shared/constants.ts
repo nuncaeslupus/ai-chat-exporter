@@ -51,11 +51,11 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
 };
 
 /**
- * Format the keyboard shortcut exports in before the user has ever exported
- * (afterwards it uses the last format picked). Not a stored preference: no UI
- * sets one, and the shortcut is documented as "the format you last used".
+ * The format shown in the popup, and used by the keyboard shortcut and the
+ * several-chats page, before the user has ever picked one (afterwards all of
+ * them use `STORAGE_KEYS.LAST_EXPORT_FORMAT`).
  */
-export const FALLBACK_EXPORT_FORMAT = 'pdf' as const;
+export const FALLBACK_EXPORT_FORMAT = 'md' as const;
 
 /**
  * Default popup theme preference. Stored separately from `UserPreferences`

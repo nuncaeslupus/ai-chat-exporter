@@ -615,3 +615,64 @@ describe('EXP-1: XML-1.0-illegal control characters are sanitized', () => {
     expect(docxRunText(xml)).toContain('\treturn 1;');
   });
 });
+
+describe('DocxExporter links (#446)', () => {
+  const exportAnswer = async (answer: Partial<QAPair['answer']>) => {
+    const pair: QAPair = {
+      id: 'p',
+      index: 0,
+      question: { id: 'q', role: 'user', content: 'Q' },
+      answer: { id: 'a', role: 'assistant', content: 'A', ...answer },
+      selected: true,
+    };
+    const conversation: Conversation = {
+      id: 'c',
+      title: 'Links',
+      platform: 'chatgpt',
+      pairs: [pair],
+      url: 'https://chatgpt.com/c/test',
+      exportedAt: new Date('2025-01-01T12:00:00Z'),
+    };
+    const { blob } = await new DocxExporter().export(conversation, [pair], {
+      format: 'docx',
+      filename: 'test',
+      showMetaInfo: false,
+    });
+    return {
+      xml: await extractDocxEntry(blob!, 'word/document.xml'),
+      rels: await extractDocxEntry(blob!, 'word/_rels/document.xml.rels'),
+    };
+  };
+
+  it('makes inline and source links clickable, with the same visible text', async () => {
+    const { xml, rels } = await exportAnswer({
+      htmlContent: '<p>See <a href="https://example.com/a?x=1&amp;y=2">the guide</a></p>',
+      metadata: {
+        webSearches: [{ query: 'q', results: [{ title: 'Source', url: 'https://example.org/s' }] }],
+      },
+    });
+    expect(xml.match(/<w:hyperlink /g)).toHaveLength(2);
+    expect(rels).toContain('Target="https://example.com/a?x=1&amp;y=2"');
+    expect(rels).toContain('Target="https://example.org/s"');
+    expect(xml).toContain('the guide (https://example.com/a?x=1&amp;y=2)');
+    expect(xml).toContain('https://example.org/s');
+  });
+
+  it('leaves a link with an unsafe or relative address as text', async () => {
+    const { xml } = await exportAnswer({
+      metadata: {
+        webSearches: [
+          {
+            query: 'q',
+            results: [
+              { title: 'Bad', url: 'javascript:alert(1)' },
+              { title: 'Local', url: '/here' },
+            ],
+          },
+        ],
+      },
+    });
+    expect(xml).not.toContain('<w:hyperlink');
+    expect(xml).toContain('Bad');
+  });
+});

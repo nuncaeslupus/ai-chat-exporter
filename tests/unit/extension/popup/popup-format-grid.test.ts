@@ -6,9 +6,10 @@
  * renamed or dropped in the markup fails here.
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
+import { mockStoredFormat } from '../../../utils/last-format';
 import type { QAPair } from '../../../../src/core/types/conversation';
 
 const mockTabsQuery = vi.fn();
@@ -154,10 +155,6 @@ describe('popup format grid', () => {
     mockTabsQuery.mockResolvedValue([{ id: 1, url: 'https://gemini.google.com/app/abc' }]);
   });
 
-  afterEach(() => {
-    localStorage.removeItem('lastExportFormat');
-  });
-
   it('shows all six formats as tiles, documents first', async () => {
     await loadPopup();
     expect(tiles().map((tile) => tile.dataset.format)).toEqual([
@@ -172,7 +169,8 @@ describe('popup format grid', () => {
     expect(tiles().every((tile) => tile.getAttribute('role') === 'radio')).toBe(true);
   });
 
-  it('marks exactly one tile, and a click moves the mark and relabels Save', async () => {
+  it('marks exactly one tile, and a click moves the mark, relabels Save and is remembered for the shortcut', async () => {
+    const stored = mockStoredFormat('md');
     await loadPopup();
     expect(checkedFormats()).toEqual(['md']);
     expect(exportLabel()).toBe('Save as Markdown');
@@ -180,14 +178,21 @@ describe('popup format grid', () => {
     tileFor('pdf').click();
     expect(checkedFormats()).toEqual(['pdf']);
     expect(exportLabel()).toBe('Save as PDF');
-    expect(localStorage.getItem('lastExportFormat')).toBe('pdf');
+    // The key the keyboard shortcut and the several-chats page read.
+    expect(stored.last_export_format).toBe('pdf');
   });
 
   it('preselects the format used last time', async () => {
-    localStorage.setItem('lastExportFormat', 'docx');
+    mockStoredFormat('docx');
     await loadPopup();
     expect(checkedFormats()).toEqual(['docx']);
     expect(exportLabel()).toBe('Save as Word');
+  });
+
+  it('ignores a stored format it does not know', async () => {
+    mockStoredFormat('epub');
+    await loadPopup();
+    expect(checkedFormats()).toEqual(['md']);
   });
 
   it('is a single Tab stop: only the checked tile is tabbable', async () => {

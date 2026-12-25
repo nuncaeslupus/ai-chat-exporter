@@ -11,6 +11,7 @@ import {
   ImageRun,
   PageNumber,
   Document,
+  ExternalHyperlink,
   Paragraph,
   TextRun,
   HeadingLevel,
@@ -22,7 +23,8 @@ import {
   TableCell,
   WidthType,
 } from 'docx';
-import type { IRunOptions } from 'docx';
+import type { IRunOptions, ParagraphChild } from 'docx';
+import { safeUrl } from '../utils/sanitize-html';
 import { loadImagesParallel, type LoadedImage } from '../utils/image-loader';
 
 // IRunOptions is declared readonly; the switch below builds one field by field.
@@ -113,6 +115,13 @@ function safeTextRun(options: IRunOptions): TextRun {
     opts.text = xmlSafe(opts.text);
   }
   return new TextRun(opts);
+}
+
+/** The runs as one clickable link, or unchanged when the address is not a safe, absolute one. */
+function linkTo(url: string | undefined, runs: TextRun[]): ParagraphChild[] {
+  const safe = safeUrl(url);
+  if (!safe || !/^[a-z][a-z\d+.-]*:/i.test(safe)) return runs;
+  return [new ExternalHyperlink({ link: xmlSafe(safe), children: runs })];
 }
 
 /** Document heading level 1-6 -> docx HeadingLevel, index 0 = level 1. */
@@ -688,14 +697,14 @@ export class DocxExporter extends BaseExporter {
         for (const result of search.results) {
           paragraphs.push(
             new Paragraph({
-              children: [
+              children: linkTo(result.url, [
                 safeTextRun({ text: result.title, size: ptToHalfPt(this.sizes.body) }),
                 safeTextRun({
                   text: ` — ${result.url}`,
                   size: ptToHalfPt(this.sizes.meta),
                   italics: true,
                 }),
-              ],
+              ]),
               spacing: { after: 50 },
             })
           );
@@ -1062,8 +1071,8 @@ export class DocxExporter extends BaseExporter {
   private renderInline(
     content: InlineContent[],
     overrides?: { italics?: boolean; color?: string; bold?: boolean }
-  ): TextRun[] {
-    return content.flatMap((item) => {
+  ): ParagraphChild[] {
+    return content.flatMap((item): ParagraphChild[] => {
       // Readable math: italic Cambria Math with real sub/superscripts. OMML
       // would need a TeX parser; this covers what chat answers use.
       if (item.type === 'math') {
@@ -1098,8 +1107,7 @@ export class DocxExporter extends BaseExporter {
 
         case 'link':
           options.underline = { type: UnderlineType.SINGLE };
-          // Note: docx library doesn't easily support clickable hyperlinks in this context
-          // You might want to append the URL to the text
+          // The address stays readable too, for a printed copy.
           if (item.url) {
             options.text = `${item.text} (${item.url})`;
           }
@@ -1114,7 +1122,8 @@ export class DocxExporter extends BaseExporter {
         Object.assign(options, overrides);
       }
 
-      return safeTextRun(options);
+      const run = safeTextRun(options);
+      return item.type === 'link' ? linkTo(item.url, [run]) : [run];
     });
   }
 }

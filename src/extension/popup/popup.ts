@@ -9,9 +9,9 @@ import {
   type PrintConversationMessage,
   type MessageResponse,
 } from '../../shared/messages';
-import { sendTabMessage } from '../../shared/tab-messaging';
+import { isHostOf, sendTabMessage } from '../../shared/tab-messaging';
 import type { Conversation, QAPair } from '../../core/types/conversation';
-import { EXPORT_FORMATS, type ExportFormat, type FontScale } from '../../core/types/exporter';
+import { isExportFormat, type ExportFormat, type FontScale } from '../../core/types/exporter';
 import {
   applyLanguagePreference,
   getMessage,
@@ -34,7 +34,12 @@ import {
 import { StorageService } from '../../shared/storage';
 import { bulkPlatformFor } from '../../shared/bulk';
 import { localizeHtmlPage } from '../../shared/localize-page';
-import { MESSAGE_TYPES, RETRYABLE_WARNING_KEYS, WARNING_KEYS } from '../../shared/constants';
+import {
+  FALLBACK_EXPORT_FORMAT,
+  MESSAGE_TYPES,
+  RETRYABLE_WARNING_KEYS,
+  WARNING_KEYS,
+} from '../../shared/constants';
 import { SelectionService } from '../../core/services/selection-service';
 import { FilenameService } from '../../core/services/filename-service';
 import { formatDriftReport } from '../../core/drift/format-report';
@@ -195,10 +200,6 @@ function getFormatName(format: ExportFormat): string {
   return getMessage(FORMAT_NAME_KEYS[format]);
 }
 
-function isExportFormat(value: string): value is ExportFormat {
-  return (EXPORT_FORMATS as readonly string[]).includes(value);
-}
-
 /**
  * The span of days the conversation itself covers, e.g. `26–29 jul`.
  *
@@ -322,7 +323,7 @@ function daySeparatorRow(label: string): HTMLElement {
 }
 
 class PopupController {
-  private selectedFormat: ExportFormat = 'md';
+  private selectedFormat: ExportFormat = FALLBACK_EXPORT_FORMAT;
   private pairs: QAPair[] = [];
   /** Kept for the filename preview, which needs title / model / created date. */
   private conversation: Conversation | null = null;
@@ -427,10 +428,7 @@ class PopupController {
     });
 
     // Load last used format
-    const lastFormat = localStorage.getItem('lastExportFormat') as ExportFormat;
-    if (lastFormat) {
-      this.selectedFormat = lastFormat;
-    }
+    this.selectedFormat = (await StorageService.getLastExportFormat()) ?? this.selectedFormat;
 
     // Always update the button label and print state to match current format
     this.handleFormatChange(this.selectedFormat);
@@ -600,7 +598,7 @@ class PopupController {
     const tile = tiles[next];
     const format = tile?.dataset.format;
     if (tile && format !== undefined && isExportFormat(format)) {
-      this.handleFormatChange(format);
+      this.pickFormat(format);
       tile.focus();
     }
     return true;
@@ -661,7 +659,7 @@ class PopupController {
     // the closest match is unambiguous.
     const format = target.closest<HTMLElement>('[data-format]')?.dataset.format;
     if (format !== undefined && isExportFormat(format)) {
-      this.handleFormatChange(format);
+      this.pickFormat(format);
     }
   }
 
@@ -882,9 +880,14 @@ class PopupController {
     }
   }
 
+  /** The user's own choice: remembered for the shortcut and the several-chats page too. */
+  private pickFormat(format: ExportFormat): void {
+    void StorageService.setLastExportFormat(format);
+    this.handleFormatChange(format);
+  }
+
   private handleFormatChange(format: ExportFormat): void {
     this.selectedFormat = format;
-    localStorage.setItem('lastExportFormat', format);
     this.updateExportLabel(format);
     this.syncFormatRows();
     // The preview carries the extension, so it moves with the format.
@@ -937,7 +940,7 @@ class PopupController {
       if (url) this.pageOrigin = url.origin;
       const bulkRow = document.getElementById('bulk-row');
       if (bulkRow) bulkRow.hidden = bulkPlatformFor(tab.url) === null;
-      if (!url || !supportedDomains.some((domain) => url.hostname.includes(domain))) {
+      if (!url || !supportedDomains.some((domain) => isHostOf(url.hostname, domain))) {
         this.setUiState('unsupported');
         this.updateStatus('inactive', getMessage('statusNotSupported'));
         return;

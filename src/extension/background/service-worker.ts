@@ -682,16 +682,13 @@ chrome.commands.onCommand.addListener((command) => {
         return;
       }
       // No dialog exists to ask which format to use, so export in the last
-      // format the user picked (same format the content script persists
-      // after every export), falling back to FALLBACK_EXPORT_FORMAT.
+      // format the user picked in the popup or exported in, falling back to FALLBACK_EXPORT_FORMAT.
       StorageService.getLastExportFormat()
         .then((format) => {
           sendMessageToTab(
             tabId,
             createMessage<ExportConversationMessage>('export_conversation', {
-              // Safe cast: persisted by this extension from a previous export,
-              // so it is always a valid ExportFormat when present.
-              format: (format ?? FALLBACK_EXPORT_FORMAT) as ExportFormat,
+              format: format ?? FALLBACK_EXPORT_FORMAT,
             })
           );
         })

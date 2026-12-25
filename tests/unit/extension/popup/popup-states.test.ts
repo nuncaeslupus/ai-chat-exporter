@@ -240,6 +240,18 @@ describe('popup secondary states — unsupported page', () => {
     expect(document.getElementById('status-text')?.textContent).toBe('Not supported');
   });
 
+  it.each([
+    'https://notchatgpt.com.example/',
+    'https://notclaude.ai/',
+    'https://claude.ai.example/',
+  ])('does not take the look-alike %s for a supported site', async (url) => {
+    mockTabsQuery.mockResolvedValue([{ id: 1, url }]);
+    await loadPopup();
+    await vi.waitFor(() => {
+      expect(uiState()).toBe('unsupported');
+    });
+  });
+
   it('lists one link per registered platform, generated from parserRegistry', async () => {
     mockTabsQuery.mockResolvedValue([{ id: 1, url: 'https://example.com/' }]);
     await loadPopup();
@@ -546,10 +558,6 @@ describe('popup secondary states — exported with warnings (persistent cause, D
     );
   });
 
-  afterEach(() => {
-    localStorage.removeItem('lastExportFormat');
-  });
-
   it('resolves the warning key through getMessage(), shows it in full, and hides the dead Retry', async () => {
     await loadPopup();
     await vi.waitFor(() => {
@@ -590,10 +598,6 @@ describe('popup secondary states — exported with warnings (transient cause, D-
         ? Promise.resolve({ success: true, data: CONVERSATION })
         : Promise.resolve({ success: true, warning: WARNING_KEYS.FETCH_FAILED })
     );
-  });
-
-  afterEach(() => {
-    localStorage.removeItem('lastExportFormat');
   });
 
   it('shows Retry and retries the export from the card without closing the popup', async () => {
@@ -637,10 +641,6 @@ describe('popup secondary states — exported with warnings (parser content, D-3
         ? Promise.resolve({ success: true, data: CONVERSATION })
         : Promise.resolve({ success: true, warning: WARNING_KEYS.PARSER_CONTENT })
     );
-  });
-
-  afterEach(() => {
-    localStorage.removeItem('lastExportFormat');
   });
 
   it('shows an accurate header (not "Artifacts missing") and the resolved detail text', async () => {

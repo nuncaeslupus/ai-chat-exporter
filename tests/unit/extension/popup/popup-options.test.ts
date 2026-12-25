@@ -113,8 +113,6 @@ async function setToggle(id: string, checked: boolean): Promise<void> {
 }
 
 beforeEach(() => {
-  // The shared controller keeps selectedFormat in memory; pin it explicitly.
-  localStorage.setItem('lastExportFormat', 'md');
   mockTabsQuery.mockReset();
   mockTabsSendMessage.mockReset();
   mockStatefulSyncStorage();
