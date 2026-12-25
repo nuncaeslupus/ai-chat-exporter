@@ -4,6 +4,7 @@
  */
 
 import { inlineImages } from '../../core/utils/inline-images';
+import { withPageAddresses } from '../../core/utils/page-addresses';
 import { loadDetector } from '../../core/parsers/load-detector';
 import { ClaudeApiService } from '../../core/services/claude-api-service';
 import { EXTENSION_NAME, WARNING_KEYS, ERROR_KEYS, MESSAGE_TYPES } from '../../shared/constants';
@@ -599,7 +600,11 @@ class ContentScript {
     const everyPicture =
       builtIn === 'printPage' ||
       (builtIn === 'bulkPage' && (format === 'pdf' || format === 'docx'));
-    const pairs = await inlineImages(pairsToExport, format, everyPicture);
+    const pairs = await inlineImages(
+      builtIn ? withPageAddresses(pairsToExport, window.location.href) : pairsToExport,
+      format,
+      everyPicture
+    );
     return { conversation, pairs, ...(warning && { warning }) };
   }
 

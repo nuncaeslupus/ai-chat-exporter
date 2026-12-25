@@ -38,6 +38,10 @@ export async function inlineImages(
     for (const { htmlContent, metadata } of [question, answer]) {
       for (const { src } of metadata?.images ?? [])
         if (everything ? REMOTE.test(src) : src.startsWith('https://claude.ai/api/')) urls.add(src);
+      if (everything) {
+        for (const { kind, src } of metadata?.media ?? [])
+          if (kind === 'image' && REMOTE.test(src)) urls.add(src);
+      }
       if (format === 'json') continue;
       for (const match of htmlContent?.matchAll(pattern) ?? [])
         if (match[2]) urls.add(decoded(match[2]));
@@ -56,10 +60,15 @@ export async function inlineImages(
           `${before}${images.get(decoded(url))?.dataUrl ?? url}${after}`
       ),
     }),
-    ...(message.metadata?.images && {
+    ...(message.metadata && {
       metadata: {
         ...message.metadata,
-        images: message.metadata.images.map((image) => ({ ...image, src: inlined(image.src) })),
+        ...(message.metadata.images && {
+          images: message.metadata.images.map((image) => ({ ...image, src: inlined(image.src) })),
+        }),
+        ...(message.metadata.media && {
+          media: message.metadata.media.map((item) => ({ ...item, src: inlined(item.src) })),
+        }),
       },
     }),
   });
