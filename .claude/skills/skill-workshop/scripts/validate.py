@@ -225,6 +225,8 @@ CANONICAL_ARGS = {
     "--unresolved-only",
     "--write-claude-md",
     "--claude-md",
+    # init's opt-in for the README badge, the positive twin of --no-attribution.
+    "--attribution",
     # pin-check flags — the "intentional, extend the canon" case the check offers.
     # A pin check is stated as a sentence, not as an input and an output: replace
     # THIS text in THIS file and run THAT case. `--input`/`--output` would name

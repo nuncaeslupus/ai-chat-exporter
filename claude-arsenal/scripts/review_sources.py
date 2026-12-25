@@ -306,6 +306,7 @@ def head_pushed_at(data: dict[str, Any]) -> datetime:
 
 def classify_ci(data: dict[str, Any], bots: list[str]) -> Verdict:
     states: list[tuple[str, str]] = []
+    succeeded = False
     for c in data["check_runs"]:
         if _owner_of_check(c.get("name", ""), (c.get("app") or {}).get("slug", ""), bots):
             continue
@@ -313,6 +314,7 @@ def classify_ci(data: dict[str, Any], bots: list[str]) -> Verdict:
             states.append(("pending", c.get("name", "")))
             continue
         concl = (c.get("conclusion") or "").lower()
+        succeeded = succeeded or concl == "success"
         states.append(("failing" if concl in CI_FAIL else "ok", c.get("name", "")))
     seen_contexts: set[str] = set()
     for s in data["statuses"]:  # newest first: the first per context is current
@@ -323,6 +325,7 @@ def classify_ci(data: dict[str, Any], bots: list[str]) -> Verdict:
         if _owner_of_check(ctx, (s.get("creator") or {}).get("login", ""), bots):
             continue
         st = (s.get("state") or "").lower()
+        succeeded = succeeded or st == "success"
         states.append(("ok" if st == "success" else "failing" if st in CI_FAIL else "pending", ctx))
     short = data["head"][:7]
     if not states:
@@ -333,6 +336,9 @@ def classify_ci(data: dict[str, Any], bots: list[str]) -> Verdict:
     pending = [n for s, n in states if s == "pending"]
     if pending:
         return Verdict("pending", f"{len(pending)} of {len(states)} checks running on {short}")
+    # Skipped/neutral alone is no evidence, as in pr_audit.check_state (#762).
+    if not succeeded:
+        return Verdict("absent", f"no check succeeded on {short} ({len(states)} skipped/neutral)")
     return Verdict("ok", f"{len(states)} checks green on {short}")
 
 
@@ -519,7 +525,9 @@ def assess_risk(
     names = [str(f.get("filename", "")) for f in files]
     risky = [n for n in names if any(fnmatch.fnmatch(n, g) for g in risk_paths)]
     docs_only = bool(names) and all(
-        any(fnmatch.fnmatch(n, g) for g in DOCS_ONLY_GLOBS) for n in names
+        review_policy._match_low(n, DOCS_ONLY_GLOBS)
+        and not review_policy._match_low(n, review_policy.NEVER_LOW_GLOBS)
+        for n in names
     )
     return cls["tier"] == "high", docs_only, cls["lines"], risky
 

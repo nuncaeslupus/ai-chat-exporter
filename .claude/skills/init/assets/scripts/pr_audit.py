@@ -27,7 +27,8 @@ so the raw GitHub shapes can be passed through; the keys read are
     number, title, draft, mergeable, mergeable_state, created_at, updated_at,
     head: {sha, ref},
     checks:  [{name, status, conclusion, head_sha}]     — for the head SHA
-    reviews: [{state, commit_id, submitted_at, user: {login}}]
+    author_association, base: {repo}, head: {repo}       — who wrote it, from where
+    reviews: [{state, commit_id, submitted_at, author_association, user: {login, type}}]
     threads: [{id, resolved, path}]                      — review threads
     user: {login}                                        — the PR's author
     comments: [{id, body, author_association, user: {login, type}}]
@@ -312,6 +313,7 @@ def tier_state(
         "humans_on_head": humans,
         "ratify": req["ratify"],
         "tier_ok": ok,
+        "auto": req["approval"] == "auto",
         "provenance": provenance,
     }
 
@@ -410,6 +412,12 @@ def _markers(pr: dict[str, Any]) -> list[dict[str, str]]:
     return found
 
 
+# A same-login marker's `session=` is written by whoever posts it, and the
+# implementer can post it too: it records an agreement, it does not prove one
+# (#763). The verdict says so, so nobody reads it as a second login's review.
+SAME_LOGIN_ADVISORY = " — advisory: same-login marker, session is self-declared"
+
+
 def marker_state(pr: dict[str, Any], head: str, identity: str) -> tuple[str, str] | None:
     """(`clear` | `blocked` | `unresolvable`, detail) from the markers on `head`.
 
@@ -444,7 +452,7 @@ def marker_state(pr: dict[str, Any], head: str, identity: str) -> tuple[str, str
         if identity == "cold-subagent" and session:
             return "clear", (
                 f"adversarial review CLEAR on {_short(head)}, cleared via reviewer-identity "
-                f"cold-subagent (session {session})"
+                f"cold-subagent (session {session}){SAME_LOGIN_ADVISORY}"
             )
         if implementers is None:
             why = "the PR's commits could not be read for Claude-Session trailers"
@@ -458,7 +466,7 @@ def marker_state(pr: dict[str, Any], head: str, identity: str) -> tuple[str, str
             return "clear", (
                 f"adversarial review CLEAR on {_short(head)}, cleared via reviewer-identity "
                 f"distinct-session: session {session} is none of the {len(implementers)} "
-                f"implementer session(s)"
+                f"implementer session(s){SAME_LOGIN_ADVISORY}"
             )
         refusal = refusal or f"CLEAR on {_short(head)} from the author's login: {why} ({where})"
     return "unresolvable", refusal
@@ -481,6 +489,12 @@ def check_state(pr: dict[str, Any], head: str) -> tuple[str, str]:
         return "stale", f"{len(checks)} check(s), none on {_short(head)}"
     if not for_head:
         return "absent", "no checks reported"
+    # A required check that has not reported yet is CI still to come, whatever
+    # the checks that did report say: a head whose real CI never registered used
+    # to read green from the skipped jobs alone (#762).
+    names = {str(c.get("name") or "") for c in for_head}
+    required = [str(n) for n in pr.get("required_checks") or [] if str(n)]
+    missing = sorted(n for n in required if n not in names)
 
     failing = [
         str(c.get("name") or "?")
@@ -492,10 +506,33 @@ def check_state(pr: dict[str, Any], head: str) -> tuple[str, str]:
     pending = [c for c in for_head if c.get("status") != "completed"]
     if pending:
         return "pending", f"{len(pending)} of {len(for_head)} still running"
+    if missing:
+        return "pending", f"required check(s) not reported: {', '.join(missing[:3])}"
+    # Skipped and neutral are not failures, but they are not a pass either: a
+    # head where nothing succeeded has produced no evidence, like no checks.
+    if not any(c.get("conclusion") == "success" for c in for_head):
+        return "absent", f"no check succeeded ({len(for_head)} skipped or neutral)"
     return "green", f"{len(for_head)} check(s)"
 
 
 def review_state(
+    pr: dict[str, Any], head: str, identity: str = "distinct-session"
+) -> tuple[str, str]:
+    """`_review_state`, then `review.unreadable-threads = block` (#764).
+
+    Applied last so it holds whatever cleared the head — a GitHub review or a
+    reviewer marker: a host that would rather wait than merge past threads it
+    cannot see gets that on every path.
+    """
+    state, detail = _review_state(pr, head, identity)
+    if state == "clear" and pr.get("threads") is None and pr.get("unreadable_threads") == "block":
+        return "unresolvable", (
+            "review-thread state unavailable on this channel and review.unreadable-threads = block"
+        )
+    return state, detail
+
+
+def _review_state(
     pr: dict[str, Any], head: str, identity: str = "distinct-session"
 ) -> tuple[str, str]:
     """(state, detail) for review on `head`: GitHub's reviews, then the markers.
@@ -533,6 +570,55 @@ def review_state(
     if marker[0] == "clear" and open_threads:
         return "unresolved", f"{len(open_threads)} open thread(s)"
     return marker
+
+
+def _counts(review: dict[str, Any], author: object) -> bool:
+    """Whether a review is one the merge verdict may rest on.
+
+    Anybody can review a public PR, so — as with markers — a review from outside
+    the repo's trusted writers is ignored outright: an APPROVED from a passer-by
+    is not an approval, and a CHANGES_REQUESTED from one is not a veto. A Bot
+    counts: an App can only review where an admin installed it. The PR's author
+    never reviews their own PR.
+    """
+    login = _dig(review, "user", "login")
+    if _dig(review, "user", "type") == "Bot":
+        return True
+    return review.get("author_association") in TRUSTED_ASSOCIATIONS and login != author
+
+
+def _repo_name(value: object) -> str | None:
+    """A repo's `owner/name`, lowercased, from a raw GitHub repo object or a string."""
+    if isinstance(value, dict):
+        value = value.get("full_name")
+    return value.lower() if isinstance(value, str) and value else None
+
+
+def outside_contribution(pr: dict[str, Any]) -> str | None:
+    """Why the PR's code comes from outside the repo's trusted writers, or None.
+
+    A head on a fork (or on a fork since deleted — GitHub then reports the head
+    repo as null), or an author GitHub does not report as OWNER, MEMBER or
+    COLLABORATOR and that is not a Bot (an App acts only where an admin
+    installed it). Such a PR is merged only on a trusted human's approval of its
+    head, whatever the policy: green checks prove the code passed the tests it
+    may itself have changed, and a bot or marker review is a session reading
+    code a stranger wrote. A field the caller did not supply is not judged;
+    `bin/merge_ready.sh` supplies all three.
+    """
+    head = pr.get("head")
+    head = head if isinstance(head, dict) else {}
+    if "repo" in head and head["repo"] is None:
+        return "head repository was deleted (a fork)"
+    head_repo = _repo_name(head.get("repo"))
+    base_repo = _repo_name(_dig(pr, "base", "repo"))
+    if head_repo and base_repo and head_repo != base_repo:
+        return f"head is on fork {head_repo}"
+    association = pr.get("author_association")
+    bot_author = _dig(pr, "user", "type") == "Bot"  # e.g. a dependency bot an admin enabled
+    if association is not None and association not in TRUSTED_ASSOCIATIONS and not bot_author:
+        return f"author {_dig(pr, 'user', 'login') or '?'} is {association}"
+    return None
 
 
 def _latest_reviews(reviews: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -577,7 +663,8 @@ def _github_review_state(pr: dict[str, Any], head: str) -> tuple[str, str]:
     open_threads = [t for t in threads if not t.get("resolved")]
     caveat = "" if known else "; thread state unavailable on this channel"
 
-    reviews = _latest_reviews(_records(pr.get("reviews")))
+    author = _dig(pr, "user", "login")
+    reviews = _latest_reviews([r for r in _records(pr.get("reviews")) if _counts(r, author)])
     if not reviews:
         # Open threads with no verdict is still "nobody has reviewed this": the
         # unresolved count is the more useful thing to say about it.
@@ -648,6 +735,12 @@ def _next_action(pr: dict[str, Any], audit: dict[str, Any], policy: str) -> str:
                 f"running as its own session read it: claim_review.sh {pr.get('number')} <head-sha>"
             )
 
+    if audit.get("outside"):
+        return (
+            f"outside contribution ({audit['outside']}): a trusted human must approve "
+            "the head before it merges"
+        )
+
     if "tier_ok" in audit and not audit["tier_ok"]:
         if audit["approval"] not in ("auto",) and review != "clear":
             return (
@@ -703,7 +796,23 @@ def audit_pr(
     }
     if review_cfg is not None:
         result.update(tier_state(pr, str(head), review, review_detail, review_cfg, identity))
-        result["ready"] = ready and result["tier_ok"]
+        # An `auto` tier merges on CI alone, as the presets table says: the
+        # merge-policy's review half does not apply to it (#766). It waives a
+        # review nobody wrote, never one that objects (changes requested, open
+        # threads, a BLOCK marker).
+        tier_ready = ready or (
+            result["auto"]
+            and review in {"absent", "stale"}
+            and not pr.get("draft")
+            and pr.get("mergeable") is not False
+            and pr.get("mergeable_state") not in UNMERGEABLE_STATES
+            and (ci_ok or not needs_ci)
+        )
+        result["ready"] = tier_ready and result["tier_ok"]
+    outside = outside_contribution(pr)
+    if outside and not humans_on_head(pr, str(head)):
+        result["outside"] = outside
+        result["ready"] = False
     result["next_action"] = _next_action(pr, result, policy)
     return result
 
@@ -829,6 +938,15 @@ def main(argv: list[str] | None = None) -> int:
         if not prs:
             print(f"error: no PR #{args.pr} in the payload", file=sys.stderr)
             return 2
+
+    # Host settings travel on each record, so audit_pr stays a pure function of it.
+    extra_required = [
+        str(n) for n in arsenal_config.setting("review.required-checks", args.repo_root) or []
+    ]
+    unreadable = arsenal_config.setting("review.unreadable-threads", args.repo_root)
+    for pr in prs:
+        pr["required_checks"] = sorted(set(pr.get("required_checks") or []) | set(extra_required))
+        pr["unreadable_threads"] = unreadable
 
     audits = [audit_pr(pr, policy, identity, review_cfg) for pr in prs]
     stale = stale_claims(claims, audits, args.stale_hours)

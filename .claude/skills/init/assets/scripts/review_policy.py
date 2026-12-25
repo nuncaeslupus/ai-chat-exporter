@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import fnmatch
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -49,8 +50,11 @@ DOCS_ONLY_GLOBS = (
     "*.md",
     "*.mdx",
     "*.rst",
-    "*.txt",
-    "docs/*",
+    "docs/**/*.txt",
+    "docs/**/*.png",
+    "docs/**/*.jpg",
+    "docs/**/*.svg",
+    "docs/**/*.gif",
     "LICENSE*",
     "CODEOWNERS",
     ".github/CODEOWNERS",
@@ -78,8 +82,70 @@ PRESET_POLICY = {
 }
 
 
+# Files that read like docs but steer what runs: agent instructions, queue task
+# files (their gates are commands), and vendored tooling. Never low, whatever
+# the globs say (#766).
+NEVER_LOW_GLOBS = (
+    "CLAUDE.md",
+    "**/CLAUDE.md",
+    "AGENTS.md",
+    "**/AGENTS.md",
+    "arsenal/**",
+    "claude-arsenal/**",
+    ".claude/**",
+    ".github/workflows/**",
+)
+
+
+def _glob_rx(glob: str) -> re.Pattern[str]:
+    """`*` and `?` stay inside one path segment; `**/` spans any number of them."""
+    out, i = [], 0
+    while i < len(glob):
+        if glob.startswith("**/", i):
+            out.append("(?:.*/)?")
+            i += 3
+        elif glob.startswith("**", i):
+            out.append(".*")
+            i += 2
+        elif glob[i] == "*":
+            out.append("[^/]*")
+            i += 1
+        elif glob[i] == "?":
+            out.append("[^/]")
+            i += 1
+        elif glob[i] == "[":
+            end = glob.find("]", i + 1)
+            if end < 0:
+                out.append(re.escape(glob[i]))
+                i += 1
+            else:
+                out.append("[" + glob[i + 1 : end].replace("!", "^", 1) + "]")
+                i = end + 1
+        else:
+            out.append(re.escape(glob[i]))
+            i += 1
+    return re.compile("".join(out) + r"\Z")
+
+
 def _match(name: str, globs: list[str] | tuple[str, ...]) -> bool:
+    # fnmatch's `*` crosses `/`. That over-matches, which is the safe direction
+    # for risk-paths and always-human-paths, so they keep it.
     return any(fnmatch.fnmatch(name, g) for g in globs)
+
+
+def _match_low(name: str, globs: list[str] | tuple[str, ...]) -> bool:
+    """A glob with a `/` matches the whole path; one without matches the basename.
+
+    Low is the tier that skips review, so it must not over-match: fnmatch's `*`
+    took `docs/conf.py` in through `docs/*`, and `*.txt` took in
+    `requirements.txt` and `CMakeLists.txt` as "docs" (#766).
+    """
+    # Only an extension glob (`*.md`) reaches into subdirectories; `LICENSE*`,
+    # `CODEOWNERS` and `.gitignore` match at the root only, as fnmatch did.
+    base = name.rsplit("/", 1)[-1]
+    return any(
+        _glob_rx(g).match(base if g.startswith("*.") and "/" not in g else name) for g in globs
+    )
 
 
 def classify(files: list[dict[str, Any]], cfg: dict[str, Any]) -> dict[str, Any]:
@@ -94,7 +160,11 @@ def classify(files: list[dict[str, Any]], cfg: dict[str, Any]) -> dict[str, Any]
         reasons.append(f"lines {lines} > {cfg['risk-lines']}")
     if reasons:
         tier = "high"
-    elif names and all(_match(n, cfg["review.low-paths"] or DOCS_ONLY_GLOBS) for n in names):
+    elif names and all(
+        _match_low(n, cfg["review.low-paths"] or DOCS_ONLY_GLOBS)
+        and not _match_low(n, NEVER_LOW_GLOBS)
+        for n in names
+    ):
         tier, reasons = "low", ["docs/config only"]
     else:
         tier, reasons = "medium", [f"{len(names)} file(s), {lines} line(s)"]

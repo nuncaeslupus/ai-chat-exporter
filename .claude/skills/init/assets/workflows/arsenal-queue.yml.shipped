@@ -12,3 +12,20 @@ b5199e17e79ae81ca4a13a88c39fa0fa3a29dfc949f020a5a5430fa2fe2e36fc
 1106f2c3512f690bbed8c02edc112272776e7569070a722187dd3f0a22d1ff1b
 738e2babea881b314a843a51cc7c531713b5f14279e0136a2bef2ddcb4184b82
 eacf4049b14c0c71979e756dcdd7b2ea43041a9336360d8fa67a7c21ccff1096
+6cbf0b11f7f9c880c8cb25de036a01fe4f240b9744aeaa23ab5df04692ebfbf0
+# pins:<sha> — the same hash with every `uses: action@ref` pin blanked out
+# (init.py _unpinned_sha). A copy matching one differs only in its pins, e.g.
+# a Dependabot bump: it is refreshed and keeps its pins (#771).
+pins:6e51a542593f79200414cce67c3ef03216e6f0c3a7bae708b980dc2c7be642e9
+pins:3a7ea7fd2ca3f9e43a1620f8c60e0c82134e01745015b088dd16595f21954c8b
+pins:7bc201dfbacddf4b283e4601e1f79289c9c9c4b8e3009f4418076b2e38785a8e
+pins:86d0b42bdf90b86e9c96016a3af99a52e6c76ea4829a695100092ce4fc0d81ba
+pins:cf623ebbaa84bd25338b18f7daf6615b78c68cb1e53433b26be06b2cf88024a1
+pins:b6ef3bf3917aae7ded9b31f2e87dd3de1edf8cb1fc5a8605061005a30d00698f
+pins:8f85e57f3ce89353018f34a3d1ec2418e5c99a9fdba3492f3d448eeb59645309
+pins:5070eb389dbec7375a823249b6349b79bb4b215bc1e67b50efe223193bddfa2b
+pins:47778a3ae80fc245f1bb0b3402f2bd508736a066624be75e6b6de10a8459077a
+# ref:<action@ref> — every action pin a shipped version used. A refresh keeps
+# a local pin only when it is not one of these, i.e. a local bump (#771).
+ref:actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+ref:actions/checkout@v4

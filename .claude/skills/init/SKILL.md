@@ -2,7 +2,7 @@
 name: init
 description: Installs or refreshes claude-arsenal/ in a host repo, or adds a workspace. Use when the user wants the arsenal set up, updated or a workspace added. Not for queueing tasks.
 user-invocable: true
-argument-hint: "[--repo-path PATH] [--profile NAME] [--sections A,B] [--no-branch-protection] [--no-statusline] [--no-attribution] [--interview-declined] [--workspace NAME] [--root PATH] [--spec PATH] [--plan PATH]"
+argument-hint: "[--repo-path PATH] [--profile NAME] [--sections A,B] [--no-branch-protection] [--no-statusline] [--attribution|--no-attribution] [--interview-declined] [--workspace NAME] [--root PATH] [--spec PATH] [--plan PATH]"
 ---
 
 # init
@@ -73,6 +73,11 @@ which records `"declined"`, and neither is asked again.
    any value but `never` the agent merges its own PRs by itself once `merge_ready.sh`
    passes, without asking, so the choice is how much the repo's CI and reviewers must
    catch before code reaches the default branch.
+7. Protect the default branch on GitHub (require a PR, required checks that report)?
+   Yes (default) or no (`--no-branch-protection`). Init changes nothing on GitHub
+   before this is answered or the interview is declined.
+8. Add a "built with claude-arsenal" badge under README.md's title? No (default) or
+   yes (`--attribution`).
 
 Pass only what was answered; a skipped question writes nothing and keeps its default:
 
@@ -102,7 +107,8 @@ Init runs non-interactively, so it prints what is undecided and the session asks
   independent re-runs the local gates) and change only what the user confirms.
   Load `claude-arsenal/references/ci-minutes.md` when the user asks
   about CI cost or the per-PR trigger block.
-- **Branch protection** — a deliberate run protects the default branch once and
+- **Branch protection** — once the setup interview is answered or declined, a
+  deliberate run protects the default branch once (unless question 7 said no) and
   records the outcome as `branch-protection`. When it cannot, it prints the reason
   and the manual step; pass both to the user. `branch_protection.py` (in
   `claude-arsenal/scripts/`) re-runs it: `--dry-run` previews, `--force` adds to an
@@ -150,11 +156,11 @@ creates `arsenal/project/<NAME>/` stubs and updates `arsenal/project/overview.md
   declare `requires:` wait until it is run by hand; tasks without `requires:` are
   eligible everywhere.
 - **The injected block belongs in the root `CLAUDE.md`**, not a nested one.
-- **README credit.** Init adds a "built with claude-arsenal" badge under
-  `README.md`'s title once and records `attribution = true`; a host that deletes
-  the block keeps it deleted, and `attribution = false` (or `--no-attribution`)
-  stops it being added. It is announced even on `--silent`, and the closing
-  `git add` line names `README.md` when the badge is there.
+- **README credit.** Opt-in: only `--attribution` (question 8) adds the badge
+  under `README.md`'s title and records `attribution = true`; an existing block is
+  refreshed, a deleted one stays deleted, and `--no-attribution` records `false`.
+  It is announced even on `--silent`, and the closing `git add` line names
+  `README.md` when the badge is there.
 - **statusLine.** Init registers the project `statusLine` for the token-budget
   stop unless one is already set (project or `~/.claude/settings.json`) or
   `--no-statusline` is passed.

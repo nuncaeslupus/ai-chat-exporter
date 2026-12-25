@@ -66,9 +66,10 @@ false
 ```
 """
 
-# The same reading gate_run.sh applies: the first `## Acceptance gate` section,
-# up to the next `##` heading, and the first fenced bash/sh block inside it.
-GATE_SECTION_RE = re.compile(r"##\s+Acceptance gate\s*\n(.*?)(?=\n##\s|\Z)", re.S | re.I)
+# The same reading gate_run.sh applies: the one line that is exactly
+# `## Acceptance gate` (fenced or not), up to the next `##` heading, and the
+# first fenced bash/sh block inside it.
+GATE_HEADING_RE = re.compile(r"^##[ \t]+Acceptance gate(?:[ \t]+#+)?[ \t]*\r?$", re.I | re.M)
 GATE_FENCE_RE = re.compile(r"```(?:bash|sh)\s*\n(.*?)```", re.S)
 
 
@@ -79,10 +80,16 @@ def body_gate(body: str) -> bool:
     gate_run.sh reads — empty, with the placeholder in a second section nothing
     runs, so it is refused rather than papered over.
     """
-    m = GATE_SECTION_RE.search(body)
-    if not m:
+    heads = list(GATE_HEADING_RE.finditer(body))
+    if not heads:
         return False
-    if not GATE_FENCE_RE.search(m.group(1)):
+    if len(heads) > 1:
+        raise ValueError(
+            "--body has more than one '## Acceptance gate' heading; gate_run.sh refuses "
+            "a task like that. Keep one."
+        )
+    section = re.split(r"\n##\s", body[heads[0].end() :], maxsplit=1)[0]
+    if not GATE_FENCE_RE.search(section):
         raise ValueError(
             "--body has an '## Acceptance gate' section with no fenced ```bash block. "
             "Add the block, or drop the heading to get the placeholder gate."

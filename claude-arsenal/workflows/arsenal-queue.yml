@@ -60,6 +60,10 @@ on:
   push:
     branches-ignore: ['arsenal/**']
     paths: ['arsenal/tasks/**']
+  # A review changes the merge verdict; this run's completion is what wakes
+  # arsenal-merge-gate.yml (`workflow_run`), which runs from the default branch.
+  pull_request_review:
+    types: [submitted, dismissed]
   schedule:
     - cron: '23 5 * * *'
   workflow_dispatch:
@@ -152,6 +156,18 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 claude-arsenal/scripts/queue_hooks.py prune-claims
+
+  review-ping:
+    name: wake the merge gate after a review
+    # No permissions and no checkout: it exists so a review ends a run of this
+    # workflow, which arsenal-merge-gate.yml follows. The gate itself never runs
+    # under `pull_request_review`, whose workflow file comes from the PR.
+    if: github.event_name == 'pull_request_review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    permissions: {}
+    steps:
+      - run: echo "review on PR ${{ github.event.pull_request.number }}"
 
   keyword-guard:
     name: task PR closes its task

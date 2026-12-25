@@ -433,8 +433,9 @@ def _refuse_on_truncation(api: Api | None, command: str) -> bool:
         return False
     print(
         f"queue_hooks: refusing to run {command} — a GitHub listing was truncated at the "
-        "pagination cap, so the plan would be built from an incomplete board. Narrow the "
-        "query (close or re-label finished tasks) and re-run.",
+        f"pagination cap ({Api.MAX_PAGES * 100:,} records), so the plan would be built "
+        "from an incomplete board. Remove the task label from tasks long finished, or "
+        "raise Api.MAX_PAGES, and re-run.",
         file=sys.stderr,
     )
     return True
@@ -596,9 +597,12 @@ def _parse_ts(raw: Any) -> datetime | None:
 class Api:
     """The smallest GitHub REST client that covers these actions."""
 
-    # GitHub's own listing cap for this client: 10 pages of 100. The
-    # eleventh request paginate() may make is a probe, never collected.
-    MAX_PAGES = 10
+    # A safety ceiling, not GitHub's limit: REST issue listings page without one.
+    # It used to be 10 pages, and since the task listing is `state=all`, a repo
+    # with 1,000 tasks ever filed had sync-handles and sweep-claims refused for
+    # good — closing finished tasks does not shrink a `state=all` list (#767).
+    # The request after the last page is a probe, never collected.
+    MAX_PAGES = 200
 
     def __init__(self, repo: str, token: str) -> None:
         self.repo = repo

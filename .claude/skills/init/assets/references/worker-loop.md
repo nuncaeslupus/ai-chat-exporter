@@ -76,7 +76,7 @@ dispatches that many workers at once. Run when the queue has open tasks:
 
    ```bash
    python3 claude-arsenal/scripts/task_select.py \
-       --issues "${ARSENAL_ISSUES_JSON:-/tmp/arsenal-issues.json}" \
+       --issues "${ARSENAL_ISSUES_JSON:-$(git rev-parse --git-common-dir)/arsenal-session/arsenal-issues.json}" \
        --max "${ARSENAL_MAX_WORKERS:-2}" \
        ${LOOP_WORKSPACE:+--workspace "$LOOP_WORKSPACE"}
    ```
@@ -201,8 +201,8 @@ dispatches that many workers at once. Run when the queue has open tasks:
        `park_task.sh <task_id>` from inside that worktree yourself before
        anything removes it, and do not end the loop until it has pushed. The next attempt claims `<id>.a<n+1>`; past `max-attempts` it stops
        being offered and needs a human.
-     - Remove `arsenal:claimed` and your assignment from the issue when you are
-       not continuing, so the task is visibly free again.
+     - Not continuing: `bash claude-arsenal/bin/mark_claim.sh release <task_id>`
+       frees the task on the board.
 
 ---
 

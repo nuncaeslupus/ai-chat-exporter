@@ -18,6 +18,7 @@ bin/gate_run.sh
 bin/gate_target.py
 bin/github_channel.sh
 bin/host_setup.sh
+bin/mark_claim.sh
 bin/mark_skill_workshop_loaded.sh
 bin/mark_skill_workshop_loaded_from_prompt.sh
 bin/merge_ready.sh
@@ -75,6 +76,7 @@ scripts/handle_sync.py
 scripts/ideas_log.py
 scripts/issue_for_task.py
 scripts/issue_import.py
+scripts/merge_gate.py
 scripts/open_items.py
 scripts/page-core.css
 scripts/page-core.js
@@ -93,5 +95,6 @@ scripts/review_sources.py
 scripts/task_select.py
 scripts/usage_report.py
 sections.json
+workflows/arsenal-merge-gate.yml
 workflows/arsenal-queue.yml
 workflows/arsenal-queue.yml.shipped

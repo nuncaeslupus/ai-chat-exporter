@@ -11,10 +11,12 @@
 #   session_start.sh --board   steps from the board on, from issue files the session
 #                              wrote (the `rest`/`none` channels)
 #
-# Files: ARSENAL_ISSUES_JSON (default /tmp/arsenal-issues.json — the path
-# open_task_pr.sh and the worker loop read), with arsenal-unfiled.json and
-# arsenal-import.json beside it. Not $TMPDIR: macOS always sets it, and the
-# board would then be written where nothing downstream looks.
+# Files: ARSENAL_ISSUES_JSON (default <git common dir>/arsenal-session/arsenal-issues.json,
+# i.e. usually .git/arsenal-session/ — the path open_task_pr.sh and the worker loop
+# read), with arsenal-unfiled.json and arsenal-import.json beside it. Per repo, not
+# a shared /tmp path: two repos' sessions on one machine overwrote each other's
+# board (#765). Under the git dir, every worktree of the repo sees the same files
+# and none of them can be committed by a `git add -A`.
 #
 # It never commits, merges or pushes. The one write is issue_import.py --apply's
 # new task files, left uncommitted for the session. Runs from any subdirectory.
@@ -37,8 +39,11 @@ cd "$ROOT" || exit 2
 B=claude-arsenal
 [[ -d "$B/scripts" ]] || { echo "session_start.sh: no $B/ bundle at $ROOT" >&2; exit 2; }
 
-ISSUES="${ARSENAL_ISSUES_JSON:-/tmp/arsenal-issues.json}"
+GIT_COMMON="$(cd "$(git rev-parse --git-common-dir)" && pwd -P)" \
+    || { echo "session_start.sh: cannot locate the git directory" >&2; exit 2; }
+ISSUES="${ARSENAL_ISSUES_JSON:-$GIT_COMMON/arsenal-session/arsenal-issues.json}"
 D="$(dirname "$ISSUES")"
+mkdir -p "$D" || { echo "session_start.sh: cannot create $D" >&2; exit 1; }
 UNFILED="$D/arsenal-unfiled.json"; IMPORT="$D/arsenal-import.json"
 INIT=.claude/skills/init/scripts/init.py
 rc=0
@@ -85,7 +90,14 @@ if [[ "$MODE" != "--board" ]]; then
         # cannot leave the previous session's issues to be read as this one's.
         gh_fetch() {  # $1 = destination; rest = gh issue list args
             local dst="$1"; shift
-            if gh issue list "$@" --limit 1000 >"$dst.part"; then
+            # gh needs a --limit and stops there without a word, so ask for one
+            # more than the ceiling and fail loudly when it is reached (#767).
+            if gh issue list "$@" --limit 20001 >"$dst.part"; then
+                if [[ "$(python3 -c 'import json, sys; print(len(json.load(open(sys.argv[1]))))' "$dst.part" 2>/dev/null)" == 20001 ]]; then
+                    rm -f "$dst.part" "$dst"
+                    fail "gh issue list $* returned over 20,000 issues: board would be truncated"
+                    return
+                fi
                 mv "$dst.part" "$dst"
             else
                 rm -f "$dst.part" "$dst"

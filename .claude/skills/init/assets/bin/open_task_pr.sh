@@ -60,7 +60,7 @@
 # Env: ARSENAL_QUEUE_REMOTE (default origin); ARSENAL_COAUTHOR (optional);
 #      ARSENAL_SESSION (session id for the trailer, optional);
 #      ARSENAL_TASK_ISSUE (issue number, when the caller already knows it);
-#      ARSENAL_ISSUES_JSON (saved issue list, default /tmp/arsenal-issues.json);
+#      ARSENAL_ISSUES_JSON (saved issue list, default <git common dir>/arsenal-session/arsenal-issues.json);
 #      ARSENAL_HOME (task tree, default arsenal);
 #      ARSENAL_ALLOW_UNLINKED_PR=1 (open a PR that closes nothing — see below);
 #      ARSENAL_ALLOW_SHARED_ADD (operator escape hatch, see the guard below);
@@ -653,7 +653,9 @@ _resolve_issue() {
     local resolver="${BUNDLE_SCRIPTS}/issue_for_task.py"
     [[ -f "${resolver}" ]] || return 1
 
-    local saved="${ARSENAL_ISSUES_JSON:-/tmp/arsenal-issues.json}"
+    local common saved
+    common="$(cd "$(git rev-parse --git-common-dir 2>/dev/null)" 2>/dev/null && pwd -P)" || common=""
+    saved="${ARSENAL_ISSUES_JSON:-${common:-/nonexistent}/arsenal-session/arsenal-issues.json}"
     if [[ -s "${saved}" ]] \
         && out="$(python3 "${resolver}" --task "${TASK_ID}" --issues "${saved}" 2>/dev/null)"; then
         printf '%s' "${out}"
@@ -672,20 +674,22 @@ _resolve_issue() {
     local label page n pages="[]" body
     label="$(python3 "${BUNDLE_SCRIPTS}/arsenal_config.py" --get task-label 2>/dev/null)" || label=""
     label="$(python3 -c 'import sys,urllib.parse as u; print(u.quote(sys.argv[1] or "arsenal:task", safe=""))' "${label}")"
-    for page in 1 2 3 4 5 6 7 8 9 10; do
+    # No 10-page cap (#767): the task may sit past issue 1,000 on a `state=all`
+    # board. Each page is tried as it arrives, so a recent task costs one page.
+    for (( page = 1; page <= 200; page++ )); do
         body="$(bash "${SCRIPT_DIR}/github_channel.sh" --api GET \
             "/repos/${slug}/issues?labels=${label}&state=all&per_page=100&page=${page}" 2>/dev/null)" || return 1
         pages="$(printf '%s\n%s' "${pages}" "${body}" | python3 -c '
 import json, sys
 head, _, tail = sys.stdin.read().partition("\n")
 print(json.dumps(json.loads(head) + json.loads(tail)))' 2>/dev/null)" || return 1
+        if out="$(printf '%s' "${pages}" | python3 "${resolver}" --task "${TASK_ID}" --issues - 2>/dev/null)"; then
+            printf '%s' "${out}"
+            return 0
+        fi
         n="$(printf '%s' "${body}" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))' 2>/dev/null)" || return 1
         (( n < 100 )) && break
     done
-    if out="$(printf '%s' "${pages}" | python3 "${resolver}" --task "${TASK_ID}" --issues - 2>/dev/null)"; then
-        printf '%s' "${out}"
-        return 0
-    fi
     return 1
 }
 
@@ -703,7 +707,7 @@ already done. Nothing has been committed — your edits are untouched.
 
 Fix one of these, then re-run:
   * pass the number you already have:  ARSENAL_TASK_ISSUE=<n> open_task_pr.sh ...
-  * point at the session's issue list: ARSENAL_ISSUES_JSON=/tmp/arsenal-issues.json
+  * point at the session's issue list: ARSENAL_ISSUES_JSON="$(git rev-parse --git-common-dir)/arsenal-session/arsenal-issues.json"
   * create the missing handle:         python3 ${BUNDLE_SCRIPTS}/handle_sync.py --issues <file>
 EOF
         exit 1
