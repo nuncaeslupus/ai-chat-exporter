@@ -928,13 +928,13 @@ describe('ClaudeApiService', () => {
         { ...makePair(0, 'Question 3', 'Answer 3'), selected: selected[0]! },
         { ...makePair(1, 'Question 4', 'Answer 4'), selected: selected[1]! },
       ]);
-    const enrich = (selected: boolean[], chosenInPopup: boolean) =>
-      ClaudeApiService.enrichConversation(page(selected), apiData, toHtml, chosenInPopup);
+    const enrich = (selected: boolean[], picked?: 'all' | 'some') =>
+      ClaudeApiService.enrichConversation(page(selected), apiData, toHtml, picked);
     const exported = (result: ReturnType<typeof enrich>) =>
       result.conversation.pairs.filter((p) => p.selected).map((p) => p.question.content);
 
     it('keeps an unticked question out and adds none that was not listed', () => {
-      const result = enrich([false, true], true);
+      const result = enrich([false, true], 'some');
       expect(exported(result)).toEqual(['Question 4']);
       expect(result.warning).toBe(WARNING_KEYS.LIST_INCOMPLETE);
       // The ticked pair still gets its artifact and time, matched by question.
@@ -946,19 +946,25 @@ describe('ClaudeApiService', () => {
     it('says artifacts are missing when a ticked question cannot be matched', () => {
       const conversation = page([false, true]);
       conversation.pairs[1]!.question.content = 'Reworded';
-      const result = ClaudeApiService.enrichConversation(conversation, apiData, toHtml, true);
+      const result = ClaudeApiService.enrichConversation(conversation, apiData, toHtml, 'some');
       expect(result.warning).toBe(WARNING_KEYS.PAIR_MISMATCH);
       expect(exported(result)).toEqual(['Reworded']);
     });
 
+    it('adds nothing when the page no longer shows the unticked question', () => {
+      const conversation = makeConversation([makePair(0, 'Question 4', 'Answer 4')]);
+      const result = ClaudeApiService.enrichConversation(conversation, apiData, toHtml, 'some');
+      expect(exported(result)).toEqual(['Question 4']);
+    });
+
     it('exports the whole chat, and says so, when everything listed is ticked', () => {
-      const result = enrich([true, true], true);
+      const result = enrich([true, true], 'all');
       expect(exported(result)).toHaveLength(4);
       expect(result.warning).toBe(WARNING_KEYS.LIST_INCOMPLETE);
     });
 
     it('exports the whole chat without a warning when no list was shown', () => {
-      const result = enrich([true, true], false);
+      const result = enrich([true, true]);
       expect(exported(result)).toHaveLength(4);
       expect(result.warning).toBeUndefined();
     });

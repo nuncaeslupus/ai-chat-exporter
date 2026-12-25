@@ -121,7 +121,7 @@ function safeTextRun(options: IRunOptions): TextRun {
 function linkTo(url: string | undefined, runs: TextRun[]): ParagraphChild[] {
   const safe = safeUrl(url);
   if (!safe || !/^[a-z][a-z\d+.-]*:/i.test(safe)) return runs;
-  return [new ExternalHyperlink({ link: xmlSafe(safe), children: runs })];
+  return [new ExternalHyperlink({ link: new URL(safe).href, children: runs })];
 }
 
 /** Document heading level 1-6 -> docx HeadingLevel, index 0 = level 1. */

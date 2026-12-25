@@ -788,15 +788,15 @@ export class ClaudeApiService {
    * title-matching, which silently collides when two artifacts share a
    * title.
    *
-   * `chosenInPopup` says the user picked questions from the popup's list, which
-   * holds only what the page showed. A question they unticked, or were never
-   * offered, must then not be added from the API (see `keepOffered`).
+   * `picked` says what the user left ticked in the popup's list, which holds
+   * only what the page showed. After `'some'`, a question they unticked, or were
+   * never offered, must not be added from the API (see `keepOffered`).
    */
   static enrichConversation(
     conversation: Conversation,
     fullApiData: ClaudeApiConversationResponse,
     toHtml: MarkdownToHtml,
-    chosenInPopup = false
+    picked?: 'all' | 'some'
   ): EnrichmentResult {
     const apiData = this.activeBranch(fullApiData);
     const artifactsByMessageUuid = this.extractArtifacts(apiData);
@@ -817,13 +817,15 @@ export class ClaudeApiService {
     // truncated.
     const apiPairs = this.buildPairsFromApiMessages(apiData, artifactsByMessageUuid, toHtml);
     if (apiPairs.length > conversation.pairs.length) {
-      if (chosenInPopup && conversation.pairs.some((pair) => !pair.selected)) {
+      // The page can show less now than when the list was made, so the pairs
+      // left here do not say whether anything was unticked: `picked` does.
+      if (picked === 'some' || conversation.pairs.some((pair) => !pair.selected)) {
         return this.keepOffered(conversation, apiPairs);
       }
       return {
         conversation: { ...conversation, pairs: apiPairs },
         // Everything ticked means the whole chat, but it is more than was listed.
-        ...(chosenInPopup && { warning: WARNING_KEYS.LIST_INCOMPLETE }),
+        ...(picked && { warning: WARNING_KEYS.LIST_INCOMPLETE }),
       };
     }
 

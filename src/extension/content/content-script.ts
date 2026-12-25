@@ -21,6 +21,7 @@ import {
   isPrintConversationMessage,
   isGetConversationMessage,
   isGetDriftSkeletonMessage,
+  type ExportRequest,
 } from '../../shared/messages';
 import { isFrameReportMessage } from '../../shared/deep-research-relay';
 import { handleFrameReport, handleFrameToken } from './frame-reports';
@@ -329,14 +330,10 @@ class ContentScript {
    * degraded (see `enrichClaudeConversation`), or `undefined` when it is
    * complete. Failures throw.
    */
-  async handleExport(
-    format: ExportFormat,
-    selectedPairIds?: string[]
-  ): Promise<string | undefined> {
+  async handleExport(request: ExportRequest): Promise<string | undefined> {
     try {
       const { result, conversation, prefs, exporter, warning } = await this.runExportPipeline(
-        format,
-        selectedPairIds,
+        request,
         'statusExportFailed'
       );
 
@@ -352,7 +349,7 @@ class ContentScript {
       this.downloadFile(result.blob, filename);
 
       // Save last used format
-      await StorageService.setLastExportFormat(format);
+      await StorageService.setLastExportFormat(request.format);
 
       return warning;
     } catch (error) {
@@ -368,8 +365,7 @@ class ContentScript {
    * logging and cleanup.
    */
   async runExportPipeline(
-    format: ExportFormat,
-    selectedPairIds: string[] | undefined,
+    { format, selectedPairIds, allPairsSelected }: ExportRequest,
     failureKey: string,
     /** The title in the site's own chat list, where the page's may still be a generic one. */
     title?: string
@@ -419,7 +415,7 @@ class ContentScript {
     if (conversation.platform === 'claude' && !extractProjectId(conversation.url)) {
       const enrichment = await this.enrichClaudeConversation(
         conversation,
-        selectedPairIds !== undefined
+        selectedPairIds && (allPairsSelected ? 'all' : 'some')
       );
       conversation = enrichment.conversation;
       warning = enrichment.warning ?? warning;
@@ -487,7 +483,7 @@ class ContentScript {
    */
   private async enrichClaudeConversation(
     conversation: Conversation,
-    chosenInPopup: boolean
+    picked: 'all' | 'some' | undefined
   ): Promise<EnrichmentResult> {
     if (conversation.url.startsWith(CLAUDE_CODE_PAGE)) {
       // A project transcript (claude.ai/code/...) is not a chat-API
@@ -515,7 +511,7 @@ class ContentScript {
         conversation,
         apiData,
         await markdownRenderer(),
-        chosenInPopup
+        picked
       );
     } catch (error) {
       console.warn(`[${EXTENSION_NAME}] Failed to enrich Claude conversation:`, error);
@@ -535,7 +531,8 @@ class ContentScript {
     URL.revokeObjectURL(url);
   }
 
-  async handlePrint(format: ExportFormat, selectedPairIds?: string[]): Promise<string | undefined> {
+  async handlePrint(request: ExportRequest): Promise<string | undefined> {
+    const { format } = request;
     // Open the print window synchronously, before any `await` — opening it
     // after the re-parse/API/export awaits below loses the user-gesture
     // context and gets popup-blocked.
@@ -547,8 +544,7 @@ class ContentScript {
 
     try {
       const { result, conversation, prefs, warning } = await this.runExportPipeline(
-        format,
-        selectedPairIds,
+        request,
         'statusPrintFailed'
       );
       // "Save as PDF" suggests the print document's <title> as the file name,
@@ -798,17 +794,17 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         await applyExportLanguage();
         sendResponse(
           await answerBulkMessage(message, await loadDetector(), (format, title) =>
-            contentScript.runExportPipeline(format, undefined, 'statusExportFailed', title)
+            contentScript.runExportPipeline({ format }, 'statusExportFailed', title)
           )
         );
       } else if (isExportConversationMessage(message)) {
-        const warning = await contentScript.handleExport(message.format, message.selectedPairIds);
+        const warning = await contentScript.handleExport(message);
         sendResponse({
           success: true,
           ...(warning && { warning }),
         });
       } else if (isPrintConversationMessage(message)) {
-        const warning = await contentScript.handlePrint(message.format, message.selectedPairIds);
+        const warning = await contentScript.handlePrint(message);
         sendResponse({
           success: true,
           ...(warning && { warning }),

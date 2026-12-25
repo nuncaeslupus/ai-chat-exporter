@@ -284,7 +284,7 @@ page was already open, the popup asks you to reload the page first.
 | Export the conversation | `Ctrl+Shift+E` | `Cmd+Shift+E` |
 
 This is the only shortcut the extension registers. It exports immediately in the
-format you last used (PDF until you have exported once) — it does not open a
+format you last picked or exported in (Markdown until then) — it does not open a
 dialog. It only works on a supported platform page.
 
 To change it:
@@ -301,7 +301,7 @@ These are the out-of-the-box values; the Options row and Content row (see
 
 | Setting | Default | Configurable? |
 |---------|---------|---------------|
-| Format used by the keyboard shortcut | The last format you exported; PDF if you never have | No |
+| Format used by the keyboard shortcut | The last format you picked or exported in; Markdown if you never have | No |
 | Conversation metadata + timestamps ("Show meta-info") | On | Yes — toggle in Options |
 | Text size | Normal | Yes — Compact / Normal / Large in Options |
 | Filename | `{title}_{date}_{time}`, e.g. `Understanding-Neural-Networks_2026-01-02_14-30` | Yes — drag-and-drop builder in Options → File name |

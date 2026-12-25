@@ -419,6 +419,21 @@ describe('EXP-3: Markdown structural escaping', () => {
       expect(html.querySelector('img')).toBeNull();
     });
 
+    it.each([
+      'https://x.com/?a=1&_ga=2&b*c',
+      'https://example.com/~user/_foo_/a_(b)',
+      'www.example.com/_a_/b',
+    ])('leaves the bare address %s whole', async (url) => {
+      const address = url.replaceAll('&', '&amp;');
+      const { text, html } = await visible(
+        `<p>*see* ${address} and [x](${address})</p><p><a href="https://e.com/">${address}</a></p>`
+      );
+      expect(text).toContain(`*see* ${url} and [x](${url})`);
+      const [bare] = html.querySelectorAll('a');
+      expect(bare?.getAttribute('href')).toBe(url.replace(/^www/, 'http://www'));
+      expect([...html.querySelectorAll('a')].at(-1)?.textContent).toBe(url);
+    });
+
     it('keeps literal text at the start of a list item, and hashes at the end of a heading', async () => {
       const { text, html } = await visible(
         '<ul><li>[ ] todo</li><li># one</li></ul><h2>About C #</h2>'

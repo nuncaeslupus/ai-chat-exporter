@@ -284,18 +284,21 @@ describe('content-script degraded-export reporting (lo-872a)', () => {
     mockEnrich.mockImplementation((given: unknown) => ({ conversation: given }));
 
     const listener = await loadMessageListener();
-    for (const selectedPairIds of [[stableId(pairs, 1)], undefined]) {
+    for (const selection of [
+      { selectedPairIds: [stableId(pairs, 1)], allPairsSelected: false },
+      { selectedPairIds: [stableId(pairs, 0), stableId(pairs, 1)], allPairsSelected: true },
+      {},
+    ]) {
       const sendResponse = vi.fn();
-      listener({ type: 'export_conversation', format: 'md', selectedPairIds }, {}, sendResponse);
+      listener({ type: 'export_conversation', format: 'md', ...selection }, {}, sendResponse);
       await vi.waitFor(() => {
         expect(sendResponse).toHaveBeenCalled();
       });
     }
 
-    const [picked, all] = mockEnrich.mock.calls as [Conversation, unknown, unknown, boolean][];
-    expect(picked![0].pairs.map((pair) => pair.selected)).toEqual([false, true]);
-    expect(picked![3]).toBe(true);
-    expect(all![3]).toBe(false);
+    const calls = mockEnrich.mock.calls as [Conversation, unknown, unknown, string | undefined][];
+    expect(calls[0]![0].pairs.map((pair) => pair.selected)).toEqual([false, true]);
+    expect(calls.map((call) => call[3])).toEqual(['some', 'all', undefined]);
   });
 
   it('reports no warning when enrichment succeeds', async () => {

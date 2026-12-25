@@ -1521,6 +1521,7 @@ class PopupController {
       const message = createMessage<ExportConversationMessage>('export_conversation', {
         format,
         selectedPairIds: this.selectedPairIds(),
+        allPairsSelected: SelectionService.isAllSelected(this.pairs),
       });
 
       const response: MessageResponse | undefined = await chrome.tabs.sendMessage(tab.id, message);
@@ -1614,6 +1615,7 @@ class PopupController {
       const message = createMessage<PrintConversationMessage>('print_conversation', {
         format: this.selectedFormat,
         selectedPairIds: this.selectedPairIds(),
+        allPairsSelected: SelectionService.isAllSelected(this.pairs),
       });
 
       const response: MessageResponse | undefined = await chrome.tabs.sendMessage(tab.id, message);

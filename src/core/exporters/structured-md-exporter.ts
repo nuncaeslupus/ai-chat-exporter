@@ -48,12 +48,15 @@ const isWordChar = (char: string): boolean => /[\p{L}\p{N}]/u.test(char);
  * Escape what Markdown would read as inline syntax, so text shows as it did on
  * the page. A character that cannot act where it stands stays bare, to keep the
  * file readable as text: `5 * 2`, `my_var_name`, `~64 days`, `a < b`, `[note]`.
+ * A bare web address is left whole: viewers link it, and there a backslash
+ * would become part of the address.
  * In a `label`, the text between a link's brackets, no bracket can stay bare.
  */
 function escapeInline(text: string, label = false): string {
   return text.replace(
-    /\\(?=[!-/:-@[-`{-~\n]|$)|`|\*+|_+|~+|<(?=[a-z/!?])|&(?=#?\w+;)|[[\]]|!$/gi,
+    /(?<![a-z0-9])(?:https?:\/\/|www\.)[^\s<`\]]+|\\(?=[!-/:-@[-`{-~\n]|$)|`|\*+|_+|~+|<(?=[a-z/!?])|&(?=#?\w+;)|[[\]]|!$/gi,
     (match, offset: number) => {
+      if (/^(?:http|www)/i.test(match)) return label ? match.replace(/[*_~\\[&]/g, '\\$&') : match;
       const before = text.charAt(offset - 1);
       const after = text.charAt(offset + match.length);
       if (match.startsWith('*') || match.startsWith('_')) {
@@ -477,7 +480,7 @@ export class StructuredMarkdownExporter extends BaseExporter {
     if (/^\s*(-{2,}|=+)\s*$/.test(text)) return text.replace(/[-=]/, '\\$&');
     if (/^#{1,6}(?=\s|$)/.test(text)) return `\\${text}`;
     if (text.startsWith('>')) return `\\${text}`;
-    if (/^[-+](?=\s|$)/.test(text)) return `\\${text}`;
+    if (/^[-+*](?=\s|$)/.test(text)) return `\\${text}`;
 
     const ordered = /^(\d{1,9})([.)])(?=\s|$)/.exec(text);
     if (ordered) {
