@@ -112,13 +112,23 @@ listing, resubmit the same version.
 
 ## Publishing
 
-**One click (preferred):** after the release PR merges, run the **release**
-workflow (Actions > release > Run workflow, on `main`). It builds the zips,
-creates the `v{VERSION}` tag and GitHub release (notes from the CHANGELOG
-section), starts the signing workflow, uploads and submits to the Chrome Web
-Store (`build/cws-publish.cjs`, secret `CWS_SERVICE_ACCOUNT_JSON`) and submits
-to Firefox Add-ons (`web-ext sign --channel listed`, secrets `AMO_JWT_ISSUER` /
-`AMO_JWT_SECRET`). The store listings are not part of it: for Chrome run
+**One approval (preferred):** after the release PR merges, run the **release**
+workflow (Actions > release > Run workflow, on `main`). It has two jobs:
+
+1. **build** runs the tests, builds the zips and signs them (a `.sigstore.json` next
+   to each one). It holds no store secrets and cannot write to the repository.
+2. **publish** waits until the owner approves it, then creates the `v{VERSION}` tag and
+   GitHub release (notes from the CHANGELOG section), uploads and submits to the Chrome
+   Web Store (`build/cws-publish.cjs`, secret `CWS_SERVICE_ACCOUNT_JSON`) and submits to
+   Firefox Add-ons (`web-ext` from `build/publish-tools`, secrets `AMO_JWT_ISSUER` /
+   `AMO_JWT_SECRET`).
+
+**Approval** is the GitHub environment `store-release` with the owner as required
+reviewer (Settings > Environments). GitHub sends the owner a notification; one click on
+"Review deployments" approves all stores at once. Without that reviewer the build job
+stops at its first step.
+
+The store listings are not part of it: for Chrome run
 `scripts/cws-listing.mjs` (step 3 below), for Firefox paste the text in the
 dashboard. The manual steps below remain the fallback.
 

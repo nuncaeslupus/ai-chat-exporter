@@ -1,11 +1,14 @@
 name: release
 
-# One click publishes the version in package.json: builds the zips, creates
-# the v<version> tag and GitHub release (with the CHANGELOG section as notes),
-# then submits to the Chrome Web Store, Firefox Add-ons and, once its secrets are
-# set, Edge Add-ons. Run it from main
-# after the release PR (version bump, CHANGELOG, store listings) has merged.
-# Store listing text ("What's New") still has to be pasted in each dashboard.
+# Releases the version in package.json, in two jobs:
+#   build    tests, builds and signs the zips; it can write nothing to the
+#            repository and holds no store secrets.
+#   publish  waits for the owner's approval (environment `store-release`), then
+#            takes those zips, creates the v<version> tag and GitHub release (with
+#            the CHANGELOG section as notes) and submits to the Chrome Web Store,
+#            Firefox Add-ons and, once its secrets are set, Edge Add-ons.
+# Run it from main after the release PR (version bump, CHANGELOG, store listings)
+# has merged. Store listing text still has to be updated in each dashboard.
 on:
   workflow_dispatch:
     inputs:
@@ -21,22 +24,38 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
+  build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      contents: write # tag + release
-      actions: write # start the signing workflow
-    env:
-      GH_TOKEN: ${{ github.token }}
+      contents: read
+      actions: read # read the environment's protection rules
+      id-token: write # sign the zips as this workflow
+    outputs:
+      v: ${{ steps.version.outputs.v }}
     steps:
+      - name: Publishing must be set to wait for approval
+        # GitHub creates a missing environment by itself, without any protection.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rules="$(gh api "repos/$GITHUB_REPOSITORY/environments/store-release" --jq '[.protection_rules[].type] | join(" ")' || true)"
+          case " $rules " in
+            *" required_reviewers "*) ;;
+            *)
+              echo "::error::Environment store-release has no required reviewer (docs/dev/releasing.md, Approval)."
+              exit 1 ;;
+          esac
+
+      # No dependency cache here: a release is built from the lockfile alone.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: node build/check-release.cjs version
       - run: node build/check-release.cjs keywords
@@ -49,8 +68,9 @@ jobs:
             echo "::error::v$v is already tagged; bump the version in a release PR first."
             exit 1
           fi
-          awk -v h="## [$v]" 'index($0,h)==1{f=1;next} f&&/^## \[/{exit} f' CHANGELOG.md > notes.md
-          if [ ! -s notes.md ]; then
+          mkdir -p release
+          awk -v h="## [$v]" 'index($0,h)==1{f=1;next} f&&/^## \[/{exit} f' CHANGELOG.md > release/notes.md
+          if [ ! -s release/notes.md ]; then
             echo "::error::CHANGELOG.md has no '## [$v]' section."
             exit 1
           fi
@@ -58,32 +78,73 @@ jobs:
 
       - run: pnpm test:run
       - run: pnpm package:all
+      - run: node build/check-release.cjs manifest
+      - run: mv dist/ai-chat-exporter-v*.zip release/
+
+      # Writes <zip>.sigstore.json next to each zip.
+      - name: Sign the zips
+        uses: sigstore/gh-action-sigstore-python@790bc6befb9d733738f18d8f895854b453640ec9 # v3.5.0
+        with:
+          inputs: ./release/*.zip
+          upload-signing-artifacts: false
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: store-release
+    permissions:
+      contents: write # tag + release
+      actions: write # start the demo workflow
+    env:
+      V: ${{ needs.build.outputs.v }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
 
       - name: Tag and GitHub release
         env:
-          V: ${{ steps.version.outputs.v }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v$V" dist/ai-chat-exporter-v"$V"-*.zip \
-            --target "$GITHUB_SHA" --title "v$V" --notes-file notes.md
-          # Releases made with GITHUB_TOKEN do not fire `release`; start signing directly.
-          gh workflow run sign-release.yml --ref main
+          gh release create "v$V" release/*.zip release/*.sigstore.json \
+            --target "$GITHUB_SHA" --title "v$V" --notes-file release/notes.md
 
       - name: Chrome Web Store
         if: inputs.stores
         env:
-          V: ${{ steps.version.outputs.v }}
           CWS_SERVICE_ACCOUNT_JSON: ${{ secrets.CWS_SERVICE_ACCOUNT_JSON }}
-        run: node build/cws-publish.cjs "dist/ai-chat-exporter-v$V-chrome.zip"
+        run: node build/cws-publish.cjs "release/ai-chat-exporter-v$V-chrome.zip"
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: inputs.stores
+      - name: Install the Firefox submission tool
+        if: inputs.stores
+        working-directory: build/publish-tools
+        run: pnpm install --frozen-lockfile --ignore-workspace --ignore-scripts
 
       - name: Firefox Add-ons
         if: inputs.stores
         env:
-          V: ${{ steps.version.outputs.v }}
           WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
           WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
         run: |
-          npx --yes web-ext@10.10.0 sign --channel listed --source-dir dist/firefox \
-            --upload-source-code "dist/ai-chat-exporter-v$V-source.zip" --approval-timeout 0
+          unzip -q "release/ai-chat-exporter-v$V-firefox.zip" -d firefox
+          build/publish-tools/node_modules/.bin/web-ext sign --channel listed --source-dir firefox \
+            --upload-source-code "release/ai-chat-exporter-v$V-source.zip" --approval-timeout 0
 
       - name: Firefox Add-ons listing translations
         if: inputs.stores
@@ -97,11 +158,10 @@ jobs:
         # Skips itself until the EDGE_* secrets exist (docs/store/edge.md).
         if: inputs.stores
         env:
-          V: ${{ steps.version.outputs.v }}
           EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
           EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
           EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
-        run: node build/edge-publish.cjs "dist/ai-chat-exporter-v$V-chrome.zip"
+        run: node build/edge-publish.cjs "release/ai-chat-exporter-v$V-chrome.zip"
 
       - name: Re-record the README demo GIF
         if: github.event_name != 'pull_request'

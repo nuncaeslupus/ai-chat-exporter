@@ -4,6 +4,11 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+  # The tool the release workflow submits to Firefox with
+  - package-ecosystem: "npm"
+    directory: "/build/publish-tools"
+    schedule:
+      interval: "weekly"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
