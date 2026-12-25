@@ -13,8 +13,8 @@
  * on the shell is what makes that nested document reachable via
  * `contentDocument` despite being cross-document from this script's own.
  *
- * Relays sanitized HTML out to the parent page over `postMessage` -- HTML,
- * not flattened text, is what lets the report keep its headings, lists and
+ * Relays sanitized HTML out to the parent page's content script (see
+ * shared/deep-research-relay.ts for the channel) -- HTML, not flattened text, is what lets the report keep its headings, lists and
  * tables through the same structure-parsing path an ordinary ChatGPT message
  * already goes through (D-31). Falls back to flattened text when the HTML
  * path comes back empty, over its sanity bound, or -- the D-33 re-land --
@@ -22,14 +22,18 @@
  * clone can legitimately miss content a render-based text capture does not;
  * see `isMaterialContentLoss`). Never a partial report presented as complete.
  *
- * The parent's content script (content-script.ts) matches the message back to
- * the right <iframe> element by `event.source` and stashes it there for the
+ * The parent's content script (frame-reports.ts) matches the report back to
+ * the right <iframe> element by its token and stashes it there for the
  * ChatGPT parser to read. If this script never runs, never finds any content,
  * or the message never arrives, the parser's fallback (naming the widget,
  * lo-f132) is what ships -- never an exception, never fabricated content.
  */
 
-import { postDeepResearchFrameMessage } from '../../shared/deep-research-relay';
+import {
+  createFrameReportMessage,
+  postFrameToken,
+  type FrameReportContent,
+} from '../../shared/deep-research-relay';
 import { sanitizeHtml } from '../../core/utils/sanitize-html';
 
 /**
@@ -168,6 +172,15 @@ function extractHtml(doc: Document): { html: string; textLength: number } | null
   return html ? { html, textLength } : null;
 }
 
+const token = crypto.randomUUID();
+
+function send(content: FrameReportContent): void {
+  // The token goes with every report: the page's script may not have been
+  // listening the first time.
+  postFrameToken(window.parent, token);
+  chrome.runtime.sendMessage(createFrameReportMessage(token, content)).catch(() => undefined);
+}
+
 function relay(): void {
   const doc = targetDocument();
   const text = extractText(doc);
@@ -190,7 +203,7 @@ function relay(): void {
           `falling back to plain text to avoid silently truncating the report`
       );
     } else {
-      postDeepResearchFrameMessage(window.parent, { html: htmlResult.html });
+      send({ html: htmlResult.html });
       return;
     }
   }
@@ -210,7 +223,7 @@ function relay(): void {
     );
     return;
   }
-  postDeepResearchFrameMessage(window.parent, { text });
+  send({ text });
 }
 
 function watch(): void {
