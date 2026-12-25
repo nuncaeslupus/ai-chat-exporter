@@ -49,10 +49,9 @@ is a new unit of work rather than something the first reader's claim should bloc
 is what a PR-number key would do, permanently, since a sandboxed session cannot delete a
 ref.
 
-**Marking the issue.** After winning, self-assign, add `arsenal:claimed`, and comment
-with the session id from `CLAUDE_CODE_REMOTE_SESSION_ID`, falling back to
-`CLAUDE_CODE_SESSION_ID`. Do not invent an id — the old code read `CLAUDE_SESSION_ID`,
-which is not set on any current surface, so every claim was attributed to a process id.
+**Marking the issue.** A win runs `bin/mark_claim.sh claim <id>`, which adds
+`arsenal:claimed`, assigns the token's user and comments the session id. Where it prints
+`manual …` calls (no scriptable channel), make them with your GitHub tools.
 
 **Retries and crashes.** A claim ref cannot be deleted from a sandboxed session, so it is
 never released — it is superseded. Attempt *n* claims `<prefix>/<id>.a<n>`, bounded by the

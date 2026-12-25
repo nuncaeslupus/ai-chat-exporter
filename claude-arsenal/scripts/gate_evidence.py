@@ -79,16 +79,46 @@ def _fail(msg: str, code: int) -> NoReturn:
     sys.exit(code)
 
 
+# The same reading gate_run.sh applies: exactly one line that is `## Acceptance
+# gate` (two hashes, line start), found without reading fences; a second one,
+# even inside a code example, is refused.
+_GATE_HEADING_RE = re.compile(r"^##[ \t]+Acceptance gate(?:[ \t]+#+)?[ \t]*$", re.IGNORECASE)
+_FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+
+
+def _gate_section(payload_text: str) -> str | None:
+    lines = payload_text.replace("\r\n", "\n").split("\n")
+    starts = [i for i, ln in enumerate(lines) if _GATE_HEADING_RE.match(ln)]
+    if not starts:
+        return None
+    if len(starts) > 1:
+        raise ValueError(f"{len(starts)} '## Acceptance gate' headings; exactly one is allowed")
+    out: list[str] = []
+    fence = ""
+    for line in lines[starts[0] + 1 :]:
+        m = _FENCE_RE.match(line)
+        if fence:
+            if (
+                m
+                and m.group(1)[0] == fence[0]
+                and len(m.group(1)) >= len(fence)
+                and not line[m.end() :].strip()
+            ):
+                fence = ""
+        elif m:
+            fence = m.group(1)
+        elif re.match(r"#{1,2}[ \t]", line):
+            break
+        out.append(line)
+    return "\n".join(out)
+
+
 def _extract_block(payload_text: str) -> str | None:
     """Return the contents of the first ```gate block in the ## Acceptance gate section."""
-    section = re.search(
-        r"##\s+Acceptance gate\s*\n(.*?)(?=\n##\s|\Z)",
-        payload_text,
-        re.DOTALL | re.IGNORECASE,
-    )
-    if not section:
+    section = _gate_section(payload_text)
+    if section is None:
         return None
-    block = re.search(r"```gate\s*\n(.*?)```", section.group(1), re.DOTALL)
+    block = re.search(r"```gate\s*\n(.*?)```", section, re.DOTALL)
     return block.group(1) if block else None
 
 
@@ -139,7 +169,7 @@ def declared_evidence(tasks_dir: Path) -> list[str]:
     for path in sorted(tasks_dir.rglob("*.md")):
         try:
             block = _extract_block(path.read_text(encoding="utf-8"))
-        except OSError:
+        except (OSError, ValueError):  # unreadable, or an ambiguous gate (refused at run)
             continue
         if block is None:
             continue
@@ -168,7 +198,11 @@ def main() -> None:
     if not payload.is_file():
         _fail(f"payload not found: {payload}", 2)
 
-    block = _extract_block(payload.read_text(encoding="utf-8"))
+    try:
+        block = _extract_block(payload.read_text(encoding="utf-8"))
+    except ValueError as e:
+        print("gate: ambiguous")  # gate_run.sh's verdict line; this check reads first
+        _fail(str(e), 2)
     if block is None:
         sys.exit(0)  # no evidence gate declared — nothing to enforce here
 

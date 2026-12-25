@@ -257,6 +257,18 @@ SETTINGS: dict[str, Setting] = {
     "queue-automation": Setting(
         True, BASELINE, "Whether /init keeps the queue workflow installed."
     ),
+    # Whether `/init` keeps .github/workflows/arsenal-merge-gate.yml installed:
+    # it posts merge_ready.sh's verdict as the `arsenal/merge-ready` status on
+    # every PR head, so branch protection can require it (#773). Deleting a
+    # committed copy records false.
+    "merge-gate": Setting(
+        True, "5.72.0", "Post the merge verdict as the arsenal/merge-ready status on PRs."
+    ),
+    # Recorded by `/init` once the protection it applied requires the
+    # `arsenal/merge-ready` status (#773). Clear it to have the next run re-check.
+    "merge-gate-required": Setting(
+        False, "5.72.0", "Whether init's branch protection requires arsenal/merge-ready (recorded)."
+    ),
     # What `/init` did about GitHub branch protection on the default branch,
     # recorded so the API is asked once rather than on every run: applied,
     # existing (a rule was already there and was left alone), unavailable
@@ -440,6 +452,22 @@ SETTINGS: dict[str, Setting] = {
     ),
     # Globs that always need a human, whatever the preset says: any match makes
     # the PR high-risk and requires at least one human approval.
+    # Check names that must report on the head before CI reads green — on top of
+    # the branch's own required checks, which merge_ready.sh reads where GitHub
+    # shows them. Empty = only those (#762).
+    "review.required-checks": Setting(
+        [],
+        "5.70.0",
+        "Check names that must pass on the head before CI counts as green.",
+    ),
+    # What a merge check does when this channel cannot read review-thread
+    # resolution (REST: it is GraphQL-only). allow = say so in the verdict and
+    # proceed; block = not ready until the threads can be read (#764).
+    "review.unreadable-threads": Setting(
+        "allow",
+        "5.70.0",
+        "allow or block a merge when review-thread state cannot be read (REST channel).",
+    ),
     "review.always-human-paths": Setting(
         [],
         "5.11.0",
@@ -498,15 +526,16 @@ SETTINGS: dict[str, Setting] = {
     "digest-every": Setting(
         5, "5.12.0", "Render the review digest after this many merges; 0 = at session end only."
     ),
-    # The "built with claude-arsenal" badge `/init` puts under the README's
-    # title, read by init.py and nowhere else. Like a license notice it says
-    # where the tooling came from and links to it, and like any notice the host
-    # may drop it: set false, or delete the block — once init has recorded
-    # `true` it never puts a deleted badge back.
+    # The "built with claude-arsenal" badge `/init` can put under the README's
+    # title, read by init.py and nowhere else. Opt-in since 5.71.0 (#772): it
+    # edits a file the host owns, so the setup interview asks and only a yes
+    # (`--attribution`) adds it. A host that recorded `true` earlier keeps its
+    # badge; set false, or delete the block, to drop it — init never puts a
+    # deleted badge back on its own.
     "attribution": Setting(
-        True,
+        False,
         "5.10.0",
-        "Keep a 'built with claude-arsenal' badge in README.md; false (or deleting it) drops it.",
+        "Keep a 'built with claude-arsenal' badge in README.md (opt-in); false drops it.",
     ),
     # The newest bundle version whose new settings this host has looked at.
     # `--new-settings` (run by `init.py` at every session start) prints one
@@ -570,6 +599,7 @@ ENUMS: dict[str, set[str]] = {
     "branch-protection": {"", "applied", "existing", "unavailable", "off"},
     "review.reviewer-identity": {"distinct-login", "distinct-session", "cold-subagent"},
     "review.preset": {"", "solo-trust", "solo-gated", "team", "manual"},
+    "review.unreadable-threads": {"allow", "block"},
     "digest-delivery": {"file", "chat", "both"},
     "skill-authoring": {"auto", "on", "off"},
     "proofsheet-repo-media": {"auto", "always", "never"},
@@ -605,6 +635,8 @@ READERS = {
     "bot-unavailable-notices": "plugins/core/skills/init/assets/scripts/review_sources.py",
     "listing-budget": "plugins/skill-workshop/skills/skill-workshop/scripts/audit_library.py",
     "queue-automation": "plugins/core/skills/init/scripts/init.py",
+    "merge-gate": "plugins/core/skills/init/scripts/init.py",
+    "merge-gate-required": "plugins/core/skills/init/scripts/init.py",
     "demo": "plugins/core/skills/showcase/scripts/audit_showcase.py",
     "hero": "plugins/core/skills/showcase/scripts/audit_showcase.py",
     "skill-authoring": "plugins/core/skills/init/scripts/init.py",
@@ -626,6 +658,8 @@ READERS = {
     "models.workers": "plugins/core/skills/init/assets/agents/worker.md",
     "models.reviewers": "plugins/core/skills/init/assets/agents/reviewer.md",
     "review.reviewer-identity": "plugins/core/skills/init/assets/scripts/pr_audit.py",
+    "review.required-checks": "plugins/core/skills/init/assets/scripts/pr_audit.py",
+    "review.unreadable-threads": "plugins/core/skills/init/assets/scripts/pr_audit.py",
     "review.preset": "plugins/core/skills/init/assets/scripts/review_policy.py",
     "review.always-human-paths": "plugins/core/skills/init/assets/scripts/review_policy.py",
     "review.low-paths": "plugins/core/skills/init/assets/scripts/review_policy.py",
@@ -810,6 +844,7 @@ def load(repo_root: Path | None = None) -> tuple[dict[str, Any], dict[str, str]]
         "bot-unavailable-notices",
         "review.always-human-paths",
         "review.low-paths",
+        "review.required-checks",
         "queue.append-only",
         "export-dirs",
     ):

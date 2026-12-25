@@ -149,7 +149,12 @@ out="$(bash "${CHANNEL}" --api POST "${path}" "${body}" 2>/dev/null)"
 status=$?
 
 case ${status} in
-    0) echo "won ${ref}"; exit 0 ;;
+    0)
+        echo "won ${ref}"
+        # Show the claim on the issue (#774); a failure here never undoes a win.
+        bash "${SCRIPT_DIR}/mark_claim.sh" claim "${TASK_ID}" >&2 || true
+        exit 0
+        ;;
     3) echo "lost"; exit 1 ;;
     5)
         echo "manual POST ${path} ${body}"

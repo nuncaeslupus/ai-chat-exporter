@@ -10,6 +10,7 @@ deciding whether to install or remove `.github/workflows/arsenal-queue.yml`.
 - [Completion — merging is the update](#completion--merging-is-the-update)
 - [Ending a session is reporting, not repair](#ending-a-session-is-reporting-not-repair)
 - [Merge policy — the host's standing answer to "may I merge this?"](#merge-policy--the-hosts-standing-answer-to-may-i-merge-this)
+- [The verdict on GitHub — `arsenal-merge-gate.yml`](#the-verdict-on-github--arsenal-merge-gateyml)
 - [A fleet that stopped — `scripts/pr_audit.py`](#a-fleet-that-stopped--scriptspr_auditpy)
 - [Reviewing the same head twice — `bin/claim_review.sh`](#reviewing-the-same-head-twice--binclaim_reviewsh)
 - [Upkeep GitHub does — `.github/workflows/arsenal-queue.yml`](#upkeep-github-does--githubworkflowsarsenal-queueyml)
@@ -163,6 +164,15 @@ counts is `[review] reviewer-identity`:
 | `distinct-session` (default) | counts when its `session=` is none of the `Claude-Session:` trailers on the PR's commits; no session, a match, or no trailer to compare against is `unresolvable`, never clear, and the reason says the head was cleared via distinct-session |
 | `cold-subagent` | counts when the marker names a session. For a solo repo where no bot or second session is reliably available. The implementer posts it, but only after a cold reviewer **subagent** wrote `verdict.md` from the `emit` packet. Never write or edit that reply yourself, because then the CLEAR is self-approval (and an auto-mode permission check refuses it). Weaker than `distinct-session`: nothing can prove a subagent wrote it. |
 
+**Same-login markers are advisory, not proof.** Under `distinct-session` and
+`cold-subagent` the `session=` value is whatever the posting session wrote, and the
+implementer posts with the same login, so it could write any value. The rule stops
+an honest session from approving its own work by accident; it cannot stop one
+that sets out to. The verdict line says `advisory: same-login marker` whenever a
+CLEAR stands on it. Where the second reader must be provable, use
+`distinct-login` (a second account or an App) or require a human approval
+(`review.preset`, `review.always-human-paths`).
+
 Every commit must carry a `Claude-Session: <id>` trailer (`open_task_pr.sh` writes it from `ARSENAL_SESSION`, else `CLAUDE_CODE_REMOTE_SESSION_ID`/`CLAUDE_CODE_SESSION_ID`); a PR whose commits have none can never clear on a same-login marker under `distinct-session` (an approval or another login's marker still can), and the audit's `review: absent` says so. Add it by hand to commits made outside the helper.
 
 Known gap: a subagent reports its parent's session id, so a reviewer spawned as a
@@ -227,6 +237,18 @@ policy. **A bot review that arrives after the merge still counts as findings**:
 fix or answer each one in a follow-up PR, as you would have before merging.
 
 ---
+
+## The verdict on GitHub — `arsenal-merge-gate.yml`
+
+`/init` installs `.github/workflows/arsenal-merge-gate.yml` when the repo has CI. Each
+time a CI workflow finishes on a PR, or a review lands, it runs `merge_ready.sh` from the
+default branch and posts the verdict as the `arsenal/merge-ready` status on the head:
+success when ready (or when `merge-policy` is `never`, where a human is the gate),
+pending with what is missing otherwise. Where `/init` applied branch protection, a
+later deliberate `/init` adds that status to the required checks once it has reported,
+so GitHub refuses a merge the verdict did not clear. `merge_ready.sh` ignores the
+status, so the verdict never waits on itself. A new CI workflow is followed on the next
+`/init`; remove the file's first line to keep edits, or set `merge-gate = false`.
 
 ## A fleet that stopped — `scripts/pr_audit.py`
 

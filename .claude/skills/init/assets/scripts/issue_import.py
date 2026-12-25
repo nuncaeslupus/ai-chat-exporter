@@ -134,6 +134,13 @@ _PROTECTED_RE = re.compile(
     r"(?<![\\`])(?:\\\\)*(`+)(?!`)(?s:.*?)(?<!`)\1(?!`)|<[^<>\s][^<>]*>|https?://\S+"
 )
 _UNDERSCORES_RE = re.compile(r"(?<!\\)_{2,}")
+# A body line that reads as the task's own gate heading is renamed, at any depth
+# and inside code too (gate_run.sh counts that line wherever it sits), so the
+# template's section stays the only one.
+_GATE_LINE_RE = re.compile(
+    r"^([ \t>]*#{1,6}[ \t]+)acceptance gate(?:[ \t]+#+)?[ \t]*$", re.IGNORECASE
+)
+GATE_RENAMED = "Acceptance gate (quoted from the issue, not run)"
 
 
 def _escape_underscores(line: str) -> str:
@@ -160,15 +167,18 @@ def normalise_body(text: str) -> str:
       front-matter title is the document title, so the body's shallowest
       heading becomes `##`, deeper ones keep their relative depth up to the
       six levels Markdown has, and nothing in the body stays `#`;
+    * a line reading as an `Acceptance gate` heading, in code too, is renamed,
+      so nothing in the body can stand in for the task's real gate;
     * a `__dunder__` word in prose, which reads as underscore-bold (strong
       style) and renders with its underscores gone. Each `_` of a `__` run is
       escaped, so the word shows as written. Intended `__bold__` is escaped
       too: the two cannot be told apart, and literal text loses nothing.
 
     Deliberately small. Fenced code, indented code and inline code spans are
-    never altered, no line is dropped, and a second pass changes nothing — a
-    body normalised twice must not drift. Anything else a linter might flag is
-    left as the author wrote it: guessing at it risks changing what it says.
+    never altered (but for that gate heading), no line is dropped, and a second
+    pass changes nothing — a body normalised twice must not drift. Anything else
+    a linter might flag is left as the author wrote it: guessing at it risks
+    changing what it says.
     """
     # GitHub stores a body typed in the web form with CRLF endings; the blank
     # lines added below are LF, and a file with both fails a linter by itself.
@@ -228,7 +238,8 @@ def normalise_body(text: str) -> str:
     out: list[str] = []
     for i, (line, kind) in enumerate(zip(lines, kinds, strict=True)):
         if kind == "code":
-            out.append(line)
+            g = _GATE_LINE_RE.match(line)
+            out.append(g.group(1) + GATE_RENAMED if g else line)
             continue
         if kind == "prose":
             out.append(prose[i])
@@ -238,7 +249,9 @@ def normalise_body(text: str) -> str:
         level = min(6, len(m.group(2)) + shift)
         if out and out[-1].strip():
             out.append("")
-        out.append(m.group(1) + "#" * level + _escape_underscores(line[m.end() :]))
+        head = m.group(1) + "#" * level + _escape_underscores(line[m.end() :])
+        g = _GATE_LINE_RE.match(head)
+        out.append(g.group(1) + GATE_RENAMED if g else head)
         if i + 1 < len(lines) and lines[i + 1].strip():
             out.append("")
     return "\n".join(out)

@@ -354,6 +354,48 @@ def _locally_modified(path: Path) -> bool:
     return any(line and not line.startswith("??") for line in out.stdout.splitlines())
 
 
+_JUNK_FILES = (".DS_Store", "Thumbs.db", "desktop.ini")
+
+
+def _untracked_additions(path: Path, src: Path | None = None) -> bool:
+    """True when a committed folder at `path` holds files git does not track.
+
+    `_locally_modified` skips untracked files so an install nobody committed yet
+    still refreshes. But once the folder is committed, an untracked file inside it
+    was added by someone, and refreshing removes the tree and recopies it — the
+    file is lost (#770). A wholly untracked folder is init's own output and does
+    not count; neither do caches, OS/editor junk, or a file `src` (the shipped
+    skill) also has — that one is init's own copy, not yet committed.
+    """
+
+    def git(*args: str) -> str | None:
+        try:
+            out = subprocess.run(
+                ["git", "-C", str(path), *args, "--", str(path)],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return None
+        return out.stdout if out.returncode == 0 else None
+
+    if not path.is_dir() or not (git("ls-files") or "").strip():
+        return False
+    # Run from inside `path`, ls-files prints paths relative to it.
+    others = git("ls-files", "--others", "--exclude-standard") or ""
+    for rel in others.splitlines():
+        name = rel.rsplit("/", 1)[-1]
+        if not rel or "__pycache__/" in rel or name in _JUNK_FILES:
+            continue
+        if name.endswith((".pyc", ".pyo", ".swp", ".swo", "~")):
+            continue
+        if src is not None and (src / rel).is_file():
+            continue
+        return True
+    return False
+
+
 def _same_tree(src: Path, dst: Path) -> bool:
     """`dst` holds exactly `src`'s files (ignoring the vendor marker and caches)."""
 
@@ -1444,7 +1486,7 @@ def _vendor_skills(
             continue
         if target.exists() and _same_tree(src, target):
             continue
-        if target.exists() and _locally_modified(target):
+        if target.exists() and (_locally_modified(target) or _untracked_additions(target, src)):
             _keep_local(f"{dest.name}/{name}/")
             continue
         if target.exists():
@@ -1459,7 +1501,7 @@ def _vendor_skills(
     # loop can make it skip the entry that follows a deleted one.
     for d in sorted(dest.iterdir()):
         if d.is_dir() and (d / _VENDOR_MARKER).is_file() and d.name not in available:
-            if _locally_modified(d):
+            if _locally_modified(d) or _untracked_additions(d):
                 _keep_local(f"{dest.name}/{d.name}/")
                 continue
             shutil.rmtree(d)
@@ -1869,33 +1911,38 @@ ATTRIBUTION_BLOCK = (
 )
 
 
-def _add_attribution(repo_path: Path, silent: bool = False, enabled: bool = True) -> None:
-    """Put the "built with claude-arsenal" badge under README.md's title, once.
+def _add_attribution(repo_path: Path, silent: bool = False, enabled: bool | None = None) -> None:
+    """Put the "built with claude-arsenal" badge under README.md's title, on request.
 
-    The badge credits and links the tooling the way a license notice would, and
-    the host may remove it like one. `attribution` in config.toml is the record:
-    unset means never offered, so the badge goes in and `true` is written; once
-    it is set, a README without the block is a host that deleted it, and it
-    stays deleted. A present block is refreshed in place, so its wording can
-    change with the bundle. No README.md, no badge and no record: the first
-    README the host writes gets it.
+    The badge edits a file the host owns, so it is opt-in (#772): it goes in
+    only when asked — `--attribution`, which the setup interview passes on a
+    yes — and `true` is recorded. With nothing asked, an existing block is
+    refreshed in place (so its wording can change with the bundle) and nothing
+    is added; a README without the block under a recorded `true` is a host that
+    deleted it, and it stays deleted. `--no-attribution` records `false`. No
+    README.md yet: nothing is recorded, so `--attribution` can be passed again later.
     """
     config = _home(repo_path) / "config.toml"
     setting = _config_value(config, "attribution")
-    if setting is not False and not enabled:  # also undoes an earlier `true` (#632)
-        _upsert_bare_key(config, "attribution", "false")
-        setting = False
-    if setting is False:
+    if enabled is False:  # also undoes an earlier `true` (#632)
+        if setting is not False:
+            _upsert_bare_key(config, "attribution", "false")
         return
+    if setting is False and enabled is None:
+        return
+    # An explicit request re-adds a badge the host had deleted.
+    insert = enabled is True
     readme = repo_path / "README.md"
     if not readme.is_file():
+        if insert:
+            print("init: --attribution: no README.md yet, nothing added or recorded")
         return
     text = readme.read_text(encoding="utf-8")
     start = text.find(ATTRIBUTION_OPEN)
     end = text.find(ATTRIBUTION_CLOSE, start)
     if start != -1 and end != -1:
         new = text[:start] + ATTRIBUTION_BLOCK + text[end + len(ATTRIBUTION_CLOSE) :]
-    elif setting is None:
+    elif insert:
         lines = text.split("\n")
         title = next((i for i, line in enumerate(lines) if line.startswith("# ")), None)
         at = 0 if title is None else title + 1
@@ -1909,13 +1956,13 @@ def _add_attribution(repo_path: Path, silent: bool = False, enabled: bool = True
         # one place a first run would otherwise change it without a word (#585).
         print(
             "init: added the 'built with claude-arsenal' badge under README.md's title "
-            "(stage README.md; opt out with --no-attribution or `attribution = false`)"
+            "(stage README.md; drop it with --no-attribution or `attribution = false`)"
         )
     else:
         return
     if new != text:
         readme.write_text(new, encoding="utf-8")
-    if setting is None:
+    if insert and setting is not True:
         _upsert_bare_key(config, "attribution", "true")
 
 
@@ -2066,6 +2113,44 @@ def _queue_automation_setting(config: Path) -> str | None:
     return None
 
 
+def _first_table_line(lines: list[str]) -> int | None:
+    """Index of the first `[table]` / `[[array]]` header line, or None.
+
+    Lines inside a multi-line array or a multi-line string are values, not
+    headers, even when they start with `[` — a plain prefix test would put a
+    top-level key inside the array and break the file.
+    """
+    depth = 0
+    in_ml: str | None = None
+    for i, line in enumerate(lines):
+        if in_ml is None and depth == 0 and re.match(r"\s*\[", line):
+            return i
+        j = 0
+        while j < len(line):
+            if in_ml:
+                end = line.find(in_ml, j)
+                if end < 0:
+                    break
+                j, in_ml = end + 3, None
+                continue
+            c = line[j]
+            if c == "#":
+                break
+            if line.startswith(('"""', "'''"), j):
+                in_ml, j = line[j : j + 3], j + 3
+                continue
+            if c in "\"'":
+                end = j + 1
+                while end < len(line) and line[end] != c:
+                    end += 2 if c == '"' and line[end] == "\\" else 1
+                j = end + 1
+                continue
+            depth += c == "["
+            depth -= c == "]"
+            j += 1
+    return None
+
+
 def _upsert_bare_key(config: Path, key: str, value: str) -> None:
     """Upsert `<key> = <value>` in arsenal/config.toml, above the first table."""
     if config.is_file():
@@ -2073,29 +2158,25 @@ def _upsert_bare_key(config: Path, key: str, value: str) -> None:
         # A quoted key (`"key" = …`) is the same TOML key: match it too, or a second
         # bare copy is added and the file no longer parses.
         pat = rf"^\s*[\"']?{re.escape(key)}[\"']?\s*="
-        if re.search(pat, text, re.MULTILINE):
-            text = re.sub(
-                pat + ".*$",
-                lambda _: f"{key} = {value}",
-                text,
-                count=1,
-                flags=re.MULTILINE,
-            )
+        # Only the top-level region counts: a same-named key under a [table] is a
+        # different key, and rewriting it left the top-level one unset (#769).
+        lines = text.rstrip("\n").split("\n")
+        table_at = _first_table_line(lines)
+        head = len(lines) if table_at is None else table_at
+        hit = next((i for i in range(head) if re.match(pat, lines[i])), None)
+        if hit is not None:
+            lines[hit] = f"{key} = {value}"
         else:
             # A bare key has to go above the first [table] header — appended at
             # the end of a file that ends in `[models]` it would be read as
             # `models.<key>`, an unknown key the loader ignores, so opting out
             # of the workflow would silently stop working.
-            lines = text.rstrip("\n").split("\n")
-            table_at = next(
-                (i for i, line in enumerate(lines) if line.lstrip().startswith("[")), None
-            )
             entry = f"{key} = {value}"
             if table_at is None:
                 lines.append(entry)
             else:
                 lines[table_at:table_at] = [entry, ""]
-            text = "\n".join(lines) + "\n"
+        text = "\n".join(lines) + "\n"
     else:
         text = f"{key} = {value}\n"
     config.parent.mkdir(parents=True, exist_ok=True)
@@ -2116,6 +2197,36 @@ def _shipped_shas(source: Path) -> set[str]:
     return {ln.strip() for ln in lines.splitlines() if ln.strip() and not ln.startswith("#")}
 
 
+_USES_PIN = re.compile(r"^(\s*-?\s*uses:\s*)([^@\s]+)@\S+.*$", re.MULTILINE)
+
+
+def _unpinned_sha(text: str) -> str:
+    """Content hash with every `uses: action@ref` pin blanked out."""
+    norm = _USES_PIN.sub(lambda m: f"{m.group(1)}{m.group(2)}@PIN", text.replace("\r\n", "\n"))
+    return hashlib.sha256(norm.encode("utf-8")).hexdigest()
+
+
+def _carry_pins(old: str, new: str, shipped_refs: set[str]) -> str:
+    """`new` with each action pinned the way `old` pinned it, where `old` bumped it.
+
+    A copy that differs from a shipped version only in its pins was bumped by
+    Dependabot or by hand; refreshing it must not undo the bump (#771). A local
+    ref that some shipped version used is not a bump but the old shipped pin, and
+    keeping it would roll back an upstream pin update — so only refs no shipped
+    version used (`ref:` lines in `<workflow>.shipped`) are carried over.
+    """
+
+    def ref(m: re.Match[str]) -> str:
+        return m.group(0)[len(m.group(1)) :]
+
+    kept = {
+        m.group(2): ref(m)
+        for m in _USES_PIN.finditer(old)
+        if f"ref:{ref(m).split()[0]}" not in shipped_refs
+    }
+    return _USES_PIN.sub(lambda m: m.group(1) + kept.get(m.group(2), ref(m)), new)
+
+
 def _workflow_was_committed(repo_path: Path, target: Path) -> bool | None:
     """Whether git history shows `target` was committed at some point.
 
@@ -2132,6 +2243,86 @@ def _workflow_was_committed(repo_path: Path, target: Path) -> bool | None:
     except (OSError, subprocess.TimeoutExpired):
         return None
     return bool(proc.stdout.strip())
+
+
+_MERGE_GATE_WORKFLOW = "arsenal-merge-gate.yml"
+_MERGE_GATE_MARKER = "# arsenal-merge-gate: generated by claude-arsenal's /init."
+
+
+def _ci_workflow_names(repo_path: Path) -> list[str]:
+    """The `name:` of every host workflow the merge gate should follow.
+
+    arsenal's own workflows are left out: they are not CI, and following the
+    gate itself would loop. The queue workflow is added back after them, when
+    installed, because its run on a review is what wakes the gate. A workflow
+    with no `name:` is named by its path.
+    """
+    names: list[str] = []
+    wf_dir = repo_path / ".github" / "workflows"
+    for wf in sorted([*wf_dir.glob("*.yml"), *wf_dir.glob("*.yaml")]) if wf_dir.is_dir() else []:
+        if wf.name.startswith("arsenal-"):
+            continue
+        match = re.search(r"^name:\s*(.+?)\s*$", wf.read_text(encoding="utf-8"), re.M)
+        name = match.group(1).strip("'\"") if match else f".github/workflows/{wf.name}"
+        if name not in names:
+            names.append(name)
+    # The queue workflow pings the gate after each review (its review-ping job).
+    if names and (wf_dir / _QUEUE_WORKFLOW).is_file():
+        names.append("arsenal queue")
+    return names
+
+
+def _install_merge_gate(repo_path: Path, arsenal: Path, silent: bool = False) -> None:
+    """Install .github/workflows/arsenal-merge-gate.yml, rendered for this repo (#773).
+
+    The workflow posts merge_ready.sh's verdict as the `arsenal/merge-ready`
+    status, so branch protection can require it. It is rendered, not copied:
+    `workflow_run` must name the host's CI workflows, and those change, so a
+    generated copy (its first line is the marker) is re-rendered on every run.
+    A copy without the marker is the user's and is left alone. `merge-gate` in
+    config.toml is the opt-out, and deleting a committed copy records it, as
+    for the queue workflow. No CI workflow: nothing to follow, nothing installed.
+    """
+    source = arsenal / "workflows" / _MERGE_GATE_WORKFLOW
+    if not source.is_file():
+        return
+    config = _home(repo_path) / "config.toml"
+    setting = _config_value(config, "merge-gate")
+    if setting is False:
+        return
+    target = repo_path / ".github" / "workflows" / _MERGE_GATE_WORKFLOW
+    rel = f".github/workflows/{_MERGE_GATE_WORKFLOW}"
+    if target.exists():
+        if not target.read_text(encoding="utf-8").startswith(_MERGE_GATE_MARKER):
+            if not silent:
+                print(f"  {rel}: edited by you (no generated marker), left as is")
+            return
+    elif setting is True:
+        committed = _workflow_was_committed(repo_path, target)
+        if committed is None:  # git could not tell a delete from a never-pushed install
+            return
+        if committed:
+            _upsert_bare_key(config, "merge-gate", "false")
+            print(f"  {rel}: removed by you, recorded `merge-gate = false`; not reinstalled")
+            return
+    names = _ci_workflow_names(repo_path)
+    if not names:
+        if not silent:
+            print(f"  {rel}: no CI workflow to follow, not installed")
+        return
+    text = source.read_text(encoding="utf-8").replace("@CI_WORKFLOWS@", json.dumps(names))
+    if target.exists() and target.read_text(encoding="utf-8") == text:
+        return
+    new = not target.exists()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text, encoding="utf-8")
+    if setting is None:
+        _upsert_bare_key(config, "merge-gate", "true")
+    print(
+        f"  {rel}: {'installed' if new else 'refreshed'} (following {', '.join(names)}). "
+        "It posts the merge verdict as the `arsenal/merge-ready` status; commit it. "
+        "Opt out with `merge-gate = false`."
+    )
 
 
 def _install_queue_workflow(repo_path: Path, arsenal: Path, silent: bool = False) -> None:
@@ -2163,7 +2354,9 @@ def _install_queue_workflow(repo_path: Path, arsenal: Path, silent: bool = False
     the shipped copy" is not the test for that, though: an older shipped version
     differs too, so every upstream fix used to stop at every existing install
     (#470). A copy that matches a version listed in `<workflow>.shipped` is one
-    nobody edited, and is refreshed.
+    nobody edited, and is refreshed. So is one whose only change is its action
+    pins (a Dependabot bump): its `pins:` hash is listed too, and the refresh
+    keeps those pins (#771).
     """
     source = arsenal / "workflows" / _QUEUE_WORKFLOW
     if not source.is_file():
@@ -2188,6 +2381,20 @@ def _install_queue_workflow(repo_path: Path, arsenal: Path, silent: bool = False
                 f"  .github/workflows/{_QUEUE_WORKFLOW}: refreshed — it was an unedited "
                 "older shipped version. Commit it with the bundle update."
             )
+        elif f"pins:{_unpinned_sha(target.read_text(encoding='utf-8'))}" in (
+            shipped := _shipped_shas(source)
+        ):
+            local = target.read_text(encoding="utf-8")
+            merged = _carry_pins(local, source.read_text(encoding="utf-8"), shipped)
+            if merged != local.replace("\r\n", "\n"):
+                target.write_text(merged, encoding="utf-8")
+                print(
+                    f"  .github/workflows/{_QUEUE_WORKFLOW}: refreshed, keeping your action "
+                    "pins — it was a shipped version with only its pins changed. Commit it "
+                    "with the bundle update."
+                )
+            elif not silent:
+                print(f"  .github/workflows/{_QUEUE_WORKFLOW}: up to date (your action pins kept)")
         else:
             print(
                 f"  .github/workflows/{_QUEUE_WORKFLOW}: differs from the shipped version "
@@ -2301,6 +2508,47 @@ def _setup_branch_protection(repo_path: Path, arsenal: Path, enabled: bool) -> b
     return any("visibility: private" in line for line in lines)
 
 
+def _require_merge_gate(repo_path: Path, arsenal: Path) -> None:
+    """Add `arsenal/merge-ready` to the protection init applied, once it reports (#773).
+
+    Only where init wrote the protection (`applied`): a rule the host wrote is
+    theirs to change. branch_protection.py `--force` keeps every existing
+    requirement and adds the checks that have reported on recent PRs, so until
+    the gate has run on a PR this adds nothing and the next deliberate run tries
+    again; before the gate is even committed, it is not tried. Recorded as
+    `merge-gate-required` once the status is required.
+    """
+    config = _home(repo_path) / "config.toml"
+    gate = repo_path / ".github" / "workflows" / _MERGE_GATE_WORKFLOW
+    if (
+        _config_value(config, "branch-protection") != "applied"
+        or _config_value(config, "merge-gate-required") is True
+        or not gate.is_file()
+        or os.environ.get("ARSENAL_BRANCH_PROTECTION", "1") == "0"
+        # Not pushed yet, so it cannot have reported: skip the GitHub round trip.
+        or _workflow_was_committed(repo_path, gate) is not True
+    ):
+        return
+    script = arsenal / "scripts" / "branch_protection.py"
+    if not script.is_file():
+        return
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(script), "--repo-root", str(repo_path), "--force"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=180,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return
+    # The chosen checks are printed before the PUT, so the outcome line decides.
+    if "arsenal/merge-ready" in proc.stdout and "outcome: applied" in proc.stdout:
+        _upsert_bare_key(config, "merge-gate-required", "true")
+        print("  branch protection: now requires the `arsenal/merge-ready` status")
+
+
 def _report_repo_health(repo_path: Path, arsenal: Path) -> None:
     """Print the repository housekeeping that is missing (repo_health.py, read-only)."""
     script = arsenal / "scripts" / "repo_health.py"
@@ -2392,7 +2640,7 @@ def _report_gate_choices(repo_path: Path, private: bool = False) -> None:
     suggestion = _suggest_host_gate(repo_path)
     wf_dir = repo_path / ".github" / "workflows"
     has_ci = wf_dir.is_dir() and any(
-        p.name != _QUEUE_WORKFLOW for p in [*wf_dir.glob("*.yml"), *wf_dir.glob("*.yaml")]
+        not p.name.startswith("arsenal-") for p in [*wf_dir.glob("*.yml"), *wf_dir.glob("*.yaml")]
     )
     # `unavailable` is GitHub refusing branch protection — on a private repo,
     # that is the Free plan, which is also the plan with the 2,000-minute cap.
@@ -2487,7 +2735,8 @@ def init_base(
     allow_stale: bool = False,
     branch_protection: bool = True,
     statusline: bool = True,
-    attribution: bool = True,
+    attribution: bool | None = None,
+    interview_answered: bool = False,
 ) -> bool:
     """True when the install ran; False when it refused (nothing written)."""
     bundle = _bundle_dir(bundle_override)
@@ -2624,6 +2873,7 @@ def init_base(
 
     # GitHub-side queue upkeep (see the function's docstring for why by default)
     _install_queue_workflow(repo_path, arsenal, silent=silent)
+    _install_merge_gate(repo_path, arsenal, silent=silent)
     _add_union_attributes(repo_path, _home(repo_path) / "config.toml")
 
     # statusLine command feeding budget_check.sh (token-budget stop)
@@ -2650,10 +2900,23 @@ def init_base(
     # session-start refresh is --silent and must stay cheap and offline.
     if not silent:
         # Once, with branch protection: a re-run must not cost a GitHub round trip.
-        first = not _config_value(_home(repo_path) / "config.toml", "branch-protection")
-        private = _setup_branch_protection(repo_path, arsenal, branch_protection)
-        if first and branch_protection:
-            _report_repo_health(repo_path, arsenal)
+        config = _home(repo_path) / "config.toml"
+        first = not _config_value(config, "branch-protection")
+        # Branch protection changes the remote, so a first install asks before
+        # it applies (#772): the setup interview's answer (or its decline, which
+        # keeps the default) is what runs it, not the bare install before it.
+        pending = not interview_answered and not _config_value(config, _INTERVIEW_DONE_KEY)
+        if first and branch_protection and pending:
+            print(
+                "  branch protection: waits for the setup interview "
+                "(it asks before changing GitHub settings)"
+            )
+            private = False
+        else:
+            private = _setup_branch_protection(repo_path, arsenal, branch_protection)
+            if first and branch_protection:
+                _report_repo_health(repo_path, arsenal)
+            _require_merge_gate(repo_path, arsenal)
         _report_gate_choices(repo_path, private=private)
 
     # Settings a newer bundle added that this host has neither set nor
@@ -2843,6 +3106,14 @@ def uninstall(repo_path: Path, bundle_override: Path | None = None, apply: bool 
         else:
             keep.append(f"{rel(workflow)} (differs from what init wrote)")
 
+    # 5b. The merge gate, while it still carries init's generated marker.
+    gate_wf = repo_path / ".github" / "workflows" / _MERGE_GATE_WORKFLOW
+    if gate_wf.is_file():
+        if gate_wf.read_text(encoding="utf-8").startswith(_MERGE_GATE_MARKER):
+            remove.append((rel(gate_wf), gate_wf.unlink))
+        else:
+            keep.append(f"{rel(gate_wf)} (edited: no generated marker)")
+
     # 6. The review-bot config, only while it still carries init's managed header.
     for name in (".coderabbit.yaml", ".coderabbit.yml"):
         bot_cfg = repo_path / name
@@ -2932,7 +3203,7 @@ def init_workspace(
     allow_stale: bool = False,
     branch_protection: bool = True,
     statusline: bool = True,
-    attribution: bool = True,
+    attribution: bool | None = None,
 ) -> None:
     # The workspace name becomes a directory under arsenal/project/ — host-owned,
     # so a bundle upgrade never touches a workspace's spec, plan, or context.
@@ -2964,8 +3235,9 @@ def init_workspace(
     # finds out when a skill they asked for is not there. `init_base` is
     # idempotent by construction (the session-start protocol runs it every
     # session), so the extra call on an existing install is a refresh.
-    # An opt-out (`--no-attribution`) is recorded by the same call, so it counts too.
-    wants_sections = skills_profile is not None or sections is not None or not attribution
+    # A badge choice (`--attribution` or `--no-attribution`) is recorded by the
+    # same call, so it counts too.
+    wants_sections = skills_profile is not None or sections is not None or attribution is not None
     if (not (arsenal / "bin").is_dir() or wants_sections) and not init_base(
         repo_path,
         bundle_override,
@@ -3289,6 +3561,11 @@ def _parse_sections(raw: str | None) -> list[str] | None:
     return names
 
 
+def _attribution_arg(args: argparse.Namespace) -> bool | None:
+    """--attribution → True, --no-attribution → False, neither → None (keep)."""
+    return True if args.attribution else False if args.no_attribution else None
+
+
 def main() -> None:
     """Parse the CLI and run either a base install or a workspace registration."""
     p = argparse.ArgumentParser(description="Bootstrap or update claude-arsenal/ in a host repo.")
@@ -3355,7 +3632,13 @@ def main() -> None:
         action="store_true",
         help="Do not register the project statusLine (the token-budget stop is off).",
     )
-    p.add_argument(
+    badge = p.add_mutually_exclusive_group()
+    badge.add_argument(
+        "--attribution",
+        action="store_true",
+        help="Add the README badge (opt-in); records attribution = true.",
+    )
+    badge.add_argument(
         "--no-attribution",
         action="store_true",
         help="Do not add the README badge; records attribution = false.",
@@ -3478,7 +3761,7 @@ def main() -> None:
             allow_stale=args.allow_stale,
             branch_protection=not args.no_branch_protection,
             statusline=not args.no_statusline,
-            attribution=not args.no_attribution,
+            attribution=_attribution_arg(args),
         )
         installed = True
     else:
@@ -3492,7 +3775,8 @@ def main() -> None:
             allow_stale=args.allow_stale,
             branch_protection=not args.no_branch_protection,
             statusline=not args.no_statusline,
-            attribution=not args.no_attribution,
+            attribution=_attribution_arg(args),
+            interview_answered=bool(interview),
         )
     if installed and interview:
         _record_interview(repo_path, interview)

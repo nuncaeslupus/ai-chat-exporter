@@ -13,7 +13,7 @@ forever.
 So this is the one place that answers it, from the issue list the caller already
 fetched:
 
-    issue_for_task.py --task t-3f8a91c2 --issues /tmp/arsenal-issues.json
+    issue_for_task.py --task t-3f8a91c2 --issues .git/arsenal-session/arsenal-issues.json
     # → 42
 
 Matching is `task_select.task_id_from_issue`, not a second regex — a resolver

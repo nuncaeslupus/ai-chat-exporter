@@ -58,6 +58,13 @@ STATE_FILE = Path("arsenal/session/digest.json")
 MAX_WORDS, MAX_SENTENCES = 60, 3
 FINDING_SOURCES = ("self", "cold-reviewer", "ci", "human")  # plus bot:<login>
 MARK_ORDER = {"red": 0, "amber": 1, "green": 2}
+# Same set pr_audit.py trusts. A record in the body of a PR by anyone else is shown
+# red with UNTRUSTED_NOTE: its mark, tier and summary are whatever the body says.
+TRUSTED_AUTHORS = {"OWNER", "MEMBER", "COLLABORATOR"}
+UNTRUSTED_NOTE = (
+    "Unverified record: this PR's author is not a repo member, so the status on this "
+    "card is the PR description's own claim. Check the PR itself."
+)
 STATE_ORDER = {
     "needs-decision": 0,
     "awaiting-approval": 1,
@@ -242,6 +249,23 @@ def _since(arg: str) -> str:
     return arg if "T" in arg else arg + "T00:00:00Z"
 
 
+def _trusted_author(pr: dict[str, Any]) -> bool:
+    """A repo member, or an app bot whose branch is in this repo (needs write access).
+
+    Apps often come back as NONE, so an association test alone painted every PR a
+    queue worker opened through an app red. A bot PR from a fork is not trusted.
+    """
+    if pr.get("author_association") in TRUSTED_AUTHORS:
+        return True
+    head_repo = (pr.get("head") or {}).get("repo") or {}
+    base_repo = (pr.get("base") or {}).get("repo") or {}
+    return (
+        (pr.get("user") or {}).get("type") == "Bot"
+        and bool(head_repo.get("full_name"))
+        and head_repo.get("full_name") == base_repo.get("full_name")
+    )
+
+
 def collect(prs: list[dict[str, Any]], since: str) -> list[dict[str, Any]]:
     """Records of open PRs and of PRs closed after `since`, sorted for reading."""
     out = []
@@ -263,6 +287,12 @@ def collect(prs: list[dict[str, Any]], since: str) -> list[dict[str, Any]]:
             "title": pr.get("title", ""),
             "url": pr.get("html_url", ""),
         }
+        # Only the PR's author and people with write access can edit its body. An
+        # author GitHub does not report as a repo member could have written every
+        # status field here, so the card says so and is never green (#768).
+        if not _trusted_author(pr):
+            rec["mark"] = "red"
+            rec["open"] = [UNTRUSTED_NOTE, *(rec.get("open") or [])]
         out.append(rec)
     out.sort(
         key=lambda r: (
