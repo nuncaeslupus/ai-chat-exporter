@@ -8,7 +8,8 @@
  * `manifest` — the built chrome/firefox manifests (dist/*\/manifest.json)
  *              must actually diverge where the two platforms require it:
  *              Chrome MV3 uses a service_worker string; Firefox uses a
- *              scripts array plus browser_specific_settings.gecko. Run this
+ *              scripts array plus browser_specific_settings.gecko. Also pins
+ *              which files each site may load from the extension. Run this
  *              after `pnpm build`.
  * `node`     — package.json's engines.node floor, the CI workflow's
  *              node-version, BUILD_INSTRUCTIONS.md's stated requirement,
@@ -93,12 +94,64 @@ function checkManifestDivergence() {
     }
   }
 
+  errors.push(...webAccessibleErrors('chrome', chrome), ...webAccessibleErrors('firefox', firefox));
+
   if (errors.length > 0) {
     console.error('Chrome/Firefox manifests did not diverge as expected:\n' + errors.join('\n'));
     process.exitCode = 1;
     return;
   }
   console.log('Manifest divergence OK: chrome uses service_worker, firefox uses scripts[] + gecko settings.');
+}
+
+/**
+ * Which files a site may load from the extension: the script chunks on the chat
+ * sites, the frame reader and its own chunks on the sandbox host, and the
+ * language and font files, in Chrome only at an address that changes with every
+ * session. Chrome cannot use such an address for the scripts: a module loaded
+ * that way fails on its static imports (tried in Chromium 159). Firefox has no
+ * `use_dynamic_url`, but its extension address is already random per install.
+ */
+const SANDBOX_HOST = 'https://*.web-sandbox.oaiusercontent.com/*';
+const DATA_FILES = ['_locales/*/messages.json', 'fonts/pdf/*'];
+
+function webAccessibleErrors(browser, manifest) {
+  const name = `dist/${browser}/manifest.json`;
+  const chatHosts = (manifest.content_scripts ?? [])
+    .flatMap((entry) => entry.matches)
+    .filter((host) => host !== SANDBOX_HOST);
+  const expected = [
+    { resources: ['assets/content-main.js', 'assets/chunk-*.js'], matches: chatHosts },
+    { resources: staticImports(browser, 'deep-research-frame.js'), matches: [SANDBOX_HOST] },
+    {
+      resources: DATA_FILES,
+      matches: chatHosts,
+      ...(browser === 'chrome' && { use_dynamic_url: true }),
+    },
+  ];
+  const normal = (entries) =>
+    JSON.stringify(
+      entries.map((entry) => [
+        [...entry.resources].sort(),
+        [...entry.matches].sort(),
+        entry.use_dynamic_url === true,
+      ])
+    );
+  return normal(manifest.web_accessible_resources ?? []) === normal(expected)
+    ? []
+    : [`${name}: web_accessible_resources must be exactly ${JSON.stringify(expected, null, 2)}`];
+}
+
+/** `assets/<entry>` and every built file it imports, directly or not. */
+function staticImports(browser, entry) {
+  const found = new Set([entry]);
+  for (const file of found) {
+    const code = readFileSync(resolve(ROOT, 'dist', browser, 'assets', file), 'utf-8');
+    for (const [, imported] of code.matchAll(/(?:\bfrom|\bimport)\s*["']\.\/([^"']+)["']/g)) {
+      found.add(imported);
+    }
+  }
+  return [...found].map((file) => `assets/${file}`);
 }
 
 function parseVersion(str) {

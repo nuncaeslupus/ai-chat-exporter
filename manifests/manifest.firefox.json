@@ -19,7 +19,30 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "assets/*.js",
+        "assets/content-main.js",
+        "assets/chunk-*.js"
+      ],
+      "matches": [
+        "https://chat.openai.com/*",
+        "https://chatgpt.com/*",
+        "https://claude.ai/*",
+        "https://gemini.google.com/*",
+        "https://chat.deepseek.com/*",
+        "https://grok.com/*"
+      ]
+    },
+    {
+      "resources": [
+        "assets/deep-research-frame.js",
+        "assets/chunk-deep-research-relay.js",
+        "assets/chunk-rolldown-runtime.js"
+      ],
+      "matches": [
+        "https://*.web-sandbox.oaiusercontent.com/*"
+      ]
+    },
+    {
+      "resources": [
         "_locales/*/messages.json",
         "fonts/pdf/*"
       ],
@@ -29,8 +52,7 @@
         "https://claude.ai/*",
         "https://gemini.google.com/*",
         "https://chat.deepseek.com/*",
-        "https://grok.com/*",
-        "https://*.web-sandbox.oaiusercontent.com/*"
+        "https://grok.com/*"
       ]
     }
   ]

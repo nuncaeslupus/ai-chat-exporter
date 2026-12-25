@@ -284,31 +284,11 @@ arbitrary `Document`) share the exact same map instead of a second switch.
 }
 ```
 
-#### 8.2: manifests/manifest.chrome.json
+#### 8.2 and 8.3: manifests/manifest.chrome.json and manifests/manifest.firefox.json
 
-```json
-{
-  "web_accessible_resources": [
-    {
-      "resources": ["assets/*"],
-      "matches": ["https://chat.openai.com/*", "https://claude.ai/*"]
-    }
-  ]
-}
-```
-
-#### 8.3: manifests/manifest.firefox.json
-
-```json
-{
-  "web_accessible_resources": [
-    {
-      "resources": ["assets/*"],
-      "matches": ["https://chat.openai.com/*", "https://claude.ai/*"]
-    }
-  ]
-}
-```
+Add the site's pattern to `matches` in both entries of `web_accessible_resources`
+that list the chat sites: the script chunks, and the language and font files. Leave
+`resources` as it is: `node build/check-release.cjs manifest` pins it after a build.
 
 #### 8.4: src/extension/popup/popup.ts
 

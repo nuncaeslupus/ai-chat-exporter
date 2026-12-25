@@ -15,9 +15,10 @@ const srcDir = resolve(rootDir, 'src');
  * module, so an `import()` of an exporter (jsPDF, docx) stays a separate chunk
  * instead of being inlined the way `formats: ['iife']` forced.
  *
- * Chunks are emitted into `assets/` because the manifest already exposes
- * `assets/*` as `web_accessible_resources`, and a content script can only
- * `import()` an extension file that is web-accessible.
+ * Chunks are emitted into `assets/` because the manifest exposes them there as
+ * `web_accessible_resources`, and a content script can only `import()` an
+ * extension file that is web-accessible. The names matter: `check-release.cjs
+ * manifest` pins which of them each site may load.
  *
  * `content-main` (the page content script) and `deep-research-frame` (the
  * lo-9001 reader that runs inside the sandboxed Deep Research iframe) both
