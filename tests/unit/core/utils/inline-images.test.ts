@@ -58,13 +58,12 @@ describe('inlineImages', () => {
     const src = 'https://e.com/p.png?a=1&b=2';
     load.mockResolvedValue(new Map([[src, { dataUrl: 'data:image/png;base64,AAAA' }]]));
     const pair = pairWith('<img src="https://e.com/p.png?a=1&amp;b=2"><img src="blob:gone">');
-    pair.question.metadata = {
-      media: [
-        { kind: 'image', src },
-        { kind: 'video', src: 'https://e.com/v' },
-      ],
-    };
-    const [ready] = await inlineImages([pair], 'pdf', true);
+    const media = [
+      { kind: 'image' as const, src },
+      { kind: 'video' as const, src: 'https://e.com/v' },
+    ];
+    const question = { ...pair.question, metadata: { media } };
+    const [ready] = await inlineImages([{ ...pair, question }], 'pdf', true);
     expect(ready!.question.metadata?.media?.map((item) => item.src)).toEqual([
       'data:image/png;base64,AAAA',
       'https://e.com/v',
