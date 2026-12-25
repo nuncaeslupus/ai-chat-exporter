@@ -525,6 +525,34 @@ describe('popup Q&A pair selection (lo-adf1)', () => {
     });
   });
 
+  it('sends back the language its list was made in, with an export and a print', async () => {
+    const answer = mockTabsSendMessage.getMockImplementation()!;
+    mockTabsSendMessage.mockImplementation(async (id: number, message: { type: string }) => {
+      const response = (await answer(id, message)) as object;
+      return message.type === 'get_conversation' ? { ...response, language: 'es' } : response;
+    });
+    await loadPopup();
+    await vi.waitFor(() => {
+      expect(checkboxes()).toHaveLength(3);
+    });
+
+    for (const [button, type] of [
+      ['export-button', 'export_conversation'],
+      ['print-button', 'print_conversation'],
+    ] as const) {
+      await vi.waitFor(() => {
+        expect((document.getElementById(button) as HTMLButtonElement).disabled).toBe(false);
+      });
+      document.getElementById(button)?.click();
+      await vi.waitFor(() => {
+        expect(mockTabsSendMessage).toHaveBeenCalledWith(
+          expect.anything(),
+          expect.objectContaining({ type, listLanguage: 'es' })
+        );
+      });
+    }
+  });
+
   it('toggling a single checkbox off then on again leaves every pair selected', async () => {
     await loadPopup();
     await vi.waitFor(() => {
