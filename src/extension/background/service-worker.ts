@@ -56,7 +56,15 @@ chrome.runtime.onStartup.addListener(() => {
 /**
  * Message handler for communication between components
  */
-chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
+  if (sender.id !== chrome.runtime.id) {
+    return false;
+  }
+  if (isClaudeRequest(message) && !isClaudePage(sender)) {
+    sendResponse({ success: false, error: 'Request not available here' });
+    return false;
+  }
+
   // Handle Claude API data fetch
   if (isClaudeApiFetchMessage(message)) {
     handleClaudeApiFetch(message.data)
@@ -139,6 +147,27 @@ chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) =
   sendResponse({ success: true });
   return false;
 });
+
+const CLAUDE_ORIGIN = 'https://claude.ai';
+
+/** Every `fetch_claude_*` request; a new one is covered without a second edit. */
+function isClaudeRequest(message: unknown): boolean {
+  const type = (message as { type?: unknown } | null)?.type;
+  return typeof type === 'string' && type.startsWith('fetch_claude_');
+}
+
+/**
+ * Claude requests are only ever made by the content script in the top frame of
+ * a claude.ai tab. `sender` is filled in by the browser, not by the message.
+ */
+function isClaudePage(sender: chrome.runtime.MessageSender): boolean {
+  if (!sender.tab || sender.frameId !== 0) {
+    return false;
+  }
+  return sender.origin === undefined
+    ? (sender.url?.startsWith(`${CLAUDE_ORIGIN}/`) ?? false)
+    : sender.origin === CLAUDE_ORIGIN;
+}
 
 interface ClaudeApiFetchMessage {
   type: 'fetch_claude_api_data';
