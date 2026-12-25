@@ -18,6 +18,7 @@ import type {
 import { BaseExporter } from './base-exporter';
 import { isProseArtifact } from './artifact-content';
 import { ConversationStructureService } from '../services';
+import { safeUrl } from '../utils/sanitize-html';
 import { getMessage } from '../../shared/i18n';
 import { DOC_HEADING_LEVEL, bodyHeadingLevel, buildHeadingLevelMap } from './style-tokens';
 import type { HeadingLevelMap } from './style-tokens';
@@ -232,8 +233,10 @@ export class StructuredMarkdownExporter extends BaseExporter {
           lines.push(`### ${this.sourcesSectionLabel(search.query)}`);
           lines.push('');
           for (const result of search.results) {
+            const title = result.title.replace(/[\\[\]<>`*_]/g, '\\$&');
+            const url = safeUrl(result.url);
             lines.push(
-              `- [${result.title.replace(/[\\[\]<>`*_]/g, '\\$&')}](${result.url})${result.domain ? ` — *${result.domain}*` : ''}`
+              `- ${url ? `[${title}](${url})` : title}${result.domain ? ` — *${result.domain}*` : ''}`
             );
           }
           lines.push('');

@@ -11,6 +11,7 @@ import type {
   MessageMetadata,
 } from '../types';
 import { BaseExporter } from './base-exporter';
+import { dropUnsafeLinks } from '../utils/sanitize-html';
 
 /**
  * JSON export structure
@@ -165,10 +166,10 @@ export class JsonExporter extends BaseExporter {
 
     // Include HTML content if available for proper parsing later
     if (pair.question.htmlContent) {
-      jsonPair.question.htmlContent = pair.question.htmlContent;
+      jsonPair.question.htmlContent = dropUnsafeLinks(pair.question.htmlContent);
     }
     if (pair.answer.htmlContent) {
-      jsonPair.answer.htmlContent = pair.answer.htmlContent;
+      jsonPair.answer.htmlContent = dropUnsafeLinks(pair.answer.htmlContent);
     }
 
     // Include metadata (images, artifacts, web searches, etc.)
