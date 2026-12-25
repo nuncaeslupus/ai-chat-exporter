@@ -1,11 +1,11 @@
 Eksportuj rozmowy z AI w profesjonalnym formacie: AI Chat Exporter ułatwia zapisywanie i udostępnianie rozmów z ChatGPT, Claude i Gemini w wielu formatach.
 
-✨ Nowości w v1.5.1
+✨ Nowości w v1.6.0
 
-• Eksport całego projektu Claude, ze wszystkimi rozmowami, jako jeden dokument ze spisem treści
-• „Wybierz pytania" pokazuje godzinę i początek każdej odpowiedzi, więc podobne pytania łatwo odróżnić
-• Domyślne nazwy plików zawierają oprócz daty także godzinę
-• Długie rozmowy z Claude znów wczytują się w całości, a odpowiedzi Gemini zawierające tylko obraz są zachowywane
+• Eksportuj kilka czatów naraz: zaznacz je na liście i pobierz jeden plik ZIP
+• Obsługiwane są teraz także DeepSeek i Grok
+• Drukowanie znów działa we wszystkich dostępnych formatach
+• Rozmowy z Claude eksportują się w całości, wraz ze źródłami, a w plikach nie brakuje już obrazów
 
 🎯 Najważniejsze funkcje
 
@@ -48,6 +48,8 @@ Wiele języków:
 • ChatGPT (chat.openai.com, chatgpt.com) - Wraz z artefaktami kodu i wynikami wyszukiwania w sieci
 • Claude (claude.ai) - Wraz z zawartością artefaktów
 • Gemini (gemini.google.com) - Eksport całej rozmowy
+• DeepSeek (chat.deepseek.com) - Eksport całej rozmowy
+• Grok (grok.com) - Eksport całej rozmowy
 
 🔒 Prywatność i bezpieczeństwo
 
@@ -104,6 +106,7 @@ Masz problem lub pomysł? Odwiedź nasze repozytorium na GitHubie (https://githu
 
 📝 Historia wersji
 
+v1.5.1 - Eksport całego projektu Claude, ze wszystkimi rozmowami, jako jeden dokument ze spisem treści
 v1.5.0 - Prostsze okno, ustawienia w przejrzystych sekcjach, 12 nowych języków i tekst PDF w większej liczbie pism
 v1.4.2 - Poprawne eksporty z ChatGPT i Gemini po zmianach stron w obu serwisach
 v1.4.1 - Sformatowany tekst, czytelna matematyka i lepsze podziały stron w eksportach, lepsze odstępy i linki, poprawki drukowania i większe bezpieczeństwo

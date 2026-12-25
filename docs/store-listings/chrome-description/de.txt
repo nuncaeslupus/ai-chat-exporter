@@ -1,11 +1,11 @@
 Exportiere deine KI-Unterhaltungen professionell formatiert: Mit AI Chat Exporter speicherst und teilst du deine Unterhaltungen mit ChatGPT, Claude und Gemini ganz einfach in mehreren Formaten.
 
-✨ Neu in v1.5.1
+✨ Neu in v1.6.0
 
-• Ein ganzes Claude-Projekt mit allen Unterhaltungen als ein Dokument mit Inhaltsverzeichnis exportieren
-• „Fragen auswählen" zeigt die Uhrzeit und den Anfang jeder Antwort, sodass sich ähnliche Fragen leicht unterscheiden lassen
-• Standard-Dateinamen enthalten neben dem Datum auch die Uhrzeit
-• Lange Claude-Unterhaltungen werden wieder vollständig geladen, und Gemini-Antworten, die nur ein Bild enthalten, bleiben erhalten
+• Mehrere Chats auf einmal exportieren: in der Chatliste ankreuzen und eine ZIP-Datei erhalten
+• DeepSeek und Grok werden jetzt unterstützt
+• Das Drucken funktioniert wieder in allen angebotenen Formaten
+• Claude-Unterhaltungen werden vollständig und mit ihren Quellen exportiert, und in den Dateien fehlen keine Bilder mehr
 
 🎯 Wichtigste Funktionen
 
@@ -48,6 +48,8 @@ Mehrsprachig:
 • ChatGPT (chat.openai.com, chatgpt.com) - Einschließlich Code-Artefakten und Websuchergebnissen
 • Claude (claude.ai) - Einschließlich Artefakt-Inhalten
 • Gemini (gemini.google.com) - Export der vollständigen Unterhaltung
+• DeepSeek (chat.deepseek.com) - Export der vollständigen Unterhaltung
+• Grok (grok.com) - Export der vollständigen Unterhaltung
 
 🔒 Datenschutz und Sicherheit
 
@@ -104,6 +106,7 @@ Probleme oder Vorschläge? Besuche unser GitHub-Repository (https://github.com/n
 
 📝 Versionsverlauf
 
+v1.5.1 - Ein ganzes Claude-Projekt mit allen Unterhaltungen als ein Dokument mit Inhaltsverzeichnis exportieren
 v1.5.0 - Einfacheres Popup, Einstellungen in klaren Bereichen, 12 neue Sprachen und PDF-Text in mehr Schriften
 v1.4.2 - Korrekte ChatGPT- und Gemini-Exporte nach Seitenänderungen auf beiden Websites
 v1.4.1 - Formatierter Text, lesbare Mathematik und sauberere Seitenumbrüche in Exporten, bessere Abstände und Links, Druckkorrekturen und mehr Sicherheit

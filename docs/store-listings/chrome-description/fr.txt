@@ -1,11 +1,11 @@
 Exportez vos conversations avec l'IA avec une mise en forme professionnelle : AI Chat Exporter permet d'enregistrer et de partager facilement vos conversations avec ChatGPT, Claude et Gemini dans plusieurs formats.
 
-✨ Nouveautés de la v1.5.1
+✨ Nouveautés de la v1.6.0
 
-• Exportez un projet Claude entier, avec toutes ses conversations, en un seul document avec table des matières
-• « Choisir les questions » affiche l'heure et le début de chaque réponse, pour distinguer facilement des questions proches
-• Les noms de fichier par défaut contiennent l'heure en plus de la date
-• Les longues conversations Claude se chargent de nouveau en entier, et les réponses Gemini qui ne contiennent qu'une image sont conservées
+• Exportez plusieurs discussions à la fois : cochez-les dans votre liste et obtenez un seul fichier ZIP
+• DeepSeek et Grok sont désormais pris en charge
+• L'impression fonctionne à nouveau dans tous les formats proposés
+• Les conversations Claude sont exportées en entier, avec leurs sources, et les images ne manquent plus dans les fichiers exportés
 
 🎯 Fonctionnalités clés
 
@@ -48,6 +48,8 @@ Plusieurs langues :
 • ChatGPT (chat.openai.com, chatgpt.com) - Y compris les artefacts de code et les résultats de recherche web
 • Claude (claude.ai) - Y compris le contenu des artefacts
 • Gemini (gemini.google.com) - Export de la conversation complète
+• DeepSeek (chat.deepseek.com) - Export de la conversation complète
+• Grok (grok.com) - Export de la conversation complète
 
 🔒 Confidentialité et sécurité
 
@@ -104,6 +106,7 @@ Un problème ou une suggestion ? Rendez-vous sur notre dépôt GitHub (https://g
 
 📝 Historique des versions
 
+v1.5.1 - Exportez un projet Claude entier, avec toutes ses conversations, en un seul document avec table des matières
 v1.5.0 - Fenêtre plus simple, réglages en sections claires, 12 nouvelles langues et texte PDF dans plus d'écritures
 v1.4.2 - Exports ChatGPT et Gemini corrects après des changements sur les deux sites
 v1.4.1 - Texte stylé, maths lisibles et sauts de page plus propres dans les exports, meilleurs espacements et liens, corrections d'impression et sécurité renforcée

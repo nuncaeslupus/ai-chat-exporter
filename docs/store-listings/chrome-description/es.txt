@@ -1,11 +1,11 @@
 Exporta tus conversaciones con IA con un formato profesional: AI Chat Exporter facilita guardar y compartir tus conversaciones con ChatGPT, Claude y Gemini en varios formatos.
 
-✨ Novedades de la v1.5.1
+✨ Novedades de la v1.6.0
 
-• Exporta un proyecto completo de Claude, con todas sus conversaciones, como un único documento con índice
-• «Elegir preguntas» muestra la hora y el comienzo de cada respuesta, para distinguir fácilmente preguntas parecidas
-• Los nombres de archivo predeterminados incluyen la hora además de la fecha
-• Las conversaciones largas de Claude vuelven a cargarse completas, y se conservan las respuestas de Gemini que solo contienen una imagen
+• Exporta varios chats a la vez: márcalos en tu lista y obtén un solo archivo ZIP
+• Ahora también funciona con DeepSeek y Grok
+• La impresión vuelve a funcionar en todos los formatos que ofrece
+• Las conversaciones de Claude salen completas, con sus fuentes, y ya no faltan imágenes en los archivos exportados
 
 🎯 Funciones principales
 
@@ -48,6 +48,8 @@ Varios idiomas:
 • ChatGPT (chat.openai.com, chatgpt.com) - Incluidos artefactos de código y resultados de búsqueda web
 • Claude (claude.ai) - Incluido el contenido de los artefactos
 • Gemini (gemini.google.com) - Exportación de la conversación completa
+• DeepSeek (chat.deepseek.com) - Exportación de la conversación completa
+• Grok (grok.com) - Exportación de la conversación completa
 
 🔒 Privacidad y seguridad
 
@@ -104,6 +106,7 @@ Sin suscripciones, sin costes ocultos, sin limitaciones. Todas las funciones est
 
 📝 Historial de versiones
 
+v1.5.1 - Exporta un proyecto completo de Claude, con todas sus conversaciones, como un único documento con índice
 v1.5.0 - Ventana más sencilla, ajustes en secciones claras, 12 idiomas nuevos y texto de PDF en más alfabetos
 v1.4.2 - Exportaciones correctas de ChatGPT y Gemini tras cambios en las páginas de ambos sitios
 v1.4.1 - Texto con estilo, matemáticas legibles y saltos de página más limpios en las exportaciones, mejores espacios y enlaces, correcciones de impresión y refuerzo de la seguridad

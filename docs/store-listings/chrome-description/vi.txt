@@ -1,11 +1,11 @@
 Xuất các cuộc trò chuyện AI với định dạng chuyên nghiệp: AI Chat Exporter giúp bạn dễ dàng lưu và chia sẻ các cuộc trò chuyện với ChatGPT, Claude và Gemini ở nhiều định dạng.
 
-✨ Có gì mới trong v1.5.1
+✨ Có gì mới trong v1.6.0
 
-• Xuất toàn bộ một dự án Claude, cùng tất cả các cuộc trò chuyện, thành một tài liệu có mục lục
-• "Chọn câu hỏi" hiển thị thời gian và phần mở đầu của mỗi câu trả lời, giúp dễ phân biệt các câu hỏi giống nhau
-• Tên tệp mặc định có thêm giờ bên cạnh ngày
-• Các cuộc trò chuyện Claude dài lại được tải đầy đủ, và câu trả lời Gemini chỉ có hình ảnh được giữ lại
+• Xuất nhiều cuộc trò chuyện cùng lúc: đánh dấu trong danh sách và nhận một tệp ZIP
+• Nay đã hỗ trợ DeepSeek và Grok
+• Tính năng in hoạt động trở lại ở mọi định dạng được cung cấp
+• Cuộc trò chuyện với Claude được xuất đầy đủ kèm nguồn, và tệp xuất ra không còn thiếu hình ảnh
 
 🎯 Tính năng chính
 
@@ -48,6 +48,8 @@ Hỗ trợ nhiều ngôn ngữ:
 • ChatGPT (chat.openai.com, chatgpt.com) - Bao gồm tạo phẩm mã và kết quả tìm kiếm web
 • Claude (claude.ai) - Bao gồm nội dung tạo phẩm
 • Gemini (gemini.google.com) - Xuất toàn bộ cuộc trò chuyện
+• DeepSeek (chat.deepseek.com) - Xuất toàn bộ cuộc trò chuyện
+• Grok (grok.com) - Xuất toàn bộ cuộc trò chuyện
 
 🔒 Quyền riêng tư và bảo mật
 
@@ -104,6 +106,7 @@ Gặp sự cố hoặc có đề xuất? Hãy truy cập kho GitHub của chúng
 
 📝 Lịch sử phiên bản
 
+v1.5.1 - Xuất toàn bộ một dự án Claude, cùng tất cả các cuộc trò chuyện, thành một tài liệu có mục lục
 v1.5.0 - Cửa sổ đơn giản hơn, cài đặt chia thành các mục rõ ràng, 12 ngôn ngữ mới và văn bản PDF hỗ trợ nhiều hệ chữ hơn
 v1.4.2 - Xuất ChatGPT và Gemini chính xác sau khi cả hai trang thay đổi
 v1.4.1 - Văn bản có định dạng, toán học dễ đọc và ngắt trang gọn hơn trong bản xuất, khoảng cách và liên kết tốt hơn, sửa lỗi in và tăng cường bảo mật
