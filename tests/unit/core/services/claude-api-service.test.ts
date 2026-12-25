@@ -8,30 +8,11 @@ import { resolve } from 'path';
 import { ClaudeApiService } from '../../../../src/core/services/claude-api-service';
 import { ConversationStructureService } from '../../../../src/core/services/conversation-structure-service';
 import { loadMarkdownToSafeHtml } from '../../../../src/core/utils/markdown-to-html';
-import { WARNING_KEYS } from '../../../../src/shared/constants';
-import type { Conversation, QAPair, Message } from '../../../../src/core/types';
+import type { Conversation, QAPair } from '../../../../src/core/types';
 import type {
   ClaudeApiConversationResponse,
   ClaudeApiChatMessage,
 } from '../../../../src/core/types';
-
-function makeMessage(role: 'user' | 'assistant', text: string): Message {
-  return {
-    id: `dom-${Math.random().toString(36).slice(2)}`,
-    role,
-    content: text,
-  };
-}
-
-function makePair(index: number, question: string, answer: string): QAPair {
-  return {
-    id: `pair-${String(index)}`,
-    index,
-    question: makeMessage('user', question),
-    answer: makeMessage('assistant', answer),
-    selected: true,
-  };
-}
 
 function makeConversation(pairs: QAPair[]): Conversation {
   return {
@@ -54,18 +35,6 @@ function makeConversation(pairs: QAPair[]): Conversation {
  */
 function textBlock(text: string): ClaudeApiChatMessage['content'][number] {
   return { type: 'text', text };
-}
-
-function thinkingBlock(thinking: string): ClaudeApiChatMessage['content'][number] {
-  return { type: 'thinking', thinking };
-}
-
-function toolUseBlock(name: string): ClaudeApiChatMessage['content'][number] {
-  return { type: 'tool_use', name, input: {} };
-}
-
-function toolResultBlock(content: unknown): ClaudeApiChatMessage['content'][number] {
-  return { type: 'tool_result', content };
 }
 
 function makeApiMessage(
@@ -354,234 +323,6 @@ describe('ClaudeApiService', () => {
     });
   });
 
-  describe('enrichConversation()', () => {
-    it('attributes an artifact to its matching pair when DOM and API shapes agree', () => {
-      const conversation = makeConversation([makePair(0, 'Q1', 'A1'), makePair(1, 'Q2', 'A2')]);
-
-      const apiData: ClaudeApiConversationResponse = {
-        uuid: 'conv-1',
-        name: 'Test',
-        created_at: '2026-01-01T00:00:00Z',
-        updated_at: '2026-01-01T00:00:00Z',
-        chat_messages: [
-          makeApiMessage('u1', 0, 'human'),
-          makeApiMessage('a1', 1, 'assistant'),
-          makeApiMessage('u2', 2, 'human'),
-          makeApiMessage('a2', 3, 'assistant', [artifactContent('Doc', 'second content')]),
-        ],
-      };
-
-      const { conversation: enriched, warning } = ClaudeApiService.enrichConversation(
-        conversation,
-        apiData,
-        toHtml
-      );
-
-      expect(enriched.pairs[0]?.answer.metadata?.artifacts ?? []).toHaveLength(0);
-      expect(enriched.pairs[1]?.answer.metadata?.artifacts).toHaveLength(1);
-      expect(enriched.pairs[1]?.answer.metadata?.artifacts?.[0]?.content).toBe('second content');
-      expect(warning).toBeUndefined();
-    });
-
-    it('matches the branch the page shows when the tree response also holds a regenerated answer', () => {
-      const conversation = makeConversation([makePair(0, 'Q1', 'A1'), makePair(1, 'Q2', 'A2')]);
-      const withParent = (m: ClaudeApiChatMessage, parent?: string): ClaudeApiChatMessage => ({
-        ...m,
-        ...(parent && { parent_message_uuid: parent }),
-      });
-
-      const apiData: ClaudeApiConversationResponse = {
-        uuid: 'conv-1',
-        name: 'Test',
-        created_at: '2026-01-01T00:00:00Z',
-        updated_at: '2026-01-01T00:00:00Z',
-        current_leaf_message_uuid: 'a2-regenerated',
-        chat_messages: [
-          withParent(makeApiMessage('u1', 0, 'human')),
-          withParent(
-            makeApiMessage('a1', 1, 'assistant', [artifactContent('Doc A', 'content A')]),
-            'u1'
-          ),
-          withParent(makeApiMessage('u2', 2, 'human'), 'a1'),
-          withParent(
-            makeApiMessage('a2', 3, 'assistant', [artifactContent('Old', 'old content')]),
-            'u2'
-          ),
-          withParent(
-            makeApiMessage('a2-regenerated', 4, 'assistant', [
-              artifactContent('Doc B', 'content B'),
-            ]),
-            'u2'
-          ),
-        ],
-      };
-
-      const result = ClaudeApiService.enrichConversation(conversation, apiData, toHtml);
-
-      expect(result.warning).toBeUndefined();
-      expect(result.conversation.pairs[0]?.answer.metadata?.artifacts?.[0]?.content).toBe(
-        'content A'
-      );
-      expect(result.conversation.pairs[1]?.answer.metadata?.artifacts?.[0]?.content).toBe(
-        'content B'
-      );
-    });
-
-    it('ignores current_leaf_message_uuid when parent links are missing (a one-message "branch")', () => {
-      const conversation = makeConversation([makePair(0, 'Q1', 'A1')]);
-      const apiData: ClaudeApiConversationResponse = {
-        uuid: 'conv-1',
-        name: 'Test',
-        created_at: '2026-01-01T00:00:00Z',
-        updated_at: '2026-01-01T00:00:00Z',
-        current_leaf_message_uuid: 'a1',
-        chat_messages: [
-          makeApiMessage('u1', 0, 'human'),
-          makeApiMessage('a1', 1, 'assistant', [artifactContent('Doc A', 'content A')]),
-        ],
-      };
-
-      const result = ClaudeApiService.enrichConversation(conversation, apiData, toHtml);
-
-      expect(result.warning).toBeUndefined();
-      expect(result.conversation.pairs[0]?.answer.metadata?.artifacts?.[0]?.content).toBe(
-        'content A'
-      );
-    });
-
-    it('does not misattribute artifacts when the DOM pair count and API assistant-message count diverge (edited/regenerated turn)', () => {
-      // DOM scraped 2 pairs, but the API reports 3 assistant messages
-      // (e.g. a regenerated turn). There is no stable id shared between
-      // the DOM scrape and the API response, so this must not guess.
-      const conversation = makeConversation([makePair(0, 'Q1', 'A1'), makePair(1, 'Q2', 'A2')]);
-
-      const apiData: ClaudeApiConversationResponse = {
-        uuid: 'conv-1',
-        name: 'Test',
-        created_at: '2026-01-01T00:00:00Z',
-        updated_at: '2026-01-01T00:00:00Z',
-        chat_messages: [
-          makeApiMessage('u1', 0, 'human'),
-          makeApiMessage('a1', 1, 'assistant', [artifactContent('Doc A', 'content A')]),
-          makeApiMessage('u2', 2, 'human'),
-          makeApiMessage('a2', 3, 'assistant'),
-          makeApiMessage('a2-regenerated', 4, 'assistant', [artifactContent('Doc B', 'content B')]),
-        ],
-      };
-
-      const result = ClaudeApiService.enrichConversation(conversation, apiData, toHtml);
-
-      // Enrichment must be skipped entirely rather than mis-pairing —
-      // a wrong-but-confident attribution is worse than a visible failure.
-      expect(result.conversation.pairs[0]?.answer.metadata?.artifacts ?? []).toHaveLength(0);
-      expect(result.conversation.pairs[1]?.answer.metadata?.artifacts ?? []).toHaveLength(0);
-
-      // ...and the skip must be reported back to the caller so the user can be
-      // told, rather than only reaching a console.warn nobody reads (lo-872a).
-      expect(result.warning).toEqual(expect.stringContaining('Artifact'));
-      // PAR-2: the warning must describe the real, measured consequence
-      // (artifacts/times missing for pairs that couldn't be matched) and
-      // must not claim a specific cause or a fix that isn't guaranteed —
-      // "edited/regenerated/deleted" and "reload and export again" were
-      // both unverifiable claims the fix removes.
-      expect(result.warning).not.toContain('edited, regenerated or deleted');
-      expect(result.warning).not.toContain('Reload the conversation');
-    });
-
-    it('correctly attributes two artifacts that share the same title in one message', () => {
-      const conversation = makeConversation([makePair(0, 'Q1', 'A1')]);
-
-      const apiData: ClaudeApiConversationResponse = {
-        uuid: 'conv-1',
-        name: 'Test',
-        created_at: '2026-01-01T00:00:00Z',
-        updated_at: '2026-01-01T00:00:00Z',
-        chat_messages: [
-          makeApiMessage('u1', 0, 'human'),
-          makeApiMessage('a1', 1, 'assistant', [
-            artifactContent('Untitled', 'first version', 'artifact-id-1'),
-            artifactContent('Untitled', 'second version', 'artifact-id-2'),
-          ]),
-        ],
-      };
-
-      const { conversation: enriched } = ClaudeApiService.enrichConversation(
-        conversation,
-        apiData,
-        toHtml
-      );
-      const artifacts = enriched.pairs[0]?.answer.metadata?.artifacts ?? [];
-
-      expect(artifacts).toHaveLength(2);
-      expect(artifacts.map((a) => a.content)).toEqual(['first version', 'second version']);
-    });
-
-    it('adds no artifacts (but still stamps timestamps) when the API response has none', () => {
-      const conversation = makeConversation([makePair(0, 'Q1', 'A1')]);
-
-      const apiData: ClaudeApiConversationResponse = {
-        uuid: 'conv-1',
-        name: 'Test',
-        created_at: '2026-01-01T00:00:00Z',
-        updated_at: '2026-01-01T00:00:00Z',
-        chat_messages: [makeApiMessage('u1', 0, 'human'), makeApiMessage('a1', 1, 'assistant')],
-      };
-
-      const result = ClaudeApiService.enrichConversation(conversation, apiData, toHtml);
-      expect(result.conversation.pairs[0]?.answer.metadata?.artifacts).toBeUndefined();
-      expect(result.conversation.pairs[0]?.question.timestamp).toEqual(
-        new Date('2026-01-01T00:00:00Z')
-      );
-      expect(result.conversation.pairs[0]?.answer.timestamp).toEqual(
-        new Date('2026-01-01T00:00:00Z')
-      );
-      expect(result.warning).toBeUndefined();
-    });
-  });
-
-  describe('enrichConversation() — artifact type label locale (I18N-1)', () => {
-    const originalChrome = globalThis.chrome;
-    afterEach(() => {
-      globalThis.chrome = originalChrome;
-    });
-
-    it('resolves the artifact typeLabel through the locale bundle instead of a hardcoded English word', () => {
-      const de = JSON.parse(
-        readFileSync(resolve(__dirname, '../../../../_locales/de/messages.json'), 'utf-8')
-      ) as Record<string, { message: string }>;
-      globalThis.chrome = {
-        ...originalChrome,
-        i18n: {
-          getUILanguage: () => 'de',
-          getMessage: (key: string) => de[key]?.message ?? '',
-        },
-      } as unknown as typeof chrome;
-
-      const conversation = makeConversation([makePair(0, 'Q1', 'A1')]);
-      const apiData: ClaudeApiConversationResponse = {
-        uuid: 'conv-1',
-        name: 'Test',
-        created_at: '2026-01-01T00:00:00Z',
-        updated_at: '2026-01-01T00:00:00Z',
-        chat_messages: [
-          makeApiMessage('u1', 0, 'human'),
-          makeApiMessage('a1', 1, 'assistant', [artifactContent('Doc', 'content')]),
-        ],
-      };
-
-      const { conversation: enriched } = ClaudeApiService.enrichConversation(
-        conversation,
-        apiData,
-        toHtml
-      );
-
-      expect(enriched.pairs[0]?.answer.metadata?.artifacts?.[0]?.typeLabel).toBe(
-        de.artifactTypeDocument!.message
-      );
-      expect(enriched.pairs[0]?.answer.metadata?.artifacts?.[0]?.typeLabel).not.toBe('Document');
-    });
-  });
-
   describe('pairsFromApi — a question that is only files', () => {
     const originalChrome = globalThis.chrome;
     afterEach(() => {
@@ -628,345 +369,8 @@ describe('ClaudeApiService', () => {
 
       expect(pairs.map((p) => p.question.content)).toEqual([
         'Attached: plan.pdf, photo.png, notes.txt',
-        'Look at this',
+        'Look at this\n\nAttached: map.png',
       ]);
-    });
-  });
-
-  describe('enrichConversation — virtual-scroll windowing (PAR-2)', () => {
-    it('rebuilds the conversation from the API when the DOM only captured a virtual-scroll window', () => {
-      // claude.ai's virtual list only ever mounts ~4 turns; a long
-      // conversation's DOM scrape can be as short as 1 pair while the API
-      // reports the true, full count. The API is authoritative here.
-      const conversation = makeConversation([makePair(0, 'Q1', 'A1')]);
-
-      // Real shape: `text` is EMPTY on every message; content is in blocks.
-      const chatMessages: ClaudeApiChatMessage[] = [];
-      for (let i = 0; i < 11; i++) {
-        chatMessages.push(
-          makeApiMessage(
-            `u${String(i)}`,
-            i * 2,
-            'human',
-            [textBlock(`Question ${String(i)}`)],
-            '2026-01-01T00:00:00Z',
-            '' // live API leaves this empty
-          )
-        );
-        chatMessages.push(
-          makeApiMessage(
-            `a${String(i)}`,
-            i * 2 + 1,
-            'assistant',
-            [
-              thinkingBlock(`SECRET REASONING ${String(i)} must not be exported`),
-              toolUseBlock('web_search'),
-              toolResultBlock({ raw: `tool output ${String(i)} must not be exported` }),
-              textBlock(`Answer ${String(i)}`),
-              ...(i === 5 ? [artifactContent('Doc', 'artifact content')] : []),
-            ],
-            '2026-01-01T00:01:00Z',
-            '' // live API leaves this empty
-          )
-        );
-      }
-
-      const apiData: ClaudeApiConversationResponse = {
-        uuid: 'conv-1',
-        name: 'Test',
-        created_at: '2026-01-01T00:00:00Z',
-        updated_at: '2026-01-01T00:00:00Z',
-        chat_messages: chatMessages,
-      };
-
-      const { conversation: enriched, warning } = ClaudeApiService.enrichConversation(
-        conversation,
-        apiData,
-        toHtml
-      );
-
-      expect(warning).toBeUndefined();
-      expect(enriched.pairs).toHaveLength(11);
-      enriched.pairs.forEach((pair, i) => {
-        expect(pair.question.content).toBe(`Question ${String(i)}`);
-        expect(pair.answer.content).toBe(`Answer ${String(i)}`);
-        // thinking and tool blocks are NOT turn narration and must never leak
-        // into an export.
-        expect(pair.answer.content).not.toContain('SECRET REASONING');
-        expect(pair.answer.content).not.toContain('tool output');
-      });
-      // Artifact recovered for the pair whose assistant message carried one.
-      expect(enriched.pairs[5]?.answer.metadata?.artifacts?.[0]?.content).toBe('artifact content');
-      expect(enriched.pairs[0]?.answer.metadata?.artifacts).toBeUndefined();
-    });
-
-    it('rebuilds an asymmetric conversation without misaligning the answers', () => {
-      // Live audit of a real account (2026-09-03): 8 of 22 conversations
-      // carried one extra assistant message, and the worst case put it
-      // mid-conversation -- sender sequence `H A H A [A] H A H A H A`, 5
-      // questions and 6 answers.
-      //
-      // Two bugs met here. `buildPairsFromApiMessages` zipped humans against
-      // assistants positionally, so that extra reply shifted answers 3-5 onto
-      // the wrong questions; the caller therefore refused to rebuild unless
-      // the two counts matched, which left this conversation exporting the 1
-      // pair the virtual-scroll DOM happened to hold instead of all 5.
-      // Walking in message order is correct for both shapes.
-      const conversation = makeConversation([makePair(0, 'Q1', 'A1')]);
-
-      const seq: ('human' | 'assistant')[] = [
-        'human', // Q0
-        'assistant', // A0
-        'human', // Q1
-        'assistant', // A1
-        'assistant', // orphan: a regenerated reply, belongs to no pair
-        'human', // Q2
-        'assistant', // A2
-        'human', // Q3
-        'assistant', // A3
-        'human', // Q4
-        'assistant', // A4
-      ];
-      let q = 0;
-      let a = 0;
-      let orphaned = false;
-      const chatMessages: ClaudeApiChatMessage[] = seq.map((sender, i) => {
-        if (sender === 'human') {
-          return makeApiMessage(
-            `u${String(q)}`,
-            i,
-            'human',
-            [textBlock(`Question ${String(q++)}`)],
-            '2026-01-01T00:00:00Z',
-            ''
-          );
-        }
-        const isOrphan = i === 4 && !orphaned;
-        if (isOrphan) orphaned = true;
-        return makeApiMessage(
-          `a${String(isOrphan ? 'orphan' : a)}`,
-          i,
-          'assistant',
-          [textBlock(isOrphan ? 'ORPHAN REPLY' : `Answer ${String(a++)}`)],
-          '2026-01-01T00:01:00Z',
-          ''
-        );
-      });
-
-      const apiData: ClaudeApiConversationResponse = {
-        uuid: 'conv-asym',
-        name: 'Asymmetric',
-        created_at: '2026-01-01T00:00:00Z',
-        updated_at: '2026-01-01T00:00:00Z',
-        chat_messages: chatMessages,
-      };
-
-      const { conversation: enriched } = ClaudeApiService.enrichConversation(
-        conversation,
-        apiData,
-        toHtml
-      );
-
-      // All five questions recovered, not the single windowed DOM pair.
-      expect(enriched.pairs).toHaveLength(5);
-      enriched.pairs.forEach((pair, i) => {
-        expect(pair.question.content).toBe(`Question ${String(i)}`);
-        expect(pair.answer.content).toBe(`Answer ${String(i)}`);
-      });
-      // The unpaired regenerated reply is not smuggled into any pair.
-      expect(enriched.pairs.map((p) => p.answer.content)).not.toContain('ORPHAN REPLY');
-    });
-
-    it('gives a turn with only non-text blocks empty content rather than fabricating any', () => {
-      // The live capture had exactly this: an assistant turn whose four blocks
-      // were all thinking/tool_use/tool_result, with no text at all.
-      const conversation = makeConversation([makePair(0, 'Q1', 'A1')]);
-      const chatMessages: ClaudeApiChatMessage[] = [];
-      for (let i = 0; i < 2; i++) {
-        chatMessages.push(makeApiMessage(`u${String(i)}`, i * 2, 'human', [textBlock('Q')]));
-        chatMessages.push(
-          makeApiMessage(
-            `a${String(i)}`,
-            i * 2 + 1,
-            'assistant',
-            i === 1
-              ? [thinkingBlock('only reasoning'), toolUseBlock('repl'), toolResultBlock('out')]
-              : [textBlock('A')]
-          )
-        );
-      }
-
-      const { conversation: enriched } = ClaudeApiService.enrichConversation(
-        conversation,
-        {
-          uuid: 'conv-1',
-          name: 'Test',
-          created_at: '2026-01-01T00:00:00Z',
-          updated_at: '2026-01-01T00:00:00Z',
-          chat_messages: chatMessages,
-        },
-        toHtml
-      );
-
-      expect(enriched.pairs).toHaveLength(2);
-      expect(enriched.pairs[1]?.answer.content).toBe('');
-      expect(enriched.pairs[1]?.answer.content).not.toContain('only reasoning');
-    });
-
-    it('still uses message.text when a payload does populate it', () => {
-      // `text` remains the documented field; it is a fallback, not dead code.
-      const conversation = makeConversation([makePair(0, 'Q1', 'A1')]);
-      const chatMessages: ClaudeApiChatMessage[] = [];
-      for (let i = 0; i < 2; i++) {
-        chatMessages.push(
-          makeApiMessage(`u${String(i)}`, i * 2, 'human', [], '2026-01-01T00:00:00Z', 'from text')
-        );
-        chatMessages.push(
-          makeApiMessage(
-            `a${String(i)}`,
-            i * 2 + 1,
-            'assistant',
-            [],
-            '2026-01-01T00:00:00Z',
-            'answer from text'
-          )
-        );
-      }
-
-      const { conversation: enriched } = ClaudeApiService.enrichConversation(
-        conversation,
-        {
-          uuid: 'conv-1',
-          name: 'Test',
-          created_at: '2026-01-01T00:00:00Z',
-          updated_at: '2026-01-01T00:00:00Z',
-          chat_messages: chatMessages,
-        },
-        toHtml
-      );
-
-      expect(enriched.pairs).toHaveLength(2);
-      expect(enriched.pairs[0]?.question.content).toBe('from text');
-      expect(enriched.pairs[0]?.answer.content).toBe('answer from text');
-    });
-
-    it('does not fabricate a timestamp for an API message with no created_at', () => {
-      const conversation = makeConversation([makePair(0, 'Q1', 'A1')]);
-      const apiData: ClaudeApiConversationResponse = {
-        uuid: 'conv-1',
-        name: 'Test',
-        created_at: '2026-01-01T00:00:00Z',
-        updated_at: '2026-01-01T00:00:00Z',
-        chat_messages: [
-          makeApiMessage('u1', 0, 'human', [], '', 'Q1'),
-          makeApiMessage('a1', 1, 'assistant', [], '2026-01-01T00:02:00Z', 'A1'),
-          makeApiMessage('u2', 2, 'human', [], '2026-01-01T00:03:00Z', 'Q2'),
-          makeApiMessage('a2', 3, 'assistant', [], '2026-01-01T00:04:00Z', 'A2'),
-        ],
-      };
-
-      const { conversation: enriched } = ClaudeApiService.enrichConversation(
-        conversation,
-        apiData,
-        toHtml
-      );
-
-      expect(enriched.pairs).toHaveLength(2);
-      expect(enriched.pairs[0]?.question.timestamp).toBeUndefined();
-      expect(enriched.pairs[0]?.answer.timestamp).toEqual(new Date('2026-01-01T00:02:00Z'));
-    });
-
-    it('leaves the DOM-parsed pairs untouched when the API count does not exceed the DOM count', () => {
-      // Regression guard: rebuilding must only fire when the API genuinely
-      // has more turns than the DOM captured, never when they already agree.
-      const conversation = makeConversation([makePair(0, 'DOM question', 'DOM answer')]);
-      const apiData: ClaudeApiConversationResponse = {
-        uuid: 'conv-1',
-        name: 'Test',
-        created_at: '2026-01-01T00:00:00Z',
-        updated_at: '2026-01-01T00:00:00Z',
-        chat_messages: [
-          makeApiMessage('u1', 0, 'human', [], '2026-01-01T00:00:00Z', 'API question'),
-          makeApiMessage('a1', 1, 'assistant', [], '2026-01-01T00:01:00Z', 'API answer'),
-        ],
-      };
-
-      const { conversation: enriched } = ClaudeApiService.enrichConversation(
-        conversation,
-        apiData,
-        toHtml
-      );
-
-      expect(enriched.pairs).toHaveLength(1);
-      // Content still comes from the DOM scrape — only timestamps/artifacts
-      // are merged in when counts already agree.
-      expect(enriched.pairs[0]?.question.content).toBe('DOM question');
-      expect(enriched.pairs[0]?.answer.content).toBe('DOM answer');
-    });
-  });
-
-  describe('enrichConversation — questions picked in the popup (#431)', () => {
-    const apiData: ClaudeApiConversationResponse = {
-      uuid: 'conv-1',
-      name: 'Test',
-      created_at: '2026-01-01T00:00:00Z',
-      updated_at: '2026-01-01T00:00:00Z',
-      chat_messages: [1, 2, 3, 4].flatMap((n) => [
-        makeApiMessage(`u${n}`, n * 2, 'human', [textBlock(`Question ${n}`)]),
-        makeApiMessage(
-          `a${n}`,
-          n * 2 + 1,
-          'assistant',
-          [textBlock(`Answer ${n}`), ...(n === 4 ? [artifactContent('Doc', 'the document')] : [])],
-          `2026-01-01T00:0${n}:00Z`
-        ),
-      ]),
-    };
-    // The page showed the last two of the four.
-    const page = (selected: boolean[]) =>
-      makeConversation([
-        { ...makePair(0, 'Question 3', 'Answer 3'), selected: selected[0]! },
-        { ...makePair(1, 'Question 4', 'Answer 4'), selected: selected[1]! },
-      ]);
-    const enrich = (selected: boolean[], picked?: 'all' | 'some') =>
-      ClaudeApiService.enrichConversation(page(selected), apiData, toHtml, picked);
-    const exported = (result: ReturnType<typeof enrich>) =>
-      result.conversation.pairs.filter((p) => p.selected).map((p) => p.question.content);
-
-    it('keeps an unticked question out and adds none that was not listed', () => {
-      const result = enrich([false, true], 'some');
-      expect(exported(result)).toEqual(['Question 4']);
-      expect(result.warning).toBe(WARNING_KEYS.LIST_INCOMPLETE);
-      // The ticked pair still gets its artifact and time, matched by question.
-      const answer = result.conversation.pairs[1]?.answer;
-      expect(answer?.metadata?.artifacts?.[0]?.content).toBe('the document');
-      expect(answer?.timestamp).toEqual(new Date('2026-01-01T00:04:00Z'));
-    });
-
-    it('says artifacts are missing when a ticked question cannot be matched', () => {
-      const conversation = page([false, true]);
-      conversation.pairs[1]!.question.content = 'Reworded';
-      const result = ClaudeApiService.enrichConversation(conversation, apiData, toHtml, 'some');
-      expect(result.warning).toBe(WARNING_KEYS.PAIR_MISMATCH);
-      expect(exported(result)).toEqual(['Reworded']);
-    });
-
-    it('adds nothing when the page no longer shows the unticked question', () => {
-      const conversation = makeConversation([makePair(0, 'Question 4', 'Answer 4')]);
-      const result = ClaudeApiService.enrichConversation(conversation, apiData, toHtml, 'some');
-      expect(exported(result)).toEqual(['Question 4']);
-    });
-
-    it('exports the whole chat, and says so, when everything listed is ticked', () => {
-      const result = enrich([true, true], 'all');
-      expect(exported(result)).toHaveLength(4);
-      expect(result.warning).toBe(WARNING_KEYS.LIST_INCOMPLETE);
-    });
-
-    it('exports the whole chat without a warning when no list was shown', () => {
-      const result = enrich([true, true]);
-      expect(exported(result)).toHaveLength(4);
-      expect(result.warning).toBeUndefined();
     });
   });
 
@@ -1009,80 +413,153 @@ describe('ClaudeApiService', () => {
     });
   });
 
-  describe('enrichConversation — timestamps', () => {
-    it('stamps both messages of a pair even when the conversation has no artifacts', () => {
-      const conversation = makeConversation([makePair(0, 'Q', 'A')]);
-      const apiData = {
-        uuid: 'conv-1',
-        name: 'Test conversation',
-        created_at: '2026-07-26T09:31:12Z',
-        updated_at: '2026-07-29T15:02:47Z',
-        chat_messages: [
-          makeApiMessage('u1', 0, 'human', [], '2026-07-26T09:31:12Z'),
-          makeApiMessage('a1', 1, 'assistant', [], '2026-07-26T09:32:40Z'),
-        ],
-      } as ClaudeApiConversationResponse;
+  describe('pairsFromApi — turns', () => {
+    const chat = (
+      messages: ClaudeApiChatMessage[],
+      extra: Partial<ClaudeApiConversationResponse> = {}
+    ): ClaudeApiConversationResponse => ({
+      uuid: 'conv-1',
+      name: 'Test',
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+      chat_messages: messages,
+      ...extra,
+    });
+    const say = (uuid: string, text: string, parent?: string): ClaudeApiChatMessage => ({
+      ...makeApiMessage(uuid, 0, uuid.startsWith('u') ? 'human' : 'assistant', [textBlock(text)]),
+      ...(parent && { parent_message_uuid: parent }),
+    });
+    const read = (data: ClaudeApiConversationResponse): string[][] =>
+      ClaudeApiService.pairsFromApi(data, toHtml).map((pair) => [
+        pair.question.content,
+        pair.answer.content,
+      ]);
 
-      const { conversation: enriched, warning } = ClaudeApiService.enrichConversation(
-        conversation,
-        apiData,
-        toHtml
-      );
-
-      expect(warning).toBeUndefined();
-      expect(enriched.pairs[0]?.question.timestamp).toEqual(new Date('2026-07-26T09:31:12Z'));
-      expect(enriched.pairs[0]?.answer.timestamp).toEqual(new Date('2026-07-26T09:32:40Z'));
+    it('joins a reply that goes on in further messages', () => {
+      const messages = [
+        say('u1', 'Q1'),
+        say('a1', 'Start', 'u1'),
+        say('a2', 'end', 'a1'),
+        say('u2', 'Q2', 'a2'),
+        say('a3', 'A2', 'u2'),
+      ];
+      expect(read(chat(messages, { current_leaf_message_uuid: 'a3' }))).toEqual([
+        ['Q1', 'Start\n\nend'],
+        ['Q2', 'A2'],
+      ]);
     });
 
-    it('leaves the conversation untouched when the human count disagrees with the pairs', () => {
-      const conversation = makeConversation([makePair(0, 'Q', 'A'), makePair(1, 'Q2', 'A2')]);
-      const apiData = {
-        uuid: 'conv-1',
-        name: 'Test conversation',
-        created_at: '2026-07-26T09:31:12Z',
-        updated_at: '2026-07-26T09:31:12Z',
-        chat_messages: [
-          makeApiMessage('u1', 0, 'human'),
-          makeApiMessage('a1', 1, 'assistant'),
-          makeApiMessage('a2', 2, 'assistant'),
-        ],
-      } as ClaudeApiConversationResponse;
-
-      const { conversation: enriched, warning } = ClaudeApiService.enrichConversation(
-        conversation,
-        apiData,
-        toHtml
-      );
-
-      expect(warning).toBeDefined();
-      expect(enriched.pairs[0]?.question.timestamp).toBeUndefined();
-      // Only the human count actually diverges here (1 human vs. 2 assistant vs.
-      // 2 pairs) — the message must report that, not claim both sides are equal.
-      // A locale key (the popup resolves it), not English prose.
-      expect(warning).toBe('warningArtifactsPairMismatch');
+    it('takes the branch last viewed, without the other version of an answer', () => {
+      const messages = [
+        say('u1', 'Q1'),
+        say('a1', 'Old', 'u1'),
+        say('a2', 'New', 'u1'),
+        say('u2', 'Q2', 'a2'),
+        say('a3', 'A2', 'u2'),
+      ];
+      const expected = [
+        ['Q1', 'New'],
+        ['Q2', 'A2'],
+      ];
+      expect(read(chat(messages, { current_leaf_message_uuid: 'a3' }))).toEqual(expected);
+      // Which one was viewed is unknown: one version, not both glued together.
+      expect(read(chat(messages))).toEqual([['Q1', 'Old'], expected[1]]);
     });
 
-    it('ignores an unparseable created_at instead of stamping an Invalid Date', () => {
-      const conversation = makeConversation([makePair(0, 'Q', 'A')]);
-      const apiData = {
-        uuid: 'conv-1',
-        name: 'Test conversation',
-        created_at: '2026-07-26T09:31:12Z',
-        updated_at: '2026-07-26T09:31:12Z',
-        chat_messages: [
-          makeApiMessage('u1', 0, 'human', [], 'not-a-date'),
-          makeApiMessage('a1', 1, 'assistant', [], '2026-07-26T09:32:40Z'),
-        ],
-      } as ClaudeApiConversationResponse;
+    it('ignores the leaf when parent links are missing', () => {
+      const messages = [say('u1', 'Q1'), say('a1', 'A1'), say('u2', 'Q2'), say('a2', 'A2')];
+      expect(read(chat(messages, { current_leaf_message_uuid: 'a2' }))).toHaveLength(2);
+    });
 
-      const { conversation: enriched } = ClaudeApiService.enrichConversation(
-        conversation,
-        apiData,
-        toHtml
+    it('keeps an unanswered question in place and leaves a turn in progress out', () => {
+      const messages = [say('u1', 'Q1'), say('u2', 'Q2'), say('a2', 'A2'), say('u3', 'Q3')];
+      expect(read(chat(messages))).toEqual([
+        ['Q1', ''],
+        ['Q2', 'A2'],
+      ]);
+    });
+
+    it('dates both messages, and invents no date', () => {
+      const bad = { ...say('a1', 'A1'), created_at: 'not a date' };
+      const [pair] = ClaudeApiService.pairsFromApi(chat([say('u1', 'Q1'), bad]), toHtml);
+      expect(pair!.question.timestamp).toEqual(new Date('2026-01-01T00:00:00Z'));
+      expect(pair!.answer).not.toHaveProperty('timestamp');
+    });
+
+    it('keeps artifacts with the message that made them, also under one title', () => {
+      const messages = [
+        say('u1', 'Q1'),
+        makeApiMessage('a1', 1, 'assistant', [
+          artifactContent('Doc', 'first', 'one'),
+          artifactContent('Doc', 'second', 'two'),
+        ]),
+        say('u2', 'Q2'),
+        makeApiMessage('a2', 3, 'assistant', [artifactContent('Doc', 'third')]),
+      ];
+      const contents = ClaudeApiService.pairsFromApi(chat(messages), toHtml).map((pair) =>
+        pair.answer.metadata?.artifacts?.map(({ content }) => content)
       );
+      expect(contents).toEqual([['first', 'second'], ['third']]);
+    });
 
-      expect(enriched.pairs[0]?.question.timestamp).toBeUndefined();
-      expect(enriched.pairs[0]?.answer.timestamp).toEqual(new Date('2026-07-26T09:32:40Z'));
+    it('still reads the documented text field when it is filled', () => {
+      const messages = ['u1', 'a1'].map((uuid) => ({
+        ...say(uuid, 'from a block'),
+        text: `text of ${uuid}`,
+      }));
+      expect(read(chat(messages))).toEqual([['text of u1', 'text of a1']]);
+    });
+
+    it('says when a response lacks the questions, or any answer', () => {
+      expect(ClaudeApiService.isReadable(chat([say('u1', 'Q'), say('a1', 'A')]))).toBe(true);
+      expect(ClaudeApiService.isReadable(chat([say('a1', 'A'), say('a2', 'A')]))).toBe(false);
+      expect(ClaudeApiService.isReadable(chat([say('u1', 'Q')]))).toBe(false);
+      expect(ClaudeApiService.isReadable(chat([]))).toBe(false);
+    });
+  });
+
+  describe('pairsFromApi — pictures and pastes', () => {
+    const ask = (message: Partial<ClaudeApiChatMessage>) =>
+      ClaudeApiService.pairsFromApi(
+        {
+          uuid: 'conv-1',
+          name: 'Test',
+          created_at: '',
+          updated_at: '',
+          chat_messages: [
+            { ...makeApiMessage('u1', 0, 'human'), ...message },
+            makeApiMessage('a1', 1, 'assistant', [textBlock('A')]),
+          ],
+        },
+        toHtml
+      )[0]!.question;
+
+    it('keeps uploaded pictures as pictures', () => {
+      const question = ask({
+        content: [textBlock('Look')],
+        files: [
+          {
+            file_name: 'cat.png',
+            file_kind: 'image',
+            preview_url: '/api/org/files/f1/preview',
+            preview_asset: { image_width: 40, image_height: 30 },
+          },
+        ],
+      });
+      expect(question.content).toBe('Look');
+      expect(question.metadata?.images).toEqual([
+        {
+          src: 'https://claude.ai/api/org/files/f1/preview',
+          alt: 'cat.png',
+          width: 40,
+          height: 30,
+        },
+      ]);
+    });
+
+    it('does not export a question that is one long paste as blank', () => {
+      const attachments = [{ file_name: '', extracted_content: 'The pasted words' }];
+      expect(ask({ attachments }).content).toBe('The pasted words');
     });
   });
 });

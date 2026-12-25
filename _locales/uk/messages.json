@@ -689,10 +689,6 @@
       }
     }
   },
-  "warningArtifactsPairMismatch": {
-    "message": "Вміст артефактів і час повідомлень не ввійшли в експорт: кількість повідомлень на сторінці не збігається з даними Claude, тому їх не вдалося зіставити з потрібними репліками.",
-    "description": "Warning shown when the Claude API message counts do not match the conversation parsed from the page"
-  },
   "warningListIncomplete": {
     "message": "Список запитань показував лише частину цього довгого чату. Якщо всі запитання були позначені, файл містить увесь чат. Якщо ні, він містить лише позначені.",
     "description": "Warning shown when the page held only part of a long Claude chat, so the popup listed only some of its questions"

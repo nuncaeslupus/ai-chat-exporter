@@ -79,5 +79,8 @@ export type {
   ClaudeApiChatMessage,
   ClaudeApiConversationResponse,
   ClaudeApiRequest,
+  ClaudeApiCitation,
+  ClaudeApiFile,
+  ClaudeApiToolResultContent,
 } from './claude-api';
 export { isArtifactContent } from './claude-api';

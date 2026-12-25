@@ -3,17 +3,18 @@
  * Runs on AI chatbot pages to inject export functionality
  */
 
-import { inlineBlobImages } from '../../core/utils/inline-images';
+import { inlineImages } from '../../core/utils/inline-images';
 import { loadDetector } from '../../core/parsers/load-detector';
 import { getExporter } from '../../core/exporters';
 import { FilenameService } from '../../core/services/filename-service';
-import { ClaudeApiService, type EnrichmentResult } from '../../core/services/claude-api-service';
+import { ClaudeApiService } from '../../core/services/claude-api-service';
 import { EXTENSION_NAME, WARNING_KEYS, ERROR_KEYS, MESSAGE_TYPES } from '../../shared/constants';
 import { applyLanguagePreference, getMessage, getUILanguage } from '../../shared/i18n';
 import type { LanguagePreference } from '../../core/types/config';
 import { SelectionService } from '../../core/services/selection-service';
 import { StorageService } from '../../shared/storage';
-import type { Conversation, ExportFormat } from '../../core/types';
+import type { ClaudeApiConversationResponse, Conversation, ExportFormat } from '../../core/types';
+import { platformForUrl } from '../../shared/sites';
 import { escapeHtml, sanitizeHtml } from '../../core/utils/sanitize-html';
 import { escapeHtmlText } from '../../core/exporters/code-highlight';
 import { buildSkeleton, type DriftReport } from '../../core/drift';
@@ -85,7 +86,16 @@ function applySelection(conversation: Conversation, selectedPairIds?: string[]):
 interface PageRead {
   conversation: Conversation;
   warnings?: string[] | undefined;
+  /** What to tell the user about the file: a key of `WARNING_KEYS`. */
+  warning?: string;
+  /** Claude's own data for the chat, when it was read from there. */
+  api?: ClaudeApiConversationResponse;
+  /** Everything listed was ticked in a list that held only what the page showed: take it all. */
+  whole?: boolean;
 }
+
+/** What the user left ticked in the popup's list; undefined when no list was shown. */
+type Picked = 'all' | 'some' | undefined;
 
 /** Loaded on demand: `marked` is only needed for text that comes from an API. */
 async function markdownRenderer(): Promise<MarkdownToHtml> {
@@ -111,6 +121,8 @@ class ContentScript {
   } | null = null;
   /** The last work done in a language; the next waits for it. See `inLanguage`. */
   private reading: Promise<unknown> = Promise.resolve();
+  /** The address the popup's last list was made at, and Claude's data for it, if any. */
+  private listed: { url: string; api: ClaudeApiConversationResponse | undefined } | null = null;
   /** Drift from the most recent parse. Content-free; see `src/core/drift`. */
   private drift: DriftReport | undefined;
 
@@ -127,7 +139,9 @@ class ContentScript {
   async initialize(): Promise<LanguagePreference> {
     const language = await StorageService.getLanguagePreference();
     // Always re-parse for ChatGPT since it's a dynamic SPA
+    const url = window.location.href;
     const parsed = await this.readPage(language);
+    this.listed = { url, api: parsed?.api };
     if (!parsed) {
       // The page no longer has a readable conversation (SPA navigation to a
       // settings/projects view): drop the previous chat, or GET_CONVERSATION
@@ -157,16 +171,82 @@ class ContentScript {
   }
 
   /** Read the page in one language. */
-  private readPage(language: LanguagePreference): Promise<PageRead | null> {
+  private readPage(language: LanguagePreference, picked?: Picked): Promise<PageRead | null> {
     const url = window.location.href;
     const projectId = extractProjectId(url);
     const channelId = extractChannelId(url);
-    if (!projectId && !channelId) return this.inLanguage(language, () => this.parseConversation());
+    if (!projectId && !channelId) {
+      return platformForUrl(url) === 'claude' && !url.startsWith(CLAUDE_CODE_PAGE)
+        ? this.readClaudeChat(url, language, picked)
+        : this.inLanguage(language, () => this.parseConversation());
+    }
     return this.readProject(url, language, (stop) =>
       projectId
         ? this.loadClaudeProject(projectId, url, stop)
         : this.loadClaudeChannel(channelId ?? '', url, stop)
     );
+  }
+
+  /**
+   * A Claude chat, from Claude's own API: the page mounts only a few turns of a
+   * long one. The page is the fallback, and the user is told, because it holds
+   * neither artifact contents nor message dates.
+   *
+   * The two word a question differently, and a picked question is found again
+   * by its text. So an export reads from where the popup's list came from.
+   */
+  private async readClaudeChat(
+    url: string,
+    language: LanguagePreference,
+    picked: Picked
+  ): Promise<PageRead | null> {
+    const list = picked && this.listed?.url === url ? this.listed : null;
+    const listedFromPage = list !== null && !list.api;
+    // Its unticked questions could not be told apart in the API's answer.
+    const pageOnly = listedFromPage && picked === 'some';
+
+    const fetched = pageOnly ? WARNING_KEYS.IDS_MISSING : await this.fetchClaudeChat(url);
+    // When Claude does not answer now, what it answered for the list still holds.
+    const api = typeof fetched === 'string' ? list?.api : fetched;
+    if (api) {
+      const parser = (await loadDetector())();
+      const toHtml = await markdownRenderer();
+      return this.inLanguage(language, () => {
+        this.drift = undefined;
+        const model = parser?.getModel() ?? api.model;
+        const pairs = ClaudeApiService.pairsFromApi(api, toHtml);
+        return {
+          conversation: {
+            id: api.uuid,
+            title:
+              api.name || parser?.getTitle() || getMessage('defaultConversationTitle', 'Claude'),
+            platform: 'claude' as const,
+            pairs: SelectionService.assignStableIds(pairs),
+            url,
+            exportedAt: new Date(),
+            ...(model && { model }),
+          },
+          api,
+          ...(listedFromPage && { whole: true }),
+        };
+      });
+    }
+
+    const read = await this.inLanguage(language, () => this.parseConversation());
+    return read && { ...read, ...(typeof fetched === 'string' && { warning: fetched }) };
+  }
+
+  /** The chat as Claude's API has it, or the warning that says why not. */
+  private async fetchClaudeChat(url: string): Promise<ClaudeApiConversationResponse | string> {
+    try {
+      const ids = await ClaudeApiService.extractIdsFromPage(url, document);
+      if (!ids) return WARNING_KEYS.IDS_MISSING;
+      const api = await ClaudeApiService.fetchConversationData(ids);
+      return api && ClaudeApiService.isReadable(api) ? api : WARNING_KEYS.FETCH_FAILED;
+    } catch (error) {
+      console.warn(`[${EXTENSION_NAME}] Failed to read the chat from Claude's API:`, error);
+      return WARNING_KEYS.FETCH_FAILED;
+    }
   }
 
   /**
@@ -394,7 +474,7 @@ class ContentScript {
    * Export the conversation.
    *
    * Resolves with a user-facing warning when the export completed but is
-   * degraded (see `enrichClaudeConversation`), or `undefined` when it is
+   * degraded (see `WARNING_KEYS`), or `undefined` when it is
    * complete. Failures throw.
    */
   async handleExport(request: ExportRequest): Promise<string | undefined> {
@@ -426,7 +506,7 @@ class ContentScript {
   }
 
   /**
-   * The parse → select → (Claude enrich) → exporter sequence shared by
+   * The read → select → exporter sequence shared by
    * `handleExport` and `handlePrint`, so a fix to warning precedence or the
    * selection guard is made once. Throws locale error keys; the callers own
    * logging and cleanup.
@@ -450,7 +530,8 @@ class ContentScript {
     // translated note. So read the page in the language the list was made in,
     // even when the setting changed since.
     const language = listLanguage ?? (await StorageService.getLanguagePreference());
-    const parsed = await this.readPage(language);
+    const picked = selectedPairIds && (allPairsSelected ? 'all' : 'some');
+    const parsed = await this.readPage(language, picked);
 
     if (!parsed) {
       console.error(`[${EXTENSION_NAME}] No conversation available`);
@@ -464,7 +545,7 @@ class ContentScript {
     // Stamped now, not at parse time: the file name carries the time, and a
     // cached project parse would otherwise name two exports alike.
     let conversation = {
-      ...applySelection(parsed.conversation, selectedPairIds),
+      ...applySelection(parsed.conversation, parsed.whole ? undefined : selectedPairIds),
       ...(title && { title }),
       exportedAt: new Date(),
     };
@@ -473,23 +554,16 @@ class ContentScript {
     // enrichment and the format-level warning below describe the file more
     // specifically and take precedence if they also fire (see the `??`
     // fallbacks below, which preserve this instead of clobbering it).
-    let warning: string | undefined = parsed.warnings?.length
-      ? WARNING_KEYS.PARSER_CONTENT
-      : undefined;
+    let warning: string | undefined =
+      parsed.warning ?? (parsed.warnings?.length ? WARNING_KEYS.PARSER_CONTENT : undefined);
+
+    if (parsed.whole && conversation.pairs.length > (selectedPairIds?.length ?? 0)) {
+      warning = WARNING_KEYS.LIST_INCOMPLETE;
+    }
 
     // Check if we have any pairs to export
     if (conversation.pairs.length === 0) {
       throw new Error(ERROR_KEYS.NOTHING_TO_EXPORT);
-    }
-
-    // Enrich Claude conversations with API data (artifacts content)
-    if (conversation.platform === 'claude' && !extractProjectId(conversation.url)) {
-      const chat = conversation;
-      const enrichment = await this.inLanguage(language, () =>
-        this.enrichClaudeConversation(chat, selectedPairIds && (allPairsSelected ? 'all' : 'some'))
-      );
-      conversation = enrichment.conversation;
-      warning = enrichment.warning ?? warning;
     }
 
     // Grok keeps cited pages, diagram sources and times off the page.
@@ -519,7 +593,7 @@ class ContentScript {
 
     // Get export options from preferences
     const prefs = await StorageService.getUserPreferences();
-    const readyPairs = await inlineBlobImages(pairsToExport, format);
+    const readyPairs = await inlineImages(pairsToExport, format);
     // The exporters run here, so this is what decides the language of the
     // file itself — role names, section headings, dates. Applied per call
     // rather than once at injection: a content script outlives the setting
@@ -542,55 +616,6 @@ class ContentScript {
     warning = exported.warning ?? warning;
 
     return { result: { blob: exported.blob }, conversation, prefs, exporter, warning };
-  }
-
-  /**
-   * Enrich Claude conversation with artifact content from API.
-   *
-   * Every path that skips enrichment returns a `warning`: the export still
-   * succeeds, but it is missing artifact contents (and Claude's real
-   * per-message timestamps) and the user has to be told — a console log alone
-   * leaves them with a silently degraded file. `warning` is a locale key, not
-   * prose — the popup resolves it with `getMessage()` and decides whether
-   * Retry can help from the key itself (see `RETRYABLE_WARNING_KEYS`).
-   */
-  private async enrichClaudeConversation(
-    conversation: Conversation,
-    picked: 'all' | 'some' | undefined
-  ): Promise<EnrichmentResult> {
-    if (conversation.url.startsWith(CLAUDE_CODE_PAGE)) {
-      // A project transcript (claude.ai/code/...) is not a chat-API
-      // conversation: there is nothing to enrich, so nothing was left out.
-      // Saying "artifacts were left out, reload" here was simply untrue.
-      return { conversation };
-    }
-    try {
-      const ids = await ClaudeApiService.extractIdsFromPage(conversation.url, document);
-
-      if (!ids) {
-        // The page itself is missing what enrichment needs (e.g. no
-        // organization id) — retrying the same export won't change that.
-        return { conversation, warning: WARNING_KEYS.IDS_MISSING };
-      }
-
-      const apiData = await ClaudeApiService.fetchConversationData(ids);
-
-      if (!apiData) {
-        // The API call itself failed — plausibly a one-off network issue.
-        return { conversation, warning: WARNING_KEYS.FETCH_FAILED };
-      }
-
-      return ClaudeApiService.enrichConversation(
-        conversation,
-        apiData,
-        await markdownRenderer(),
-        picked
-      );
-    } catch (error) {
-      console.warn(`[${EXTENSION_NAME}] Failed to enrich Claude conversation:`, error);
-      // Export the un-enriched conversation, but say so.
-      return { conversation, warning: WARNING_KEYS.FETCH_FAILED };
-    }
   }
 
   private downloadFile(blob: Blob, filename: string): void {

@@ -689,10 +689,6 @@
       }
     }
   },
-  "warningArtifactsPairMismatch": {
-    "message": "Yapıt içerikleri ve mesaj saatleri dışa aktarmaya eklenmedi: sayfadaki mesaj sayısı Claude'un bildirdiğiyle uyuşmuyor, bu yüzden doğru sıraya eşlenemediler.",
-    "description": "Warning shown when the Claude API message counts do not match the conversation parsed from the page"
-  },
   "warningListIncomplete": {
     "message": "Soru listesi bu uzun sohbetin yalnızca bir bölümünü gösterdi. Tüm sorular işaretliyse dosyada sohbetin tamamı vardır. Değilse yalnızca işaretli olanlar vardır.",
     "description": "Warning shown when the page held only part of a long Claude chat, so the popup listed only some of its questions"

@@ -689,10 +689,6 @@
       }
     }
   },
-  "warningArtifactsPairMismatch": {
-    "message": "导出中省略了 Artifact 内容和消息时间：页面上的消息数量与 Claude 报告的不一致，因此无法对应到正确的轮次。",
-    "description": "Warning shown when the Claude API message counts do not match the conversation parsed from the page"
-  },
   "warningListIncomplete": {
     "message": "问题列表只显示了这个长对话的一部分。如果所有问题都已勾选，文件包含整个对话；否则只包含已勾选的问题。",
     "description": "Warning shown when the page held only part of a long Claude chat, so the popup listed only some of its questions"

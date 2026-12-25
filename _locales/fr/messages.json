@@ -689,10 +689,6 @@
       }
     }
   },
-  "warningArtifactsPairMismatch": {
-    "message": "Le contenu des artefacts et l'heure des messages ont été omis de cet export : le nombre de messages de la page ne correspond pas à celui indiqué par Claude, ils n'ont donc pas pu être associés au bon tour.",
-    "description": "Warning shown when the Claude API message counts do not match the conversation parsed from the page"
-  },
   "warningListIncomplete": {
     "message": "La liste des questions ne montrait qu'une partie de cette longue discussion. Si toutes les questions étaient cochées, le fichier contient la discussion entière. Sinon, il contient seulement celles qui étaient cochées.",
     "description": "Warning shown when the page held only part of a long Claude chat, so the popup listed only some of its questions"
