@@ -128,6 +128,14 @@ reviewer (Settings > Environments). GitHub sends the owner a notification; one c
 "Review deployments" approves all stores at once. Without that reviewer the build job
 stops at its first step.
 
+**If a store fails**, the others still go ahead. Use "Re-run failed jobs" (never a new
+run: the version is already tagged). It submits to every store again, so one that
+already has the version is expected to refuse it: check that this is the error shown.
+
+**What the approval does not cover:** the store secrets are repository secrets, shared
+with `store-status.yml` and `amo-previews.yml`, so a workflow on any branch can read
+them. To close that, move them to environments limited to `main`.
+
 The store listings are not part of it: for Chrome run
 `scripts/cws-listing.mjs` (step 3 below), for Firefox paste the text in the
 dashboard. The manual steps below remain the fallback.
@@ -180,7 +188,7 @@ git push origin v${VERSION}
 1. Go to https://github.com/nuncaeslupus/ai-chat-exporter/releases
 2. Draft new release with tag `v{VERSION}`
 3. Describe changes
-4. Attach three packages
+4. Attach three packages (a release made by hand is not signed)
 5. Publish
 
 ## Troubleshooting

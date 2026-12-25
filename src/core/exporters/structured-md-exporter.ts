@@ -396,12 +396,13 @@ export class StructuredMarkdownExporter extends BaseExporter {
         }
 
         // No markdown syntax plays video or audio, so link it with a label.
-        case 'media':
-          lines.push(
-            `[${escapeInline(this.mediaLabel(block), true)}](${escapeAddress(block.url)})`
-          );
+        case 'media': {
+          const label = escapeInline(this.mediaLabel(block), true);
+          const url = safeUrl(block.url);
+          lines.push(url ? `[${label}](${escapeAddress(url)})` : label);
           lines.push('');
           break;
+        }
 
         case 'table':
           lines.push(...this.renderTable(block));

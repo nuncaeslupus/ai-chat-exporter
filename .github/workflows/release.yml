@@ -116,28 +116,39 @@ jobs:
           name: release
           path: release
 
+      # From here on a step that fails does not stop the other stores, and
+      # "Re-run failed jobs" tries them all again: a store that already has this
+      # version is expected to refuse it, which leaves its step red.
       - name: Tag and GitHub release
+        id: release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          draft="$(gh release view "v$V" --json isDraft --jq .isDraft 2>/dev/null || true)"
+          if [ "$draft" = false ]; then
+            echo "Release v$V exists already (a re-run)."
+            exit 0
+          fi
+          # A draft is what an upload that was cut off leaves behind.
+          if [ "$draft" = true ]; then gh release delete "v$V" --yes; fi
           gh release create "v$V" release/*.zip release/*.sigstore.json \
             --target "$GITHUB_SHA" --title "v$V" --notes-file release/notes.md
 
       - name: Chrome Web Store
-        if: inputs.stores
+        if: ${{ !cancelled() && inputs.stores && steps.release.outcome == 'success' }}
         env:
           CWS_SERVICE_ACCOUNT_JSON: ${{ secrets.CWS_SERVICE_ACCOUNT_JSON }}
         run: node build/cws-publish.cjs "release/ai-chat-exporter-v$V-chrome.zip"
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        if: inputs.stores
+        if: ${{ !cancelled() && inputs.stores && steps.release.outcome == 'success' }}
       - name: Install the Firefox submission tool
-        if: inputs.stores
+        if: ${{ !cancelled() && inputs.stores && steps.release.outcome == 'success' }}
         working-directory: build/publish-tools
         run: pnpm install --frozen-lockfile --ignore-workspace --ignore-scripts
 
       - name: Firefox Add-ons
-        if: inputs.stores
+        if: ${{ !cancelled() && inputs.stores && steps.release.outcome == 'success' }}
         env:
           WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
           WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
@@ -147,7 +158,7 @@ jobs:
             --upload-source-code "release/ai-chat-exporter-v$V-source.zip" --approval-timeout 0
 
       - name: Firefox Add-ons listing translations
-        if: inputs.stores
+        if: ${{ !cancelled() && inputs.stores && steps.release.outcome == 'success' }}
         continue-on-error: true
         env:
           WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
@@ -156,7 +167,7 @@ jobs:
 
       - name: Edge Add-ons
         # Skips itself until the EDGE_* secrets exist (docs/store/edge.md).
-        if: inputs.stores
+        if: ${{ !cancelled() && inputs.stores && steps.release.outcome == 'success' }}
         env:
           EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
           EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
@@ -164,7 +175,7 @@ jobs:
         run: node build/edge-publish.cjs "release/ai-chat-exporter-v$V-chrome.zip"
 
       - name: Re-record the README demo GIF
-        if: github.event_name != 'pull_request'
+        if: ${{ !cancelled() && steps.release.outcome == 'success' }}
         # A release made with GITHUB_TOKEN fires no `release` event, so start demo.yml directly.
         env:
           GH_TOKEN: ${{ github.token }}

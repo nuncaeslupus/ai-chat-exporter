@@ -60,8 +60,8 @@ describe('link addresses in every format', () => {
     '%s keeps web links and gives other schemes as plain text',
     async (format) => {
       const conv = conversation();
-      // Sources are printed as visible text in some formats; links only here.
-      if (format !== 'md') delete conv.pairs[0]!.answer.metadata;
+      // PDF, Word and plain text print a source's address as text, never as a link.
+      if (['pdf', 'docx', 'txt'].includes(format)) delete conv.pairs[0]!.answer.metadata;
       const output = await exported(format, conv);
 
       expect(output).toContain('https://good.example/page');
@@ -74,6 +74,33 @@ describe('link addresses in every format', () => {
     const output = await exported('md', conversation());
     expect(output).toContain('[Good source](https://good.example/source)');
     expect(output).toContain('- Odd source');
+  });
+
+  it('md and json name a clip but not its refused address', async () => {
+    const conv = conversation();
+    const answer = conv.pairs[0]!.answer;
+    answer.metadata = {
+      media: [
+        { kind: 'video', src: 'javascript:run(1)', alt: 'Odd clip' },
+        { kind: 'video', src: 'https://good.example/clip.mp4', alt: 'Good clip' },
+      ],
+    };
+    const md = await exported('md', conv);
+    expect(md).toContain('Odd clip');
+    expect(md).toContain('(https://good.example/clip.mp4)');
+    expect(md).not.toMatch(REFUSED);
+
+    const json = await exported('json', conv);
+    expect(json).toContain('Odd clip');
+    expect(json).toContain('https://good.example/clip.mp4');
+    expect(json).not.toMatch(REFUSED);
+  });
+
+  it('json keeps a picture that is held in the file itself', async () => {
+    const conv = conversation();
+    const src = 'data:image/png;base64,iVBORw0KGgo=';
+    conv.pairs[0]!.answer.metadata = { media: [{ kind: 'image', src }] };
+    expect(await exported('json', conv)).toContain(src);
   });
 
   it('a linked picture keeps no refused address', () => {
