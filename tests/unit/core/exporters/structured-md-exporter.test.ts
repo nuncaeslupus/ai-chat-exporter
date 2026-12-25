@@ -411,7 +411,7 @@ describe('EXP-3: Markdown structural escaping', () => {
     it('keeps the text and address of a link with brackets in them', async () => {
       const url = 'https://example.com/Foo_(bar)?a=1&copy;=2)';
       const { html } = await visible(
-        `<p>wow!<a href="${url.replace('&', '&amp;')}">see [1] *here* a\\] b</a></p>`
+        `<p>wow!<a href="${url.replaceAll('&', '&amp;')}">see [1] *here* a\\] b</a></p>`
       );
       const link = html.querySelector('a');
       expect(link?.textContent).toBe('see [1] *here* a\\] b');
