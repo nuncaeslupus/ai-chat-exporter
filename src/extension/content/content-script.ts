@@ -93,6 +93,12 @@ function applySelection(conversation: Conversation, selectedPairIds?: string[]):
   };
 }
 
+/** What one read of the page gives. */
+interface PageRead {
+  conversation: Conversation;
+  warnings?: string[] | undefined;
+}
+
 /** Loaded on demand: `marked` is only needed for text that comes from an API. */
 async function markdownRenderer(): Promise<MarkdownToHtml> {
   const { loadMarkdownToSafeHtml } = await import('../../core/utils/markdown-to-html');
@@ -106,11 +112,14 @@ class ContentScript {
   private conversation: Conversation | null = null;
   private projectCache: {
     url: string;
-    language: LanguagePreference;
+    /** When the load finished; Infinity until then, so a second reader joins it. */
     at: number;
-    result: Promise<{ conversation: Conversation; warnings?: string[] } | null>;
+    /** The fetched project, still without labels: `null` when it failed. */
+    load: Promise<(() => PageRead) | null>;
+    /** The last conversation built from it, and the language of its labels. */
+    built?: { language: LanguagePreference; read: PageRead };
   } | null = null;
-  /** The last page read; the next waits for it. See `readPage`. */
+  /** The last work done in a language; the next waits for it. See `inLanguage`. */
   private reading: Promise<unknown> = Promise.resolve();
   /** Drift from the most recent parse. Content-free; see `src/core/drift`. */
   private drift: DriftReport | undefined;
@@ -143,17 +152,65 @@ class ContentScript {
   }
 
   /**
-   * `parseConversation` in one language: the parsers write notes of their own
+   * Run `work` with `language` loaded: the parsers write notes of their own
    * into the text, such as "[Uploaded images: ...]". One at a time, because the
    * loaded language is shared and a page can take seconds to read.
    */
-  private readPage(language: LanguagePreference): ReturnType<ContentScript['parseConversation']> {
-    const read = this.reading.then(async () => {
+  private inLanguage<T>(language: LanguagePreference, work: () => T | Promise<T>): Promise<T> {
+    const done = this.reading.then(async () => {
       await applyLanguagePreference(language);
-      return this.parseConversation(language);
+      return work();
     });
-    this.reading = read.catch(() => undefined);
-    return read;
+    this.reading = done.catch(() => undefined);
+    return done;
+  }
+
+  /** Read the page in one language. */
+  private readPage(language: LanguagePreference): Promise<PageRead | null> {
+    const url = window.location.href;
+    const projectId = extractProjectId(url);
+    const channelId = extractChannelId(url);
+    if (!projectId && !channelId) return this.inLanguage(language, () => this.parseConversation());
+    return this.readProject(url, language, () =>
+      projectId
+        ? this.loadClaudeProject(projectId, url)
+        : this.loadClaudeChannel(channelId ?? '', url)
+    );
+  }
+
+  /**
+   * A whole project, fetched once for the list and its export. Only building
+   * the conversation waits its turn in `inLanguage`: the fetch can take
+   * minutes, and another chat opened meanwhile must still be readable.
+   */
+  private async readProject(
+    url: string,
+    language: LanguagePreference,
+    fetchProject: () => Promise<(() => PageRead) | null>
+  ): Promise<PageRead | null> {
+    let cache = this.projectCache;
+    if (cache?.url !== url || Date.now() - cache.at > PROJECT_CACHE_MS) {
+      cache = { url, at: Infinity, load: fetchProject() };
+      this.projectCache = cache;
+    }
+    const project = cache;
+    let build: (() => PageRead) | null = null;
+    try {
+      build = await project.load;
+    } finally {
+      // A failed fetch must not be served from the cache on the next try.
+      if (!build && this.projectCache === project) this.projectCache = null;
+    }
+    if (!build) return null;
+    if (project.at === Infinity) project.at = Date.now();
+    const buildProject = build;
+    return this.inLanguage(language, () => {
+      this.drift = undefined;
+      if (project.built?.language !== language) {
+        project.built = { language, read: buildProject() };
+      }
+      return project.built.read;
+    });
   }
 
   /**
@@ -168,32 +225,7 @@ class ContentScript {
    * (D-39) rides along the same return value for the same reason — a second
    * instance field would reintroduce that race for parser warnings instead.
    */
-  private async parseConversation(language: LanguagePreference): Promise<{
-    conversation: Conversation;
-    warnings?: string[] | undefined;
-  } | null> {
-    const projectId = extractProjectId(window.location.href);
-    const channelId = extractChannelId(window.location.href);
-    if (projectId || channelId) {
-      this.drift = undefined;
-      const url = window.location.href;
-      if (
-        this.projectCache?.url !== url ||
-        this.projectCache.language !== language ||
-        Date.now() - this.projectCache.at > PROJECT_CACHE_MS
-      ) {
-        const result = projectId
-          ? this.parseClaudeProject(projectId, url)
-          : this.parseClaudeChannel(channelId ?? '', url);
-        this.projectCache = { url, language, at: Date.now(), result };
-        // A failed fetch must not be served from the cache on the next try.
-        void result.then((value) => {
-          if (!value && this.projectCache?.result === result) this.projectCache = null;
-        });
-      }
-      return this.projectCache.result;
-    }
-
+  private async parseConversation(): Promise<PageRead | null> {
     const parser = (await loadDetector())();
     if (!parser) {
       this.drift = undefined;
@@ -217,21 +249,25 @@ class ContentScript {
   }
 
   /**
-   * A whole classic Claude project as one conversation, read from the API:
+   * Fetch a whole classic Claude project; the result builds the conversation
+   * from it, in the language loaded at that moment. It comes from the API:
    * the project page itself holds no turns to parse. A chat that fails to
    * load is left out and reported as a warning rather than failing the rest.
    */
-  private async parseClaudeProject(
+  private async loadClaudeProject(
     projectId: string,
     url: string
-  ): Promise<{ conversation: Conversation; warnings?: string[] } | null> {
+  ): Promise<(() => PageRead) | null> {
     const organizationId = await ClaudeApiService.organizationIdFor(document);
     if (!organizationId) return null;
     const summary = await ClaudeApiService.fetchProject({ organizationId, projectId });
     if (!summary) return null;
     const toHtml = await markdownRenderer();
 
-    const chats: ClaudeProjectChat[] = [];
+    const loaded: {
+      name: string;
+      data: Parameters<typeof ClaudeApiService.pairsFromApi>[0] | null;
+    }[] = [];
     const warnings: string[] = [];
     this.projectLoadCancelled = false;
     // ponytail: one chat at a time, to stay a polite client of claude.ai; a
@@ -251,17 +287,30 @@ class ContentScript {
         organizationId,
         conversationId: chat.uuid,
       });
-      const pairs = data ? ClaudeApiService.pairsFromApi(data, toHtml) : [];
-      if (pairs.length > 0) {
-        chats.push({ name: chat.name, pairs });
-      } else {
-        // A failed fetch, or a chat the API returns without its questions
-        // (seen live 2026-12-18 on chats created after the hub rebuild).
-        warnings.push(`A chat in this project could not be read`);
-      }
+      loaded.push({ name: chat.name, data });
     }
 
-    const conversation = buildProjectConversation(summary, chats, url);
+    return () => {
+      const chats: ClaudeProjectChat[] = [];
+      const unread: string[] = [];
+      for (const { name, data } of loaded) {
+        const pairs = data ? ClaudeApiService.pairsFromApi(data, toHtml) : [];
+        if (pairs.length > 0) {
+          chats.push({ name, pairs });
+        } else {
+          // A failed fetch, or a chat the API returns without its questions
+          // (seen live 2026-12-18 on chats created after the hub rebuild).
+          unread.push(`A chat in this project could not be read`);
+        }
+      }
+      return this.projectRead(buildProjectConversation(summary, chats, url), [
+        ...unread,
+        ...warnings,
+      ]);
+    };
+  }
+
+  private projectRead(conversation: Conversation, warnings: string[]): PageRead {
     return {
       conversation: {
         ...conversation,
@@ -276,10 +325,10 @@ class ContentScript {
    * every thread, read from the API one thread at a time with the same
    * progress and Stop as a classic project.
    */
-  private async parseClaudeChannel(
+  private async loadClaudeChannel(
     channelId: string,
     url: string
-  ): Promise<{ conversation: Conversation; warnings?: string[] } | null> {
+  ): Promise<(() => PageRead) | null> {
     // Every page of one list; null when any page fails.
     const readAll = async (
       request: Omit<Parameters<typeof ClaudeApiService.fetchChannel>[0], 'channelId'>
@@ -310,7 +359,7 @@ class ContentScript {
     if (!main) return null;
 
     const warnings: string[] = [];
-    const threads: ClaudeChannelThread[] = [];
+    const loaded: { root: ChannelMessage; index: number; messages: ChannelMessage[] }[] = [];
     const ordered = [...(roots ?? [])].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     if (!roots) warnings.push('The threads of this project could not be read');
     this.projectLoadCancelled = false;
@@ -324,27 +373,26 @@ class ContentScript {
         ?.catch(() => undefined);
       const messages = await readAll({ threadId: root.id });
       if (messages) {
-        threads.push({
-          title: threadTitle(root, done),
-          pairs: pairsFromChannelMessages(messages, toHtml),
-        });
+        loaded.push({ root, index: done, messages });
       } else {
         warnings.push('A thread in this project could not be read');
       }
     }
 
-    const conversation = buildChannelConversation(
-      info?.name ?? '',
-      pairsFromChannelMessages(main, toHtml),
-      threads,
-      url
-    );
-    return {
-      conversation: {
-        ...conversation,
-        pairs: SelectionService.assignStableIds(conversation.pairs),
-      },
-      ...(warnings.length > 0 && { warnings }),
+    return () => {
+      const threads: ClaudeChannelThread[] = loaded.map(({ root, index, messages }) => ({
+        title: threadTitle(root, index),
+        pairs: pairsFromChannelMessages(messages, toHtml),
+      }));
+      return this.projectRead(
+        buildChannelConversation(
+          info?.name ?? '',
+          pairsFromChannelMessages(main, toHtml),
+          threads,
+          url
+        ),
+        warnings
+      );
     };
   }
 
