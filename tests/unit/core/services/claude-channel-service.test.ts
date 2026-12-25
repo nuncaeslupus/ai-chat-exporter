@@ -6,8 +6,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildChannelConversation,
-  cardMarkdown,
   extractChannelId,
+  messageText,
   pairsFromChannelMessages,
   threadTitle,
   toChannelPage,
@@ -208,16 +208,22 @@ describe('cards', () => {
     },
   };
 
+  /** The card as the worker sends it and the page prints it. */
+  const printed = (card: object): string =>
+    messageText(
+      toChannelPage({ data: [{ id: 'c', server_notice: true, body: JSON.stringify(card) }] })
+        .messages[0]!
+    );
+  const empty = { kind: 'widget', widget: 'card' };
+
   it('prints a decision card as its question, options and the chosen one', () => {
-    // Test i18n returns the key; the label is what matters here.
-    expect(cardMarkdown(decision)).toMatch(/^Plant the tulips now\?\n\n- Yes\n- Wait\n\n/);
+    expect(printed(decision)).toBe('Plant the tulips now?\n\n- Yes\n- Wait\n\nChosen: Wait');
   });
 
   it('prints any other card as its block texts, or a placeholder', () => {
     expect(
-      cardMarkdown({
-        kind: 'widget',
-        widget: 'card',
+      printed({
+        ...empty,
         input: {
           blocks: [
             { type: 'context', text: 'Checklist' },
@@ -226,8 +232,25 @@ describe('cards', () => {
         },
       })
     ).toBe('Checklist\n\nWater the beds');
-    expect(cardMarkdown({ kind: 'widget', widget: 'card', text: 'Only text' })).toBe('Only text');
-    expect(cardMarkdown({ kind: 'widget', widget: 'card' })).toBe('[Card]');
+    expect(printed({ ...empty, text: 'Only text' })).toBe('Only text');
+    expect(printed(empty)).toBe('[Card]');
+  });
+
+  it('labels a card in the language of the page, not of the worker that fetched it', () => {
+    const { messages } = toChannelPage({
+      data: [decision, empty].map((card, i) => ({
+        id: `c${String(i)}`,
+        created_at: `2026-12-18T10:0${String(i)}:00Z`,
+        server_notice: true,
+        body: JSON.stringify(card),
+      })),
+    });
+    useLocaleMessages('es');
+    const [pair] = pairsFromChannelMessages(messages, toHtml);
+    useLocaleMessages();
+    expect(pair?.answer.content).toContain('- Wait\n\nElegido: Wait');
+    expect(pair?.answer.content).toContain('[Tarjeta]');
+    expect(pair?.answer.htmlContent).toContain('[Tarjeta]');
   });
 
   it('keeps cards from the API as text and the thread title from its session', () => {

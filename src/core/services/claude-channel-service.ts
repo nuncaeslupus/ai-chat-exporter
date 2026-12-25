@@ -8,7 +8,7 @@
  */
 
 import type { Conversation, QAPair } from '../types';
-import { getMessage } from '../../shared/i18n';
+import { getMessage, getUILanguage } from '../../shared/i18n';
 import { escapeHtml } from '../utils/sanitize-html';
 
 /** One project message, already stripped to what the export uses. */
@@ -22,6 +22,8 @@ export interface ChannelMessage {
   /** Markdown; empty for a message that is only files. */
   body: string;
   files: string[];
+  /** Set on a card; `chosen` is the option picked, when it was a decision. */
+  card?: { chosen: string };
   /** The thread's own title (its session's), when the API gives one. */
   title?: string;
 }
@@ -53,10 +55,11 @@ const str = (value: unknown): string => (typeof value === 'string' ? value : '')
 
 /**
  * A card notice (`{"kind":"widget","widget":"card",...}`) as markdown: a
- * decision card's question, its options and the one chosen; any other card's
- * block texts; `[${getMessage('projectCard')}]` when nothing readable is left. Never the raw JSON.
+ * decision card's question and options, or any other card's block texts. Never
+ * the raw JSON. The labels are left to `messageText`: this runs in the service
+ * worker, which does not know the language the user chose.
  */
-export function cardMarkdown(card: Record<string, unknown>): string {
+export function readCard(card: Record<string, unknown>): { body: string; chosen: string } {
   const answered = (card.answers_decision ?? {}) as {
     decision?: { question?: unknown; options?: unknown };
     outcome?: { label?: unknown };
@@ -66,20 +69,23 @@ export function cardMarkdown(card: Record<string, unknown>): string {
     const options = (Array.isArray(answered.decision?.options) ? answered.decision.options : [])
       .map((o) => str((o as { label?: unknown } | null)?.label))
       .filter(Boolean);
-    const chosen = str(answered.outcome?.label);
-    return [
-      question,
-      options.map((o) => `- ${o}`).join('\n'),
-      chosen && getMessage('cardChosen', chosen),
-    ]
-      .filter(Boolean)
-      .join('\n\n');
+    return {
+      body: [question, options.map((o) => `- ${o}`).join('\n')].filter(Boolean).join('\n\n'),
+      chosen: str(answered.outcome?.label),
+    };
   }
   const blocks = ((card.input as { blocks?: unknown } | undefined)?.blocks ?? []) as unknown[];
   const texts = (Array.isArray(blocks) ? blocks : [])
     .map((b) => str((b as { text?: unknown } | null)?.text))
     .filter(Boolean);
-  return texts.join('\n\n') || str(card.text) || `[${getMessage('projectCard')}]`;
+  return { body: texts.join('\n\n') || str(card.text), chosen: '' };
+}
+
+/** A message's markdown, with a card's labels in the chosen language. */
+export function messageText({ body, card }: ChannelMessage): string {
+  if (!card) return body;
+  if (!body) return `[${getMessage('projectCard')}]`;
+  return card.chosen ? `${body}\n\n${getMessage('cardChosen', card.chosen)}` : body;
 }
 
 /** The card inside a notice body, or null for any other notice. */
@@ -103,7 +109,8 @@ export function toChannelPage(response: unknown): ChannelPage {
     .map((m) => {
       // A card is conversation (a question put to the person), unlike the
       // other notices (tool calls, status lines): keep it, as text.
-      const card = m.server_notice === true ? parseCard(str(m.body)) : null;
+      const notice = m.server_notice === true ? parseCard(str(m.body)) : null;
+      const card = notice && readCard(notice);
       const sessions = Array.isArray(m.bound_sessions) ? m.bound_sessions : [];
       const title = str((sessions[0] as { title?: unknown } | undefined)?.title).trim();
       return {
@@ -111,7 +118,8 @@ export function toChannelPage(response: unknown): ChannelPage {
         createdAt: str(m.created_at),
         human: Boolean(m.author_account_id),
         notice: m.server_notice === true && !card,
-        body: card ? cardMarkdown(card) : str(m.body),
+        body: card ? card.body : str(m.body),
+        ...(card && { card: { chosen: card.chosen } }),
         files: (Array.isArray(m.attachments) ? m.attachments : [])
           .map((a) => str((a as { filename?: unknown } | null)?.filename))
           .filter(Boolean),
@@ -139,15 +147,16 @@ export function pairsFromChannelMessages(
   let open: QAPair | null = null;
   for (const message of sorted) {
     if (message.notice) continue;
+    const body = messageText(message);
     const text =
-      message.body ||
+      body ||
       (message.files.length > 0 ? getMessage('attachedFiles', message.files.join(', ')) : '');
     if (!text) continue;
     const timestamp = new Date(message.createdAt);
     const content = {
       id: message.id,
       content: text,
-      ...(message.body && { htmlContent: toHtml(message.body) }),
+      ...(body && { htmlContent: toHtml(body) }),
       ...(!Number.isNaN(timestamp.getTime()) && { timestamp }),
     };
     if (message.human) {
@@ -188,7 +197,7 @@ export function pairsFromChannelMessages(
  * first line of its opening message; kept short.
  */
 export function threadTitle(root: ChannelMessage | undefined, index: number): string {
-  const line = (root?.title ?? root?.body ?? '')
+  const line = (root?.title ?? (root ? messageText(root) : ''))
     .split('\n')
     .map((l) => l.replace(/^[#>*\-\s]+/, '').trim())
     .find(Boolean);
@@ -212,7 +221,7 @@ export function buildChannelConversation(
   // Scheduled runs all share one title: their day tells them apart.
   const counts = new Map<string, number>();
   for (const [title] of nonEmpty) counts.set(title, (counts.get(title) ?? 0) + 1);
-  const dayFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+  const dayFormat = new Intl.DateTimeFormat(getUILanguage(), { dateStyle: 'medium' });
   for (const section of nonEmpty) {
     const first = section[1][0];
     const when = first?.question.timestamp ?? first?.answer.timestamp;

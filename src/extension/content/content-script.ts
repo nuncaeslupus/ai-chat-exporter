@@ -62,18 +62,6 @@ const PRINT_POLL_INTERVAL_MS = 100;
 const PRINT_LOAD_TIMEOUT_MS = 10_000;
 
 /**
- * Point the exporters at the user's chosen language.
- *
- * `auto` (the default) resolves to nothing loaded and leaves chrome.i18n in
- * charge — the browser's language, exactly as every export behaved before the
- * setting existed. Any failure to read the bundle degrades the same way, so an
- * export is never blocked on a translation.
- */
-async function applyExportLanguage(): Promise<void> {
-  await applyLanguagePreference(await StorageService.getLanguagePreference());
-}
-
-/**
  * Apply the popup's per-pair selection to a freshly parsed conversation.
  * Pairs are matched by a content-derived stable id
  * (`SelectionService.assignStableIds`), so a page that changed since the popup
@@ -152,11 +140,13 @@ class ContentScript {
   }
 
   /**
-   * Run `work` with `language` loaded: the parsers write notes of their own
-   * into the text, such as "[Uploaded images: ...]". One at a time, because the
-   * loaded language is shared and a page can take seconds to read.
+   * Run `work` with `language` loaded. `auto` leaves chrome.i18n in charge, and
+   * so does a bundle that cannot be read. The parsers write notes of their own
+   * into the text, such as "[Uploaded images: ...]", and the exporters their
+   * labels. One at a time, because the loaded language is shared and reading a
+   * page or making a file can take seconds. Never call it from inside `work`.
    */
-  private inLanguage<T>(language: LanguagePreference, work: () => T | Promise<T>): Promise<T> {
+  inLanguage<T>(language: LanguagePreference, work: () => T | Promise<T>): Promise<T> {
     const done = this.reading.then(async () => {
       await applyLanguagePreference(language);
       return work();
@@ -455,9 +445,8 @@ class ContentScript {
     // A picked question is found again by its text, and that text can hold a
     // translated note. So read the page in the language the list was made in,
     // even when the setting changed since.
-    const parsed = await this.readPage(
-      listLanguage ?? (await StorageService.getLanguagePreference())
-    );
+    const language = listLanguage ?? (await StorageService.getLanguagePreference());
+    const parsed = await this.readPage(language);
 
     if (!parsed) {
       console.error(`[${EXTENSION_NAME}] No conversation available`);
@@ -491,9 +480,9 @@ class ContentScript {
 
     // Enrich Claude conversations with API data (artifacts content)
     if (conversation.platform === 'claude' && !extractProjectId(conversation.url)) {
-      const enrichment = await this.enrichClaudeConversation(
-        conversation,
-        selectedPairIds && (allPairsSelected ? 'all' : 'some')
+      const chat = conversation;
+      const enrichment = await this.inLanguage(language, () =>
+        this.enrichClaudeConversation(chat, selectedPairIds && (allPairsSelected ? 'all' : 'some'))
       );
       conversation = enrichment.conversation;
       warning = enrichment.warning ?? warning;
@@ -502,7 +491,9 @@ class ContentScript {
     // Grok keeps cited pages, diagram sources and times off the page.
     if (conversation.platform === 'grok') {
       const { GrokApiService } = await import('../../core/services/grok-api-service');
-      const enrichment = await GrokApiService.enrich(conversation);
+      const chat = conversation;
+      // In the page's language: it finds a diagram by its translated note.
+      const enrichment = await this.inLanguage(language, () => GrokApiService.enrich(chat));
       conversation = enrichment.conversation;
       if (!enrichment.complete) warning = WARNING_KEYS.PARSER_CONTENT;
     }
@@ -524,19 +515,19 @@ class ContentScript {
 
     // Get export options from preferences
     const prefs = await StorageService.getUserPreferences();
+    const readyPairs = await inlineBlobImages(pairsToExport, format);
     // The exporters run here, so this is what decides the language of the
     // file itself — role names, section headings, dates. Applied per call
     // rather than once at injection: a content script outlives the setting
     // being changed in the popup, and the next export must follow it.
-    await applyExportLanguage();
-
-    const readyPairs = await inlineBlobImages(pairsToExport, format);
-    const exported = await exporter.export(conversation, readyPairs, {
-      format,
-      filename: '',
-      showMetaInfo: prefs.showMetaInfo,
-      fontScale: prefs.fontScale,
-    });
+    const exported = await this.inLanguage(await StorageService.getLanguagePreference(), () =>
+      exporter.export(conversation, readyPairs, {
+        format,
+        filename: '',
+        showMetaInfo: prefs.showMetaInfo,
+        fontScale: prefs.fontScale,
+      })
+    );
 
     if (!exported.success || !exported.blob) {
       throw new Error(exported.error || failureKey);
@@ -870,7 +861,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         sendResponse({ success: true });
       } else if (isBulkMessage(message)) {
         const { answerBulkMessage } = await import('./bulk-handler');
-        await applyExportLanguage();
+        // The list can hold default titles; an export sets its own language.
+        await contentScript.inLanguage(
+          await StorageService.getLanguagePreference(),
+          () => undefined
+        );
         sendResponse(
           await answerBulkMessage(message, await loadDetector(), (format, title) =>
             contentScript.runExportPipeline({ format }, 'statusExportFailed', title)

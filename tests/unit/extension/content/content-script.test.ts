@@ -1313,6 +1313,40 @@ describe('content-script export language', () => {
     expect(await roleNameSeenByExporter('export_conversation')).toBe('Usuario');
   });
 
+  it('keeps the language of a file in progress when the list is asked for in another', async () => {
+    storedLanguage('es');
+    mockParse.mockReturnValue({
+      success: true,
+      conversation: createTestConversation([createTestQAPair(0, 'Q', 'A')]),
+    });
+    const listener = await loadMessageListener();
+    const { getMessage } = await import('../../../../src/shared/i18n');
+    let writeOn: () => void = () => undefined;
+    let label = '';
+    mockExport.mockImplementation(async () => {
+      await new Promise<void>((done) => (writeOn = done));
+      label = getMessage('roleUser');
+      return { success: true, blob: new Blob(['x']) };
+    });
+
+    const exported = vi.fn();
+    listener({ type: 'export_conversation', format: 'md' }, {}, exported);
+    await vi.waitFor(() => {
+      expect(mockExport).toHaveBeenCalled();
+    });
+    storedLanguage('de');
+    const listed = vi.fn();
+    listener({ type: 'get_conversation' }, {}, listed);
+    await new Promise((done) => setTimeout(done, 20));
+    writeOn();
+    await vi.waitFor(() => {
+      expect(listed).toHaveBeenCalledWith(expect.objectContaining({ language: 'de' }));
+    });
+
+    expect(exported).toHaveBeenCalledWith(expect.objectContaining({ success: true }));
+    expect(label).toBe('Usuario');
+  });
+
   it('leaves the browser in charge when the setting is auto', async () => {
     storedLanguage('auto');
 
