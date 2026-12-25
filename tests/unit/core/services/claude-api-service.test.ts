@@ -6,6 +6,9 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { ClaudeApiService } from '../../../../src/core/services/claude-api-service';
+import { ConversationStructureService } from '../../../../src/core/services/conversation-structure-service';
+import { loadMarkdownToSafeHtml } from '../../../../src/core/utils/markdown-to-html';
+import { WARNING_KEYS } from '../../../../src/shared/constants';
 import type { Conversation, QAPair, Message } from '../../../../src/core/types';
 import type {
   ClaudeApiConversationResponse,
@@ -130,6 +133,8 @@ function spyOnInnerHtmlAccess(doc: Document): { wasAccessed: () => boolean } {
   });
   return { wasAccessed: () => accessed };
 }
+
+const toHtml = await loadMarkdownToSafeHtml();
 
 describe('ClaudeApiService', () => {
   describe('extractOrganizationId()', () => {
@@ -368,7 +373,8 @@ describe('ClaudeApiService', () => {
 
       const { conversation: enriched, warning } = ClaudeApiService.enrichConversation(
         conversation,
-        apiData
+        apiData,
+        toHtml
       );
 
       expect(enriched.pairs[0]?.answer.metadata?.artifacts ?? []).toHaveLength(0);
@@ -410,7 +416,7 @@ describe('ClaudeApiService', () => {
         ],
       };
 
-      const result = ClaudeApiService.enrichConversation(conversation, apiData);
+      const result = ClaudeApiService.enrichConversation(conversation, apiData, toHtml);
 
       expect(result.warning).toBeUndefined();
       expect(result.conversation.pairs[0]?.answer.metadata?.artifacts?.[0]?.content).toBe(
@@ -435,7 +441,7 @@ describe('ClaudeApiService', () => {
         ],
       };
 
-      const result = ClaudeApiService.enrichConversation(conversation, apiData);
+      const result = ClaudeApiService.enrichConversation(conversation, apiData, toHtml);
 
       expect(result.warning).toBeUndefined();
       expect(result.conversation.pairs[0]?.answer.metadata?.artifacts?.[0]?.content).toBe(
@@ -463,7 +469,7 @@ describe('ClaudeApiService', () => {
         ],
       };
 
-      const result = ClaudeApiService.enrichConversation(conversation, apiData);
+      const result = ClaudeApiService.enrichConversation(conversation, apiData, toHtml);
 
       // Enrichment must be skipped entirely rather than mis-pairing —
       // a wrong-but-confident attribution is worse than a visible failure.
@@ -499,7 +505,11 @@ describe('ClaudeApiService', () => {
         ],
       };
 
-      const { conversation: enriched } = ClaudeApiService.enrichConversation(conversation, apiData);
+      const { conversation: enriched } = ClaudeApiService.enrichConversation(
+        conversation,
+        apiData,
+        toHtml
+      );
       const artifacts = enriched.pairs[0]?.answer.metadata?.artifacts ?? [];
 
       expect(artifacts).toHaveLength(2);
@@ -517,7 +527,7 @@ describe('ClaudeApiService', () => {
         chat_messages: [makeApiMessage('u1', 0, 'human'), makeApiMessage('a1', 1, 'assistant')],
       };
 
-      const result = ClaudeApiService.enrichConversation(conversation, apiData);
+      const result = ClaudeApiService.enrichConversation(conversation, apiData, toHtml);
       expect(result.conversation.pairs[0]?.answer.metadata?.artifacts).toBeUndefined();
       expect(result.conversation.pairs[0]?.question.timestamp).toEqual(
         new Date('2026-01-01T00:00:00Z')
@@ -559,7 +569,11 @@ describe('ClaudeApiService', () => {
         ],
       };
 
-      const { conversation: enriched } = ClaudeApiService.enrichConversation(conversation, apiData);
+      const { conversation: enriched } = ClaudeApiService.enrichConversation(
+        conversation,
+        apiData,
+        toHtml
+      );
 
       expect(enriched.pairs[0]?.answer.metadata?.artifacts?.[0]?.typeLabel).toBe(
         de.artifactTypeDocument!.message
@@ -596,18 +610,21 @@ describe('ClaudeApiService', () => {
         files: [{ file_name: 'map.png' }],
       };
 
-      const pairs = ClaudeApiService.pairsFromApi({
-        uuid: 'conv-1',
-        name: 'Test',
-        created_at: '2026-01-01T00:00:00Z',
-        updated_at: '2026-01-01T00:00:00Z',
-        chat_messages: [
-          filesOnly,
-          makeApiMessage('a1', 1, 'assistant', [], undefined, 'A1'),
-          withText,
-          makeApiMessage('a2', 3, 'assistant', [], undefined, 'A2'),
-        ],
-      });
+      const pairs = ClaudeApiService.pairsFromApi(
+        {
+          uuid: 'conv-1',
+          name: 'Test',
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T00:00:00Z',
+          chat_messages: [
+            filesOnly,
+            makeApiMessage('a1', 1, 'assistant', [], undefined, 'A1'),
+            withText,
+            makeApiMessage('a2', 3, 'assistant', [], undefined, 'A2'),
+          ],
+        },
+        toHtml
+      );
 
       expect(pairs.map((p) => p.question.content)).toEqual([
         'Attached: plan.pdf, photo.png, notes.txt',
@@ -664,7 +681,8 @@ describe('ClaudeApiService', () => {
 
       const { conversation: enriched, warning } = ClaudeApiService.enrichConversation(
         conversation,
-        apiData
+        apiData,
+        toHtml
       );
 
       expect(warning).toBeUndefined();
@@ -743,7 +761,11 @@ describe('ClaudeApiService', () => {
         chat_messages: chatMessages,
       };
 
-      const { conversation: enriched } = ClaudeApiService.enrichConversation(conversation, apiData);
+      const { conversation: enriched } = ClaudeApiService.enrichConversation(
+        conversation,
+        apiData,
+        toHtml
+      );
 
       // All five questions recovered, not the single windowed DOM pair.
       expect(enriched.pairs).toHaveLength(5);
@@ -774,13 +796,17 @@ describe('ClaudeApiService', () => {
         );
       }
 
-      const { conversation: enriched } = ClaudeApiService.enrichConversation(conversation, {
-        uuid: 'conv-1',
-        name: 'Test',
-        created_at: '2026-01-01T00:00:00Z',
-        updated_at: '2026-01-01T00:00:00Z',
-        chat_messages: chatMessages,
-      });
+      const { conversation: enriched } = ClaudeApiService.enrichConversation(
+        conversation,
+        {
+          uuid: 'conv-1',
+          name: 'Test',
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T00:00:00Z',
+          chat_messages: chatMessages,
+        },
+        toHtml
+      );
 
       expect(enriched.pairs).toHaveLength(2);
       expect(enriched.pairs[1]?.answer.content).toBe('');
@@ -807,13 +833,17 @@ describe('ClaudeApiService', () => {
         );
       }
 
-      const { conversation: enriched } = ClaudeApiService.enrichConversation(conversation, {
-        uuid: 'conv-1',
-        name: 'Test',
-        created_at: '2026-01-01T00:00:00Z',
-        updated_at: '2026-01-01T00:00:00Z',
-        chat_messages: chatMessages,
-      });
+      const { conversation: enriched } = ClaudeApiService.enrichConversation(
+        conversation,
+        {
+          uuid: 'conv-1',
+          name: 'Test',
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T00:00:00Z',
+          chat_messages: chatMessages,
+        },
+        toHtml
+      );
 
       expect(enriched.pairs).toHaveLength(2);
       expect(enriched.pairs[0]?.question.content).toBe('from text');
@@ -835,7 +865,11 @@ describe('ClaudeApiService', () => {
         ],
       };
 
-      const { conversation: enriched } = ClaudeApiService.enrichConversation(conversation, apiData);
+      const { conversation: enriched } = ClaudeApiService.enrichConversation(
+        conversation,
+        apiData,
+        toHtml
+      );
 
       expect(enriched.pairs).toHaveLength(2);
       expect(enriched.pairs[0]?.question.timestamp).toBeUndefined();
@@ -857,13 +891,107 @@ describe('ClaudeApiService', () => {
         ],
       };
 
-      const { conversation: enriched } = ClaudeApiService.enrichConversation(conversation, apiData);
+      const { conversation: enriched } = ClaudeApiService.enrichConversation(
+        conversation,
+        apiData,
+        toHtml
+      );
 
       expect(enriched.pairs).toHaveLength(1);
       // Content still comes from the DOM scrape — only timestamps/artifacts
       // are merged in when counts already agree.
       expect(enriched.pairs[0]?.question.content).toBe('DOM question');
       expect(enriched.pairs[0]?.answer.content).toBe('DOM answer');
+    });
+  });
+
+  describe('enrichConversation — questions picked in the popup (#431)', () => {
+    const apiData: ClaudeApiConversationResponse = {
+      uuid: 'conv-1',
+      name: 'Test',
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+      chat_messages: [1, 2, 3, 4].flatMap((n) => [
+        makeApiMessage(`u${n}`, n * 2, 'human', [textBlock(`Question ${n}`)]),
+        makeApiMessage(
+          `a${n}`,
+          n * 2 + 1,
+          'assistant',
+          [textBlock(`Answer ${n}`), ...(n === 4 ? [artifactContent('Doc', 'the document')] : [])],
+          `2026-01-01T00:0${n}:00Z`
+        ),
+      ]),
+    };
+    // The page showed the last two of the four.
+    const page = (selected: boolean[]) =>
+      makeConversation([
+        { ...makePair(0, 'Question 3', 'Answer 3'), selected: selected[0]! },
+        { ...makePair(1, 'Question 4', 'Answer 4'), selected: selected[1]! },
+      ]);
+    const enrich = (selected: boolean[], chosenInPopup: boolean) =>
+      ClaudeApiService.enrichConversation(page(selected), apiData, toHtml, chosenInPopup);
+    const exported = (result: ReturnType<typeof enrich>) =>
+      result.conversation.pairs.filter((p) => p.selected).map((p) => p.question.content);
+
+    it('keeps an unticked question out and adds none that was not listed', () => {
+      const result = enrich([false, true], true);
+      expect(exported(result)).toEqual(['Question 4']);
+      expect(result.warning).toBe(WARNING_KEYS.LIST_INCOMPLETE);
+      // The ticked pair still gets its artifact and time, matched by question.
+      const answer = result.conversation.pairs[1]?.answer;
+      expect(answer?.metadata?.artifacts?.[0]?.content).toBe('the document');
+      expect(answer?.timestamp).toEqual(new Date('2026-01-01T00:04:00Z'));
+    });
+
+    it('says artifacts are missing when a ticked question cannot be matched', () => {
+      const conversation = page([false, true]);
+      conversation.pairs[1]!.question.content = 'Reworded';
+      const result = ClaudeApiService.enrichConversation(conversation, apiData, toHtml, true);
+      expect(result.warning).toBe(WARNING_KEYS.PAIR_MISMATCH);
+      expect(exported(result)).toEqual(['Reworded']);
+    });
+
+    it('exports the whole chat, and says so, when everything listed is ticked', () => {
+      const result = enrich([true, true], true);
+      expect(exported(result)).toHaveLength(4);
+      expect(result.warning).toBe(WARNING_KEYS.LIST_INCOMPLETE);
+    });
+
+    it('exports the whole chat without a warning when no list was shown', () => {
+      const result = enrich([true, true], false);
+      expect(exported(result)).toHaveLength(4);
+      expect(result.warning).toBeUndefined();
+    });
+  });
+
+  describe('messages built from the API are formatted (#432)', () => {
+    const blocksOf = (question: string, answer: string) => {
+      const pairs = ClaudeApiService.pairsFromApi(
+        {
+          uuid: 'conv-1',
+          name: 'Test',
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T00:00:00Z',
+          chat_messages: [
+            makeApiMessage('u1', 0, 'human', [textBlock(question)]),
+            makeApiMessage('a1', 1, 'assistant', [textBlock(answer)]),
+          ],
+        },
+        toHtml
+      );
+      const structured = ConversationStructureService.toStructured(makeConversation(pairs));
+      return structured.pairs[0]!;
+    };
+
+    it('yields heading, list and code blocks, not one paragraph of source', () => {
+      const { answer } = blocksOf('Hi', '## Plan\n\n- one\n- two\n\n```js\nlet a = 1;\n```');
+      expect(answer.blocks.map((b) => b.type)).toEqual(['heading', 'list', 'code']);
+    });
+
+    it('keeps a tag typed in the text', () => {
+      const { question } = blocksOf('Why does <div class="x"> break?\n<br>', 'Because');
+      expect(JSON.stringify(question.blocks)).toContain('<div class=\\"x\\">');
+      expect(JSON.stringify(question.blocks)).toContain('<br>');
     });
   });
 
@@ -883,7 +1011,8 @@ describe('ClaudeApiService', () => {
 
       const { conversation: enriched, warning } = ClaudeApiService.enrichConversation(
         conversation,
-        apiData
+        apiData,
+        toHtml
       );
 
       expect(warning).toBeUndefined();
@@ -907,7 +1036,8 @@ describe('ClaudeApiService', () => {
 
       const { conversation: enriched, warning } = ClaudeApiService.enrichConversation(
         conversation,
-        apiData
+        apiData,
+        toHtml
       );
 
       expect(warning).toBeDefined();
@@ -931,7 +1061,11 @@ describe('ClaudeApiService', () => {
         ],
       } as ClaudeApiConversationResponse;
 
-      const { conversation: enriched } = ClaudeApiService.enrichConversation(conversation, apiData);
+      const { conversation: enriched } = ClaudeApiService.enrichConversation(
+        conversation,
+        apiData,
+        toHtml
+      );
 
       expect(enriched.pairs[0]?.question.timestamp).toBeUndefined();
       expect(enriched.pairs[0]?.answer.timestamp).toEqual(new Date('2026-07-26T09:32:40Z'));

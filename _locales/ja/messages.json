@@ -693,6 +693,10 @@
     "message": "アーティファクトの内容とメッセージの時刻は書き出しに含まれていません。ページ上のメッセージ数が Claude の報告と一致せず、正しいやり取りに対応付けられなかったためです。",
     "description": "Warning shown when the Claude API message counts do not match the conversation parsed from the page"
   },
+  "warningListIncomplete": {
+    "message": "質問リストには、この長いチャットの一部しか表示されていませんでした。すべての質問にチェックが入っていた場合、ファイルにはチャット全体が含まれます。そうでない場合は、チェックした質問だけが含まれます。",
+    "description": "Warning shown when the page held only part of a long Claude chat, so the popup listed only some of its questions"
+  },
   "printPreparing": {
     "message": "印刷用のドキュメントを準備しています…",
     "description": "Placeholder text shown in the print window while the document is generated"

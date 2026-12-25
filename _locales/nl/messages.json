@@ -693,6 +693,10 @@
     "message": "De inhoud van artefacten en de berichttijden zijn weggelaten: het aantal berichten op de pagina komt niet overeen met wat Claude meldt, dus ze konden niet aan de juiste beurt worden gekoppeld.",
     "description": "Warning shown when the Claude API message counts do not match the conversation parsed from the page"
   },
+  "warningListIncomplete": {
+    "message": "De vragenlijst toonde maar een deel van deze lange chat. Als alle vragen waren aangevinkt, bevat het bestand de hele chat. Zo niet, dan bevat het alleen de aangevinkte vragen.",
+    "description": "Warning shown when the page held only part of a long Claude chat, so the popup listed only some of its questions"
+  },
   "printPreparing": {
     "message": "Document voorbereiden om af te drukken…",
     "description": "Placeholder text shown in the print window while the document is generated"

@@ -95,6 +95,8 @@ export const WARNING_KEYS = {
   PARSER_CONTENT: 'warningParserContentUnreadable',
   /** The Claude API's human/assistant message counts do not match the pairs parsed off the page, so artifacts and timestamps could not be attached to the right turn. Not retryable by itself. */
   PAIR_MISMATCH: 'warningArtifactsPairMismatch',
+  /** The page showed only part of a long Claude chat, so the popup's list was missing questions. With every question ticked the file has the whole chat, otherwise only the ticked ones. */
+  LIST_INCOMPLETE: 'warningListIncomplete',
 } as const;
 
 /**

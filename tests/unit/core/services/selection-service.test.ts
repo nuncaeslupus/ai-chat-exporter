@@ -3,9 +3,9 @@
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';
+import { createTestQAPair } from '../../../utils/exporter-helpers';
 import { SelectionService } from '../../../../src/core/services/selection-service';
 import type { QAPair } from '../../../../src/core/types/conversation';
-import { createTestQAPair } from '../../../utils/exporter-helpers';
 
 describe('SelectionService', () => {
   let pairs: QAPair[];
@@ -239,5 +239,15 @@ describe('SelectionService', () => {
       const result = SelectionService.isNoneSelected(oneSelected);
       expect(result).toBe(false);
     });
+  });
+});
+
+describe('SelectionService.assignStableIds', () => {
+  it('gives two questions whose hashes collide different ids', () => {
+    // A known FNV-1a 32-bit collision.
+    const pairs = ['costarring', 'liquid'].map((question, i) => createTestQAPair(i, question, 'A'));
+    const [first, second] = SelectionService.assignStableIds(pairs);
+    expect(first!.id.split('-')[1]).toBe(second!.id.split('-')[1]);
+    expect(first!.id).not.toBe(second!.id);
   });
 });
