@@ -1,0 +1,9 @@
+{
+  "name": "publish-tools",
+  "private": true,
+  "description": "What the release workflow's publish job installs: only the Firefox submission tool, locked.",
+  "packageManager": "pnpm@10.27.0",
+  "dependencies": {
+    "web-ext": "10.10.0"
+  }
+}

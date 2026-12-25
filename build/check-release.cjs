@@ -16,7 +16,8 @@
  *              README.md and docs/dev/building.md must all agree, so none
  *              of the five can quietly drift apart.
  * `pipeline` — the package.json scripts a release runs must build before
- *              packaging and must clean dist/ before each target rebuilds.
+ *              packaging and must clean dist/ before each target rebuilds;
+ *              the release workflow keeps building and publishing apart.
  * `permissions` — every `permissions`/`host_permissions` entry in
  *              manifests/manifest.base.json must be justified in the store
  *              listing file for the version currently in the manifest
@@ -102,6 +103,28 @@ function checkManifestDivergence() {
     return;
   }
   console.log('Manifest divergence OK: chrome uses service_worker, firefox uses scripts[] + gecko settings.');
+}
+
+/**
+ * The release workflow: the job that runs the dependencies' code holds no store
+ * secrets and no write access to the repository, and the job that does hold them
+ * waits for approval and installs only build/publish-tools.
+ */
+function releaseWorkflowErrors() {
+  const yml = readFileSync(resolve(ROOT, '.github/workflows/release.yml'), 'utf-8');
+  const [, build, publish] = /\n  build:\n([\s\S]*)\n  publish:\n([\s\S]*)$/.exec(yml) ?? [];
+  const rules = [
+    [build && publish, 'has a build job followed by a publish job'],
+    [!/secrets\.|contents: write/.test(build), 'build job has no secrets and no contents: write'],
+    [/^    environment: store-release$/m.test(publish), 'publish job runs in environment store-release'],
+    [
+      !/\bnpx\b|pnpm (?!install --frozen-lockfile --ignore-workspace --ignore-scripts$)/m.test(
+        (publish ?? '').replace(/^\s*- uses:.*$/gm, '')
+      ),
+      'publish job runs no npx and no pnpm but the locked install of build/publish-tools',
+    ],
+  ];
+  return rules.filter(([ok]) => !ok).map(([, rule]) => `.github/workflows/release.yml: ${rule}.`);
 }
 
 /**
@@ -277,6 +300,8 @@ function checkPipeline() {
       );
     }
   }
+
+  errors.push(...releaseWorkflowErrors());
 
   if (errors.length > 0) {
     console.error('Build pipeline check failed:\n' + errors.join('\n'));
