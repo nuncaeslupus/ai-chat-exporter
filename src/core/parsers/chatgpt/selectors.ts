@@ -3,6 +3,7 @@
  * Last live survey: chatgpt.com, 2026-11-13 (the 2026-11 app-shell rebuild)
  */
 
+import { isPlatformUrl } from '../../../shared/sites';
 import type { SelectorSet } from '../../types';
 
 /**
@@ -159,16 +160,8 @@ export const EMBEDDED_FRAME_REPORT_ATTR = 'data-ai-chat-exporter-report-text';
 export const EMBEDDED_FRAME_REPORT_HTML_ATTR = 'data-ai-chat-exporter-report-html';
 
 /**
- * ChatGPT URL patterns for detection
- */
-export const CHATGPT_URL_PATTERNS = [
-  /^https?:\/\/(www\.)?chat\.openai\.com/,
-  /^https?:\/\/(www\.)?chatgpt\.com/,
-];
-
-/**
  * Check if a URL matches ChatGPT
  */
 export function isChatGPTUrl(url: string): boolean {
-  return CHATGPT_URL_PATTERNS.some((pattern) => pattern.test(url));
+  return isPlatformUrl('chatgpt', url);
 }

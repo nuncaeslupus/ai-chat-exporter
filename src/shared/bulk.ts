@@ -6,7 +6,7 @@
  * any time. The content script reads one page at a time and answers.
  */
 
-import type { ExportFormat, Platform } from '../core/types';
+import type { ExportFormat } from '../core/types';
 import { MESSAGE_TYPES } from './constants';
 
 /** One chat in the site's own list. */
@@ -39,25 +39,6 @@ export interface ChatFile {
 
 /** How many chats one request for Claude's list asks for. */
 export const CLAUDE_CHATS_PER_PAGE = 50;
-
-/** The supported sites, whose chat lists can be read, by hostname. */
-const BULK_HOSTS: Partial<Record<string, Platform>> = {
-  'chatgpt.com': 'chatgpt',
-  'chat.openai.com': 'chatgpt',
-  'claude.ai': 'claude',
-  'gemini.google.com': 'gemini',
-  'chat.deepseek.com': 'deepseek',
-  'grok.com': 'grok',
-};
-
-export function bulkPlatformFor(url: string | undefined): Platform | null {
-  if (!url) return null;
-  try {
-    return BULK_HOSTS[new URL(url).hostname] ?? null;
-  } catch {
-    return null;
-  }
-}
 
 function hasType(message: unknown, type: string): boolean {
   return (message as { type?: unknown } | null)?.type === type;

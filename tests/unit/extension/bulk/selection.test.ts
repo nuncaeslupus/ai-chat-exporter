@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { matchesSearch, uniqueName, zipName } from '../../../../src/extension/bulk/selection';
-import { bulkPlatformFor } from '../../../../src/shared/bulk';
+import { platformForUrl } from '../../../../src/shared/sites';
 
 describe('matchesSearch', () => {
   it('ignores case, accents and word order', () => {
@@ -43,7 +43,7 @@ describe('zipName', () => {
   });
 });
 
-describe('bulkPlatformFor', () => {
+describe('platformForUrl', () => {
   it.each([
     ['https://chatgpt.com/c/1', 'chatgpt'],
     ['https://gemini.google.com/app', 'gemini'],
@@ -54,6 +54,6 @@ describe('bulkPlatformFor', () => {
     ['not a url', null],
     [undefined, null],
   ])('%s -> %s', (url, platform) => {
-    expect(bulkPlatformFor(url)).toBe(platform);
+    expect(platformForUrl(url)).toBe(platform);
   });
 });

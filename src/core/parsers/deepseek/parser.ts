@@ -15,7 +15,7 @@ import type {
   WebSearchResult,
 } from '../../types';
 import { BaseParser } from '../base-parser';
-import { DEEPSEEK_SELECTORS, DEEPSEEK_URL_PATTERNS, isDeepSeekUrl } from './selectors';
+import { DEEPSEEK_SELECTORS, isDeepSeekUrl } from './selectors';
 
 /** The page title is "<chat title> - DeepSeek". */
 const TITLE_SUFFIX = ' - DeepSeek';
@@ -24,7 +24,6 @@ export class DeepSeekParser extends BaseParser {
   readonly platformInfo: PlatformInfo = {
     id: 'deepseek',
     name: 'DeepSeek',
-    urlPatterns: DEEPSEEK_URL_PATTERNS,
   };
 
   readonly selectors = DEEPSEEK_SELECTORS;

@@ -4,11 +4,11 @@
  */
 
 import type { IParser, Platform } from '../types';
-import { bulkPlatformFor } from '../../shared/bulk';
+import { platformForUrl } from '../../shared/sites';
 
 type ParserClass = new (doc: Document) => IParser;
 
-export const PARSER_LOADERS: Partial<Record<Platform, () => Promise<ParserClass>>> = {
+export const PARSER_LOADERS: Record<Platform, () => Promise<ParserClass>> = {
   chatgpt: async () => (await import('./chatgpt')).ChatGPTParser,
   claude: async () => (await import('./claude')).ClaudeParser,
   gemini: async () => (await import('./gemini')).GeminiParser,
@@ -18,8 +18,8 @@ export const PARSER_LOADERS: Partial<Record<Platform, () => Promise<ParserClass>
 
 /** Resolves to a function that returns a parser while the page shows a chat. */
 export async function loadDetector(doc: Document = document): Promise<() => IParser | null> {
-  const platform = bulkPlatformFor(doc.location.href);
-  const Parser = platform && (await PARSER_LOADERS[platform]?.());
+  const platform = platformForUrl(doc.location.href);
+  const Parser = platform && (await PARSER_LOADERS[platform]());
   return () => {
     if (!Parser) return null;
     const parser = new Parser(doc);

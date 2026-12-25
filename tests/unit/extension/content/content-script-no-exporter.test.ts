@@ -17,7 +17,7 @@ const mockParse = vi.fn();
 vi.mock('../../../../src/core/parsers/load-detector', () => ({
   loadDetector: () =>
     Promise.resolve(() => ({
-      platformInfo: { id: 'chatgpt', name: 'ChatGPT', urlPatterns: [] },
+      platformInfo: { id: 'chatgpt', name: 'ChatGPT' },
       // A real parser always carries its selector set, and the scroll-to-load
       // pass reads it (`custom.scrollContainer`) before parsing.
       selectors: CHATGPT_SELECTORS,

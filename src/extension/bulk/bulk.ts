@@ -17,7 +17,8 @@ import {
   getPlatformName,
   getUILanguage,
 } from '../../shared/i18n';
-import { bulkPlatformFor, type ChatListItem } from '../../shared/bulk';
+import type { ChatListItem } from '../../shared/bulk';
+import { platformForUrl } from '../../shared/sites';
 import { localizeHtmlPage } from '../../shared/localize-page';
 import { StorageService } from '../../shared/storage';
 import { sendTabMessage } from '../../shared/tab-messaging';
@@ -311,7 +312,7 @@ async function loadChats(): Promise<void> {
   let found: ChatListItem[] = [];
   try {
     const tab = await chrome.tabs.get(tabId);
-    platform = bulkPlatformFor(tab.url);
+    platform = platformForUrl(tab.url);
     if (platform) {
       byId('site').textContent = getPlatformName(platform);
       zipInput.placeholder = defaultName();

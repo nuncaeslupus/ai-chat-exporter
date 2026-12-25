@@ -6,6 +6,7 @@
  * every part of the chat, and labels are translated.
  */
 
+import { isPlatformUrl } from '../../../shared/sites';
 import { getMessage } from '../../../shared/i18n';
 import type { SelectorSet } from '../../types';
 
@@ -51,13 +52,8 @@ export const GROK_SELECTORS = {
 export const diagramPlaceholder = (): string => `[${getMessage('artifactTypeDiagram')}]`;
 
 /**
- * Grok URL patterns for detection
- */
-export const GROK_URL_PATTERNS = [/^https?:\/\/grok\.com(?:[/?#]|$)/];
-
-/**
  * Check if a URL matches Grok
  */
 export function isGrokUrl(url: string): boolean {
-  return GROK_URL_PATTERNS.some((pattern) => pattern.test(url));
+  return isPlatformUrl('grok', url);
 }

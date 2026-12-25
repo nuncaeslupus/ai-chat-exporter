@@ -125,7 +125,7 @@ utility classes, or hashed CSS-module / CodeMirror class names
 
 ```ts
 export class MyParser extends BaseParser {
-  readonly platformInfo: PlatformInfo;            // id, name, urlPatterns
+  readonly platformInfo: PlatformInfo;            // id and name
   readonly selectors: SelectorSet;                // from ./selectors.ts
   canParse(): boolean;
   getTitle(): string;

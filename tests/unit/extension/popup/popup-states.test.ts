@@ -252,39 +252,18 @@ describe('popup secondary states — unsupported page', () => {
     });
   });
 
-  it('lists one link per registered platform, generated from parserRegistry', async () => {
+  it('lists one link per supported platform', async () => {
     mockTabsQuery.mockResolvedValue([{ id: 1, url: 'https://example.com/' }]);
     await loadPopup();
 
-    const { parserRegistry } = await import('../../../../src/core/parsers');
     await vi.waitFor(() => {
-      expect(document.querySelectorAll('#platform-links .platform-link')).toHaveLength(
-        parserRegistry.size
-      );
+      expect(document.querySelectorAll('#platform-links .platform-link')).toHaveLength(5);
     });
     expect(
       [...document.querySelectorAll('#platform-links .platform-link-name')].map(
         (el) => el.textContent
       )
     ).toEqual(['ChatGPT', 'Claude', 'Gemini', 'DeepSeek', 'Grok']);
-  });
-
-  it('picks up another platform the moment its parser is registered', async () => {
-    mockTabsQuery.mockResolvedValue([{ id: 1, url: 'https://example.com/' }]);
-    const { parserRegistry } = await import('../../../../src/core/parsers');
-    // The popup only reads the keys, so the factory never has to build one.
-    parserRegistry.set('mistral', (() => null) as never);
-    try {
-      await loadPopup();
-
-      await vi.waitFor(() => {
-        expect(document.querySelectorAll('#platform-links .platform-link')).toHaveLength(
-          parserRegistry.size
-        );
-      });
-    } finally {
-      parserRegistry.delete('mistral');
-    }
   });
 
   it('opens a platform link in a new tab instead of navigating the popup', async () => {

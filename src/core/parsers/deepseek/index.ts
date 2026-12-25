@@ -3,4 +3,4 @@
  */
 
 export { DeepSeekParser } from './parser';
-export { DEEPSEEK_SELECTORS, DEEPSEEK_URL_PATTERNS, isDeepSeekUrl } from './selectors';
+export { DEEPSEEK_SELECTORS, isDeepSeekUrl } from './selectors';

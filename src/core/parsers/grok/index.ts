@@ -3,4 +3,4 @@
  */
 
 export { GrokParser } from './parser';
-export { GROK_SELECTORS, GROK_URL_PATTERNS, isGrokUrl } from './selectors';
+export { GROK_SELECTORS, isGrokUrl } from './selectors';

@@ -8,6 +8,7 @@
  * every `ng-*` class is build-generated and must never be selected on.
  */
 
+import { isPlatformUrl } from '../../../shared/sites';
 import type { SelectorSet } from '../../types';
 
 /**
@@ -89,13 +90,8 @@ export const GEMINI_DEEP_RESEARCH_SELECTORS = {
 } as const;
 
 /**
- * Gemini URL patterns for detection
- */
-export const GEMINI_URL_PATTERNS = [/^https?:\/\/(www\.)?gemini\.google\.com/];
-
-/**
  * Check if a URL matches Gemini
  */
 export function isGeminiUrl(url: string): boolean {
-  return GEMINI_URL_PATTERNS.some((pattern) => pattern.test(url));
+  return isPlatformUrl('gemini', url);
 }

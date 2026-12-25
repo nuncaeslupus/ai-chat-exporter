@@ -20,7 +20,6 @@ const PLATFORM_NAMES: Record<string, string> = {
   claude: 'Claude',
   gemini: 'Gemini',
   deepseek: 'DeepSeek',
-  mistral: 'Mistral',
   grok: 'Grok',
 };
 

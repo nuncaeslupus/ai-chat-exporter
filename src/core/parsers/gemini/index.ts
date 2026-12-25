@@ -3,4 +3,4 @@
  */
 
 export { GeminiParser } from './parser';
-export { GEMINI_SELECTORS, GEMINI_URL_PATTERNS, isGeminiUrl } from './selectors';
+export { GEMINI_SELECTORS, isGeminiUrl } from './selectors';
