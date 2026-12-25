@@ -9,6 +9,7 @@ const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 
 // Module-scoped (not inside a describe) so the second describe block below
 // can drive the same `chrome.runtime.onMessage` listener the module
 // registers once at import time, without a second import.
+let tabMessageMock: ReturnType<typeof vi.fn>;
 let onMessageHandler: (
   message: unknown,
   sender: unknown,
@@ -42,6 +43,7 @@ describe('export keyboard shortcut', () => {
 
   beforeAll(async () => {
     sendMessageMock = vi.fn();
+    tabMessageMock = sendMessageMock;
     executeScriptMock = vi.fn().mockResolvedValue(undefined);
     insertCSSMock = vi.fn().mockResolvedValue(undefined);
     setBadgeTextMock = vi.fn();
@@ -574,5 +576,33 @@ describe('sender of a Claude request', () => {
     onMessageHandler(REQUESTS[1], { ...CLAUDE_SENDER, id: 'other' }, reply);
     expect(reply).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('embedded report relay', () => {
+  const REPORT = { type: 'deep_research_report', token: 't1', text: 'Report.' };
+  const FRAME_SENDER = {
+    id: 'own-extension-id',
+    origin: 'https://connector.web-sandbox.oaiusercontent.com',
+    frameId: 7,
+    tab: { id: 42 },
+  };
+
+  beforeEach(() => {
+    tabMessageMock.mockReset().mockResolvedValue(undefined);
+  });
+
+  it("passes a report on to its own tab's main frame", () => {
+    onMessageHandler(REPORT, FRAME_SENDER, vi.fn());
+    expect(tabMessageMock).toHaveBeenCalledExactlyOnceWith(42, REPORT, { frameId: 0 });
+  });
+
+  it.each([
+    ['another site', { ...FRAME_SENDER, origin: 'https://claude.ai' }],
+    ['another extension', { ...FRAME_SENDER, id: 'other' }],
+    ['no tab', { ...FRAME_SENDER, tab: undefined }],
+  ])('drops a report from %s', (_name, sender) => {
+    onMessageHandler(REPORT, sender, vi.fn());
+    expect(tabMessageMock).not.toHaveBeenCalled();
   });
 });

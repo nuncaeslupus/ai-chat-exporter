@@ -1,7 +1,7 @@
 /**
  * lo-9001: this script runs *inside* the sandboxed Deep Research iframe
  * (`*.web-sandbox.oaiusercontent.com`), reads the report it rendered, and
- * relays it to the parent page over `postMessage`. content-script.ts (tested
+ * relays it to the parent page's content script. frame-reports.ts (tested
  * separately) is the receiving side.
  *
  * D-31/D-33: the relay prefers sanitized HTML (keeps headings/lists/tables
@@ -29,21 +29,29 @@ async function loadFrameScript(): Promise<void> {
 }
 
 /**
- * SEC-3: the relay now posts once per allowed origin instead of once with
- * `'*'` -- asserts the message reached every entry in the allowlist (order
- * doesn't matter -- `toHaveBeenCalledWith` searches all recorded calls, not
- * just the last) and that no call ever used the wildcard.
+ * The report goes to the extension with the frame's token; the page only ever
+ * gets that token, once per allowed origin and never with `'*'` (SEC-3).
  */
 function expectRelayed(
   postMessageSpy: MockInstance,
   content: { html: string } | { text: string }
 ): void {
-  const message = { type: 'ai-chat-exporter:deep-research-report', ...content };
+  const token: unknown = expect.stringMatching(/^[0-9a-f-]{36}$/);
+  expect(sendMessageMock).toHaveBeenCalledWith({
+    type: 'deep_research_report',
+    token,
+    ...content,
+  });
   for (const origin of CHATGPT_PARENT_ORIGINS) {
-    expect(postMessageSpy).toHaveBeenCalledWith(message, origin);
+    expect(postMessageSpy).toHaveBeenCalledWith(
+      { type: 'ai-chat-exporter:frame-token', token },
+      origin
+    );
   }
   expect(postMessageSpy.mock.calls.some(([, origin]) => origin === '*')).toBe(false);
 }
+
+const sendMessageMock = vi.fn();
 
 describe('deep-research-frame relay', () => {
   let postMessageSpy: MockInstance;
@@ -55,11 +63,14 @@ describe('deep-research-frame relay', () => {
     // by vitest as an unhandled error. Under fake timers they are ours to drop.
     vi.useFakeTimers();
     document.body.innerHTML = '';
+    sendMessageMock.mockReset().mockResolvedValue(undefined);
+    vi.stubGlobal('chrome', { runtime: { sendMessage: sendMessageMock } });
     postMessageSpy = vi.spyOn(window.parent, 'postMessage').mockImplementation(() => undefined);
   });
 
   afterEach(() => {
     postMessageSpy.mockRestore();
+    vi.unstubAllGlobals();
     vi.clearAllTimers();
     vi.useRealTimers();
     // Each `loadFrameScript()` attaches a MutationObserver to `document.body`
@@ -85,7 +96,7 @@ describe('deep-research-frame relay', () => {
 
     await loadFrameScript();
 
-    expect(postMessageSpy).not.toHaveBeenCalled();
+    expect(sendMessageMock).not.toHaveBeenCalled();
   });
 
   it('strips inlined <script>/<style> before relaying, never counting them toward the bound', async () => {
@@ -175,7 +186,7 @@ describe('deep-research-frame relay', () => {
 
       await loadFrameScript();
 
-      expect(postMessageSpy).not.toHaveBeenCalled();
+      expect(sendMessageMock).not.toHaveBeenCalled();
     });
 
     it("re-attaches to the nested document on the iframe's load event", async () => {
@@ -186,7 +197,7 @@ describe('deep-research-frame relay', () => {
       // populated it -- so there is nothing to relay yet.
 
       await loadFrameScript();
-      expect(postMessageSpy).not.toHaveBeenCalled();
+      expect(sendMessageMock).not.toHaveBeenCalled();
 
       // The child document is populated/navigated later; `load` re-fires.
       iframe.contentDocument!.body.innerHTML = '<p>Report loaded after navigation.</p>';

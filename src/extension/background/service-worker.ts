@@ -14,6 +14,10 @@ import {
 import type { ExportFormat } from '../../core/types';
 import { toChannelPage } from '../../core/services/claude-channel-service';
 import { CLAUDE_CHATS_PER_PAGE } from '../../shared/bulk';
+import {
+  DEEP_RESEARCH_FRAME_ORIGIN_RE,
+  isFrameReportMessage,
+} from '../../shared/deep-research-relay';
 import { sendTabMessage } from '../../shared/tab-messaging';
 import {
   isApiList,
@@ -62,6 +66,14 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
   }
   if (isClaudeRequest(message) && !isClaudePage(sender)) {
     sendResponse({ success: false, error: 'Request not available here' });
+    return false;
+  }
+
+  // An embedded report on its way to the page around it
+  if (isFrameReportMessage(message)) {
+    if (sender.tab?.id !== undefined && isReportFrame(sender)) {
+      chrome.tabs.sendMessage(sender.tab.id, message, { frameId: 0 }).catch(() => undefined);
+    }
     return false;
   }
 
@@ -164,9 +176,16 @@ function isClaudePage(sender: chrome.runtime.MessageSender): boolean {
   if (!sender.tab || sender.frameId !== 0) {
     return false;
   }
-  return sender.origin === undefined
-    ? (sender.url?.startsWith(`${CLAUDE_ORIGIN}/`) ?? false)
-    : sender.origin === CLAUDE_ORIGIN;
+  return senderOrigin(sender) === CLAUDE_ORIGIN;
+}
+
+function isReportFrame(sender: chrome.runtime.MessageSender): boolean {
+  return DEEP_RESEARCH_FRAME_ORIGIN_RE.test(senderOrigin(sender) ?? '');
+}
+
+/** The address stands in where the browser gives no origin. */
+function senderOrigin({ origin, url }: chrome.runtime.MessageSender): string | undefined {
+  return origin ?? (url ? new URL(url).origin : undefined);
 }
 
 interface ClaudeApiFetchMessage {

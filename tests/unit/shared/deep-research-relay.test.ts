@@ -1,13 +1,14 @@
 /**
- * lo-9001: the postMessage wire format between the Deep Research sandboxed
+ * lo-9001: the wire format between the Deep Research sandboxed
  * iframe (deep-research-frame.ts) and the parent page's content script.
  */
 
 import { describe, it, expect } from 'vitest';
 import {
   DEEP_RESEARCH_FRAME_ORIGIN_RE,
-  createDeepResearchFrameMessage,
-  isDeepResearchFrameMessage,
+  createFrameReportMessage,
+  frameTokenOf,
+  isFrameReportMessage,
 } from '../../../src/shared/deep-research-relay';
 
 describe('DEEP_RESEARCH_FRAME_ORIGIN_RE', () => {
@@ -28,30 +29,29 @@ describe('DEEP_RESEARCH_FRAME_ORIGIN_RE', () => {
   });
 });
 
-describe('isDeepResearchFrameMessage', () => {
-  it('accepts a text message built by createDeepResearchFrameMessage', () => {
-    const message = createDeepResearchFrameMessage({ text: 'the report text' });
-    expect(isDeepResearchFrameMessage(message)).toBe(true);
+describe('isFrameReportMessage', () => {
+  it('accepts text and html reports built by createFrameReportMessage', () => {
+    expect(isFrameReportMessage(createFrameReportMessage('t', { text: 'report' }))).toBe(true);
+    expect(isFrameReportMessage(createFrameReportMessage('t', { html: '<p>r</p>' }))).toBe(true);
   });
 
-  it('accepts an html message built by createDeepResearchFrameMessage', () => {
-    const message = createDeepResearchFrameMessage({ html: '<p>the report</p>' });
-    expect(isDeepResearchFrameMessage(message)).toBe(true);
+  it.each([
+    [{ type: 'something-else', token: 't', text: 'x' }],
+    [{ type: 'deep_research_report', text: 'no token' }],
+    [{ type: 'deep_research_report', token: 't', text: 42 }],
+    [null],
+    ['a string'],
+    [undefined],
+  ])('rejects %j', (data) => {
+    expect(isFrameReportMessage(data)).toBe(false);
   });
+});
 
-  it('rejects data with the wrong type tag', () => {
-    expect(isDeepResearchFrameMessage({ type: 'something-else', text: 'x' })).toBe(false);
-  });
-
-  it('rejects data with a non-string text field and no html field', () => {
-    expect(
-      isDeepResearchFrameMessage({ type: 'ai-chat-exporter:deep-research-report', text: 42 })
-    ).toBe(false);
-  });
-
-  it('rejects null and non-objects', () => {
-    expect(isDeepResearchFrameMessage(null)).toBe(false);
-    expect(isDeepResearchFrameMessage('a string')).toBe(false);
-    expect(isDeepResearchFrameMessage(undefined)).toBe(false);
+describe('frameTokenOf', () => {
+  it('reads only its own message type', () => {
+    expect(frameTokenOf({ type: 'ai-chat-exporter:frame-token', token: 't' })).toBe('t');
+    expect(frameTokenOf({ type: 'other', token: 't' })).toBeUndefined();
+    expect(frameTokenOf({ type: 'ai-chat-exporter:frame-token', token: 1 })).toBeUndefined();
+    expect(frameTokenOf(null)).toBeUndefined();
   });
 });
