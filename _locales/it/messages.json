@@ -693,6 +693,10 @@
     "message": "Contenuti degli artefatti e orari dei messaggi sono stati omessi da questa esportazione: il numero di messaggi nella pagina non corrisponde a quello indicato da Claude, quindi non è stato possibile associarli al turno corretto.",
     "description": "Warning shown when the Claude API message counts do not match the conversation parsed from the page"
   },
+  "warningListIncomplete": {
+    "message": "L'elenco delle domande mostrava solo una parte di questa lunga chat. Se tutte le domande erano selezionate, il file contiene l'intera chat. Altrimenti contiene solo quelle selezionate.",
+    "description": "Warning shown when the page held only part of a long Claude chat, so the popup listed only some of its questions"
+  },
   "printPreparing": {
     "message": "Preparazione del documento per la stampa…",
     "description": "Placeholder text shown in the print window while the document is generated"

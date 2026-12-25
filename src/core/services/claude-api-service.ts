@@ -17,6 +17,7 @@ import { isArtifactContent } from '../types';
 import type { MessageResponse } from '../../shared/messages';
 import { WARNING_KEYS } from '../../shared/constants';
 import { getMessage } from '../../shared/i18n';
+import type { MarkdownToHtml } from '../utils/markdown-to-html';
 import type { ClaudeChatName, ClaudeProjectSummary } from './claude-project-service';
 
 /** The slice of Claude's `__NEXT_DATA__` blob this service reads. */
@@ -369,9 +370,12 @@ export class ClaudeApiService {
    * branch the user last viewed. Used where there is no DOM to scrape at all
    * (a chat exported from its project page).
    */
-  static pairsFromApi(fullApiData: ClaudeApiConversationResponse): QAPair[] {
+  static pairsFromApi(
+    fullApiData: ClaudeApiConversationResponse,
+    toHtml: MarkdownToHtml
+  ): QAPair[] {
     const apiData = this.activeBranch(fullApiData);
-    return this.buildPairsFromApiMessages(apiData, this.extractArtifacts(apiData));
+    return this.buildPairsFromApiMessages(apiData, this.extractArtifacts(apiData), toHtml);
   }
 
   /**
@@ -607,13 +611,17 @@ export class ClaudeApiService {
   /** Build a `Message` straight from an API chat message — no DOM involved. */
   private static buildMessageFromApi(
     apiMessage: ClaudeApiChatMessage,
-    role: 'user' | 'assistant'
+    role: 'user' | 'assistant',
+    toHtml: MarkdownToHtml
   ): Message {
     const timestamp = this.parseApiTime(apiMessage.created_at);
+    const text = this.extractApiMessageText(apiMessage);
     return {
       id: apiMessage.uuid,
       role,
-      content: this.extractApiMessageText(apiMessage) || this.attachedFilesNote(apiMessage),
+      content: text || this.attachedFilesNote(apiMessage),
+      // The API sends markdown source; without HTML, exporters print it as is.
+      ...(text && { htmlContent: toHtml(text, { breaks: role === 'user' }) }),
       ...(timestamp && { timestamp }),
     };
   }
@@ -670,7 +678,8 @@ export class ClaudeApiService {
    */
   private static buildPairsFromApiMessages(
     apiData: ClaudeApiConversationResponse,
-    artifactsByMessageUuid: Map<string, Artifact[]>
+    artifactsByMessageUuid: Map<string, Artifact[]>,
+    toHtml: MarkdownToHtml
   ): QAPair[] {
     // Walk `chat_messages` in order, pairing each human with the assistant
     // that follows it -- the same structural walk `ClaudeParser.extractQAPairs`
@@ -693,14 +702,14 @@ export class ClaudeApiService {
 
     const pushPair = (human: ClaudeApiChatMessage, assistant: ClaudeApiChatMessage | null) => {
       const answer = assistant
-        ? this.buildMessageFromApi(assistant, 'assistant')
+        ? this.buildMessageFromApi(assistant, 'assistant', toHtml)
         : { id: `${human.uuid}-unanswered`, role: 'assistant' as const, content: '' };
       const apiArtifacts = assistant ? artifactsByMessageUuid.get(assistant.uuid) : undefined;
 
       pairs.push({
         id: assistant?.uuid ?? `${human.uuid}-unanswered`,
         index: pairs.length,
-        question: this.buildMessageFromApi(human, 'user'),
+        question: this.buildMessageFromApi(human, 'user', toHtml),
         answer: apiArtifacts ? { ...answer, metadata: { artifacts: apiArtifacts } } : answer,
         selected: true,
       });
@@ -778,10 +787,16 @@ export class ClaudeApiService {
    * list (keyed by the API's own stable message uuid) — never from
    * title-matching, which silently collides when two artifacts share a
    * title.
+   *
+   * `chosenInPopup` says the user picked questions from the popup's list, which
+   * holds only what the page showed. A question they unticked, or were never
+   * offered, must then not be added from the API (see `keepOffered`).
    */
   static enrichConversation(
     conversation: Conversation,
-    fullApiData: ClaudeApiConversationResponse
+    fullApiData: ClaudeApiConversationResponse,
+    toHtml: MarkdownToHtml,
+    chosenInPopup = false
   ): EnrichmentResult {
     const apiData = this.activeBranch(fullApiData);
     const artifactsByMessageUuid = this.extractArtifacts(apiData);
@@ -800,9 +815,16 @@ export class ClaudeApiService {
     // live audit (2026-09-03) found 36% of conversations asymmetric, and every
     // one of them was previously excluded from the rebuild and exported
     // truncated.
-    const apiPairs = this.buildPairsFromApiMessages(apiData, artifactsByMessageUuid);
+    const apiPairs = this.buildPairsFromApiMessages(apiData, artifactsByMessageUuid, toHtml);
     if (apiPairs.length > conversation.pairs.length) {
-      return { conversation: { ...conversation, pairs: apiPairs } };
+      if (chosenInPopup && conversation.pairs.some((pair) => !pair.selected)) {
+        return this.keepOffered(conversation, apiPairs);
+      }
+      return {
+        conversation: { ...conversation, pairs: apiPairs },
+        // Everything ticked means the whole chat, but it is more than was listed.
+        ...(chosenInPopup && { warning: WARNING_KEYS.LIST_INCOMPLETE }),
+      };
     }
 
     const match = this.matchPairsToApiMessages(conversation, apiData);
@@ -833,5 +855,43 @@ export class ClaudeApiService {
     });
 
     return { conversation: { ...conversation, pairs: enrichedPairs } };
+  }
+
+  /**
+   * The page's own pairs, with the user's ticks, when the API knows of more.
+   * Each takes its artifacts and times from the API pair with the same
+   * question. Positions do not line up here, so a question that is missing
+   * from the API's list, or is in either list twice, gets nothing.
+   */
+  private static keepOffered(conversation: Conversation, apiPairs: QAPair[]): EnrichmentResult {
+    const textOf = (pair: QAPair): string => pair.question.content.replace(/\s+/g, '');
+    const only = (pairs: QAPair[], text: string): QAPair | undefined => {
+      const same = pairs.filter((pair) => textOf(pair) === text);
+      return same.length === 1 ? same[0] : undefined;
+    };
+    let unmatched = false;
+    const pairs = conversation.pairs.map((pair) => {
+      const text = textOf(pair);
+      const api = only(conversation.pairs, text) && only(apiPairs, text);
+      if (!api) {
+        unmatched ||= pair.selected;
+        return pair;
+      }
+      const { timestamp: questionTime } = api.question;
+      const { timestamp: answerTime, metadata } = api.answer;
+      return {
+        ...pair,
+        question: { ...pair.question, ...(questionTime && { timestamp: questionTime }) },
+        answer: {
+          ...pair.answer,
+          ...(answerTime && { timestamp: answerTime }),
+          ...(metadata && { metadata: { ...pair.answer.metadata, ...metadata } }),
+        },
+      };
+    });
+    return {
+      conversation: { ...conversation, pairs },
+      warning: unmatched ? WARNING_KEYS.PAIR_MISMATCH : WARNING_KEYS.LIST_INCOMPLETE,
+    };
   }
 }

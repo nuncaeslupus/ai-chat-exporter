@@ -693,6 +693,10 @@
     "message": "아티팩트 내용과 메시지 시간이 내보내기에서 제외되었습니다. 페이지의 메시지 수가 Claude가 알려 준 수와 달라 올바른 대화 차례에 연결할 수 없었습니다.",
     "description": "Warning shown when the Claude API message counts do not match the conversation parsed from the page"
   },
+  "warningListIncomplete": {
+    "message": "질문 목록에 이 긴 채팅의 일부만 표시되었습니다. 모든 질문이 선택되어 있었다면 파일에 전체 채팅이 들어 있습니다. 그렇지 않다면 선택한 질문만 들어 있습니다.",
+    "description": "Warning shown when the page held only part of a long Claude chat, so the popup listed only some of its questions"
+  },
   "printPreparing": {
     "message": "인쇄할 문서를 준비하는 중…",
     "description": "Placeholder text shown in the print window while the document is generated"

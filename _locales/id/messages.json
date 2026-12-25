@@ -693,6 +693,10 @@
     "message": "Isi artefak dan waktu pesan tidak disertakan dalam ekspor: jumlah pesan di halaman tidak sesuai dengan yang dilaporkan Claude, sehingga tidak dapat dicocokkan dengan giliran yang benar.",
     "description": "Warning shown when the Claude API message counts do not match the conversation parsed from the page"
   },
+  "warningListIncomplete": {
+    "message": "Daftar pertanyaan hanya menampilkan sebagian dari chat panjang ini. Jika semua pertanyaan dicentang, file berisi seluruh chat. Jika tidak, file hanya berisi yang dicentang.",
+    "description": "Warning shown when the page held only part of a long Claude chat, so the popup listed only some of its questions"
+  },
   "printPreparing": {
     "message": "Menyiapkan dokumen untuk dicetak…",
     "description": "Placeholder text shown in the print window while the document is generated"

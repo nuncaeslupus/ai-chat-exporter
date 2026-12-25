@@ -14,6 +14,7 @@ import {
 } from '../../../../src/core/parsers/chatgpt/selectors';
 import { WARNING_KEYS, ERROR_KEYS } from '../../../../src/shared/constants';
 import { SelectionService } from '../../../../src/core/services/selection-service';
+import type { Conversation } from '../../../../src/core/types';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
@@ -271,6 +272,30 @@ describe('content-script degraded-export reporting (lo-872a)', () => {
       success: true,
       warning: WARNING_KEYS.FETCH_FAILED,
     });
+  });
+
+  it('tells the enrichment whether the questions were picked in the popup (#431)', async () => {
+    const pairs = [createTestQAPair(0, 'Q', 'A'), createTestQAPair(1, 'Q2', 'A2')];
+    const conversation = { ...createTestConversation(pairs), platform: 'claude' as const };
+    mockParse.mockReturnValue({ success: true, conversation });
+    mockExport.mockResolvedValue({ success: true, blob: new Blob(['# hi']) });
+    mockExtractIds.mockReturnValue({ organizationId: 'org-1', conversationId: 'conv-1' });
+    mockFetchApiData.mockResolvedValue({ chat_messages: [] });
+    mockEnrich.mockImplementation((given: unknown) => ({ conversation: given }));
+
+    const listener = await loadMessageListener();
+    for (const selectedPairIds of [[stableId(pairs, 1)], undefined]) {
+      const sendResponse = vi.fn();
+      listener({ type: 'export_conversation', format: 'md', selectedPairIds }, {}, sendResponse);
+      await vi.waitFor(() => {
+        expect(sendResponse).toHaveBeenCalled();
+      });
+    }
+
+    const [picked, all] = mockEnrich.mock.calls as [Conversation, unknown, unknown, boolean][];
+    expect(picked![0].pairs.map((pair) => pair.selected)).toEqual([false, true]);
+    expect(picked![3]).toBe(true);
+    expect(all![3]).toBe(false);
   });
 
   it('reports no warning when enrichment succeeds', async () => {

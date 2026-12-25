@@ -693,6 +693,10 @@
     "message": "Artifact contents and message times were left out of this export: the number of messages on the page does not match what Claude reports, so they could not be matched to the right turn.",
     "description": "Warning shown when the Claude API message counts do not match the conversation parsed from the page"
   },
+  "warningListIncomplete": {
+    "message": "The question list showed only part of this long chat. If every question was ticked, the file has the whole chat. If not, it has only the ticked ones.",
+    "description": "Warning shown when the page held only part of a long Claude chat, so the popup listed only some of its questions"
+  },
   "printPreparing": {
     "message": "Preparing document for printing…",
     "description": "Placeholder text shown in the print window while the document is generated"
