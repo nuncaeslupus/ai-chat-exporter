@@ -15,6 +15,13 @@ let onMessageHandler: (
   sendResponse: (response: unknown) => void
 ) => boolean | void;
 
+const CLAUDE_SENDER = {
+  id: 'own-extension-id',
+  origin: 'https://claude.ai',
+  frameId: 0,
+  tab: { id: 42 },
+};
+
 describe('export keyboard shortcut', () => {
   let sendMessageMock: ReturnType<typeof vi.fn>;
   let executeScriptMock: ReturnType<typeof vi.fn>;
@@ -41,6 +48,7 @@ describe('export keyboard shortcut', () => {
 
     const chromeMock = {
       runtime: {
+        id: 'own-extension-id',
         onInstalled: { addListener: vi.fn() },
         onStartup: { addListener: vi.fn() },
         onMessage: {
@@ -301,7 +309,7 @@ describe('fetch_claude_api_data message validation', () => {
       // A rejected message (isClaudeApiFetchMessage returns false) falls
       // through to the generic handler, which calls sendResponse
       // synchronously; a valid one resolves it asynchronously after fetch.
-      onMessageHandler({ type: 'fetch_claude_api_data', data }, {}, (response) =>
+      onMessageHandler({ type: 'fetch_claude_api_data', data }, CLAUDE_SENDER, (response) =>
         resolve(response as { success: boolean; error?: string; data?: unknown })
       );
     });
@@ -351,7 +359,7 @@ describe('fetch_claude_channel message', () => {
 
   async function send(data: unknown): Promise<{ success: boolean; data?: unknown }> {
     return new Promise((resolve) => {
-      onMessageHandler({ type: 'fetch_claude_channel', data }, {}, (response) =>
+      onMessageHandler({ type: 'fetch_claude_channel', data }, CLAUDE_SENDER, (response) =>
         resolve(response as { success: boolean; data?: unknown })
       );
     });
@@ -401,7 +409,7 @@ describe('fetch_claude_chats message', () => {
 
   const send = (data: unknown): Promise<unknown> =>
     new Promise((resolve) => {
-      onMessageHandler({ type: 'fetch_claude_chats', data }, {}, resolve);
+      onMessageHandler({ type: 'fetch_claude_chats', data }, CLAUDE_SENDER, resolve);
     });
 
   it('reads one page and keeps only ids and names', async () => {
@@ -452,7 +460,7 @@ describe('fetch_claude_organizations message', () => {
     message: unknown
   ): Promise<{ success: boolean; error?: string; data?: unknown }> {
     return new Promise((resolve) => {
-      onMessageHandler(message, {}, (response) =>
+      onMessageHandler(message, CLAUDE_SENDER, (response) =>
         resolve(response as { success: boolean; error?: string; data?: unknown })
       );
     });
@@ -471,7 +479,7 @@ describe('fetch_claude_organizations message', () => {
               conversationId: '22222222-2222-4222-8222-222222222222',
             },
           },
-          {},
+          CLAUDE_SENDER,
           () => {
             resolve();
           }
@@ -513,6 +521,58 @@ describe('fetch_claude_organizations message', () => {
     await send('fetch_claude_organizations');
     await send({ type: 'not_a_real_message' });
 
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('sender of a Claude request', () => {
+  const ORG = '11111111-1111-4111-8111-111111111111';
+  const OTHER = '22222222-2222-4222-8222-222222222222';
+  const REQUESTS = [
+    { type: 'fetch_claude_api_data', data: { organizationId: ORG, conversationId: OTHER } },
+    { type: 'fetch_claude_organizations' },
+    { type: 'fetch_claude_channel', data: { channelId: 'chan_abc' } },
+    { type: 'fetch_claude_project', data: { organizationId: ORG, projectId: OTHER } },
+    { type: 'fetch_claude_chats', data: { organizationId: ORG, offset: 0 } },
+  ];
+  const OTHER_SENDERS = {
+    'another supported site': { ...CLAUDE_SENDER, origin: 'https://chatgpt.com' },
+    'a look-alike host': { ...CLAUDE_SENDER, origin: 'https://claude.ai.example.com' },
+    'an embedded frame': { ...CLAUDE_SENDER, frameId: 3 },
+    'no tab': { ...CLAUDE_SENDER, tab: undefined },
+    'an unknown origin': { ...CLAUDE_SENDER, origin: undefined },
+  };
+
+  let fetchMock: ReturnType<typeof vi.fn>;
+  beforeEach(() => {
+    fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve([]) });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+  });
+
+  for (const request of REQUESTS) {
+    it(`${request.type}: answered for claude.ai only`, () => {
+      for (const sender of Object.values(OTHER_SENDERS)) {
+        const reply = vi.fn();
+        onMessageHandler(request, sender, reply);
+        expect(reply).toHaveBeenCalledWith(expect.objectContaining({ success: false }));
+      }
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      onMessageHandler(request, CLAUDE_SENDER, vi.fn());
+      expect(fetchMock).toHaveBeenCalled();
+    });
+  }
+
+  it('goes by the address when the browser gives no origin', () => {
+    const sender = { ...CLAUDE_SENDER, origin: undefined, url: 'https://claude.ai/chat/1' };
+    onMessageHandler(REQUESTS[1], sender, vi.fn());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives another extension no answer at all', () => {
+    const reply = vi.fn();
+    onMessageHandler(REQUESTS[1], { ...CLAUDE_SENDER, id: 'other' }, reply);
+    expect(reply).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
