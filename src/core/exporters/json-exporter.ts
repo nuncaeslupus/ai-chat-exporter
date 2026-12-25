@@ -11,7 +11,7 @@ import type {
   MessageMetadata,
 } from '../types';
 import { BaseExporter } from './base-exporter';
-import { dropUnsafeLinks } from '../utils/sanitize-html';
+import { dropUnsafeLinks, safeUrl } from '../utils/sanitize-html';
 
 /**
  * JSON export structure
@@ -58,6 +58,29 @@ interface JsonMessage {
   htmlContent?: string;
   timestamp?: string;
   metadata?: MessageMetadata; // Include images, artifacts, web searches, etc.
+}
+
+/** `metadata` with every source and clip address that no link may carry left empty. */
+function withSafeSources(metadata: MessageMetadata): MessageMetadata {
+  const { webSearches, media } = metadata;
+  return {
+    ...metadata,
+    ...(webSearches && {
+      webSearches: webSearches.map((search) => ({
+        ...search,
+        ...(search.results && {
+          results: search.results.map((result) => ({ ...result, url: safeUrl(result.url) ?? '' })),
+        }),
+      })),
+    }),
+    ...(media && {
+      media: media.map((item) => ({
+        ...item,
+        // A clip or picture held in the file itself is content, not a link.
+        src: /^data:(?:audio|video|image)\//i.test(item.src) ? item.src : (safeUrl(item.src) ?? ''),
+      })),
+    }),
+  };
 }
 
 /**
@@ -174,10 +197,10 @@ export class JsonExporter extends BaseExporter {
 
     // Include metadata (images, artifacts, web searches, etc.)
     if (pair.question.metadata) {
-      jsonPair.question.metadata = pair.question.metadata;
+      jsonPair.question.metadata = withSafeSources(pair.question.metadata);
     }
     if (pair.answer.metadata) {
-      jsonPair.answer.metadata = pair.answer.metadata;
+      jsonPair.answer.metadata = withSafeSources(pair.answer.metadata);
     }
 
     if (options.showMetaInfo) {
