@@ -3,6 +3,7 @@
  */
 
 import type { ExportFormat, FilenamePreferences, FontScale } from '../core/types';
+import type { LanguagePreference } from '../core/types/config';
 import type { DriftReport } from '../core/drift/types';
 import { MESSAGE_TYPES } from './constants';
 
@@ -28,6 +29,8 @@ export interface ExportRequest {
   selectedPairIds?: string[];
   /** Nothing in the popup's list was unticked: the user wants the whole chat. */
   allPairsSelected?: boolean;
+  /** `MessageResponse.language` of the list the selection was made in. */
+  listLanguage?: LanguagePreference;
 }
 
 export type ExportConversationMessage = BaseMessage<'export_conversation'> & ExportRequest;
@@ -80,6 +83,8 @@ export interface MessageResponse<T = unknown> {
   warning?: string;
   /** Carried alongside `data` by `GET_CONVERSATION`; content-free by construction. */
   drift?: DriftReport;
+  /** `GET_CONVERSATION`: the language of the notes the parsers wrote into `data`. */
+  language?: LanguagePreference;
 }
 
 /**

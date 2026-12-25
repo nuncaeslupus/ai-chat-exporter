@@ -22,6 +22,9 @@ import { DocxExporter } from '../../../../src/core/exporters/docx-exporter';
 import { HtmlExporter } from '../../../../src/core/exporters/html-exporter';
 import { blobToText } from '../../../utils/exporter-helpers';
 import { extractDocxEntry, docxRunText } from '../../../utils/docx-helpers';
+import { useLocaleMessages } from '../../../utils/locale-messages';
+
+useLocaleMessages();
 
 interface Call {
   method: string;
@@ -128,7 +131,7 @@ const pairs: QAPair[] = [
     answer: {
       id: 'a1',
       role: 'assistant',
-      content: '[Web Search: first two points]\n\nFirst pointSecond point',
+      content: '[Web search: first two points]\n\nFirst pointSecond point',
       htmlContent: '<ol><li>First point</li><li>Second point</li></ol>',
       timestamp: new Date('2025-01-01T00:00:01Z'),
       metadata: { webSearches: [{ query: 'first two points', resultCount: 2 }] },
@@ -160,7 +163,7 @@ describe('rich content survives export in all six formats', () => {
     const text = await blobToText(result.blob!);
     expect(text).toContain('1. First point');
     expect(text).toContain('2. Second point');
-    expect(text).toContain('[Web Search: first two points]');
+    expect(text).toContain('[Web search: first two points]');
   });
 
   it('txt: renders the numbered list', async () => {
@@ -171,7 +174,7 @@ describe('rich content survives export in all six formats', () => {
     const text = await blobToText(result.blob!);
     expect(text).toContain('1. First point');
     expect(text).toContain('2. Second point');
-    expect(text).toContain('[Web Search: first two points]');
+    expect(text).toContain('[Web search: first two points]');
   });
 
   it('html: renders the numbered list as <ol><li>', async () => {

@@ -17,6 +17,9 @@ import { HtmlExporter } from '../../../../src/core/exporters/html-exporter';
 import { ConversationStructureService } from '../../../../src/core/services/conversation-structure-service';
 import { blobToText } from '../../../utils/exporter-helpers';
 import { extractDocxEntry } from '../../../utils/docx-helpers';
+import { useLocaleMessages } from '../../../utils/locale-messages';
+
+useLocaleMessages();
 
 interface Call {
   method: string;
@@ -103,7 +106,7 @@ const { instances, MockJsPDF } = vi.hoisted(() => {
 
 vi.mock('jspdf', () => ({ jsPDF: MockJsPDF }));
 
-const MARKER = '[Deep Research: 6m, 18 sources, 60 searches]';
+const MARKER = '[Deep Research: 6m, Sources: 18, Searches: 60]';
 
 const pairs: QAPair[] = [
   {
@@ -235,6 +238,6 @@ describe('deep research metadata survives export in all six formats', () => {
     const texts = blocks.flatMap((b) =>
       b.type === 'paragraph' ? b.content.map((c) => ('text' in c ? c.text : '')) : []
     );
-    expect(texts).toContain('[Deep Research: 12 searches]');
+    expect(texts).toContain('[Deep Research: Searches: 12]');
   });
 });

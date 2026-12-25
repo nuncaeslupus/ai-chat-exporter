@@ -10,6 +10,7 @@ import { FilenameService } from '../../core/services/filename-service';
 import { ClaudeApiService, type EnrichmentResult } from '../../core/services/claude-api-service';
 import { EXTENSION_NAME, WARNING_KEYS, ERROR_KEYS, MESSAGE_TYPES } from '../../shared/constants';
 import { applyLanguagePreference, getMessage, getUILanguage } from '../../shared/i18n';
+import type { LanguagePreference } from '../../core/types/config';
 import { SelectionService } from '../../core/services/selection-service';
 import { StorageService } from '../../shared/storage';
 import type { Conversation, ExportFormat } from '../../core/types';
@@ -61,18 +62,6 @@ const PRINT_POLL_INTERVAL_MS = 100;
 const PRINT_LOAD_TIMEOUT_MS = 10_000;
 
 /**
- * Point the exporters at the user's chosen language.
- *
- * `auto` (the default) resolves to nothing loaded and leaves chrome.i18n in
- * charge — the browser's language, exactly as every export behaved before the
- * setting existed. Any failure to read the bundle degrades the same way, so an
- * export is never blocked on a translation.
- */
-async function applyExportLanguage(): Promise<void> {
-  await applyLanguagePreference(await StorageService.getLanguagePreference());
-}
-
-/**
  * Apply the popup's per-pair selection to a freshly parsed conversation.
  * Pairs are matched by a content-derived stable id
  * (`SelectionService.assignStableIds`), so a page that changed since the popup
@@ -92,6 +81,12 @@ function applySelection(conversation: Conversation, selectedPairIds?: string[]):
   };
 }
 
+/** What one read of the page gives. */
+interface PageRead {
+  conversation: Conversation;
+  warnings?: string[] | undefined;
+}
+
 /** Loaded on demand: `marked` is only needed for text that comes from an API. */
 async function markdownRenderer(): Promise<MarkdownToHtml> {
   const { loadMarkdownToSafeHtml } = await import('../../core/utils/markdown-to-html');
@@ -105,9 +100,15 @@ class ContentScript {
   private conversation: Conversation | null = null;
   private projectCache: {
     url: string;
+    /** When the load finished; Infinity until then, so a second reader joins it. */
     at: number;
-    result: Promise<{ conversation: Conversation; warnings?: string[] } | null>;
+    /** The fetched project, still without labels: `null` when it failed. */
+    load: Promise<(() => PageRead) | null>;
+    /** The last conversation built from it, and the language of its labels. */
+    built?: { language: LanguagePreference; read: PageRead };
   } | null = null;
+  /** The last work done in a language; the next waits for it. See `inLanguage`. */
+  private reading: Promise<unknown> = Promise.resolve();
   /** Drift from the most recent parse. Content-free; see `src/core/drift`. */
   private drift: DriftReport | undefined;
   /** Set by the popup's Stop: the project load keeps the chats it already has. */
@@ -119,20 +120,87 @@ class ContentScript {
 
   /**
    * Parse on demand (GET_CONVERSATION from the popup). Nothing parses at page
-   * load: the content script only listens until someone asks.
+   * load: the content script only listens until someone asks. Resolves with
+   * the language of the list, which the popup sends back with its selection.
    */
-  async initialize(): Promise<void> {
+  async initialize(): Promise<LanguagePreference> {
+    const language = await StorageService.getLanguagePreference();
     // Always re-parse for ChatGPT since it's a dynamic SPA
-    const parsed = await this.parseConversation();
+    const parsed = await this.readPage(language);
     if (!parsed) {
       // The page no longer has a readable conversation (SPA navigation to a
       // settings/projects view): drop the previous chat, or GET_CONVERSATION
       // would keep answering with it.
       this.conversation = null;
-      return;
+      return language;
     }
 
     this.conversation = parsed.conversation;
+    return language;
+  }
+
+  /**
+   * Run `work` with `language` loaded. `auto` leaves chrome.i18n in charge, and
+   * so does a bundle that cannot be read. The parsers write notes of their own
+   * into the text, such as "[Uploaded images: ...]", and the exporters their
+   * labels. One at a time, because the loaded language is shared and reading a
+   * page or making a file can take seconds. Never call it from inside `work`.
+   */
+  inLanguage<T>(language: LanguagePreference, work: () => T | Promise<T>): Promise<T> {
+    const done = this.reading.then(async () => {
+      await applyLanguagePreference(language);
+      return work();
+    });
+    this.reading = done.catch(() => undefined);
+    return done;
+  }
+
+  /** Read the page in one language. */
+  private readPage(language: LanguagePreference): Promise<PageRead | null> {
+    const url = window.location.href;
+    const projectId = extractProjectId(url);
+    const channelId = extractChannelId(url);
+    if (!projectId && !channelId) return this.inLanguage(language, () => this.parseConversation());
+    return this.readProject(url, language, () =>
+      projectId
+        ? this.loadClaudeProject(projectId, url)
+        : this.loadClaudeChannel(channelId ?? '', url)
+    );
+  }
+
+  /**
+   * A whole project, fetched once for the list and its export. Only building
+   * the conversation waits its turn in `inLanguage`: the fetch can take
+   * minutes, and another chat opened meanwhile must still be readable.
+   */
+  private async readProject(
+    url: string,
+    language: LanguagePreference,
+    fetchProject: () => Promise<(() => PageRead) | null>
+  ): Promise<PageRead | null> {
+    let cache = this.projectCache;
+    if (cache?.url !== url || Date.now() - cache.at > PROJECT_CACHE_MS) {
+      cache = { url, at: Infinity, load: fetchProject() };
+      this.projectCache = cache;
+    }
+    const project = cache;
+    let build: (() => PageRead) | null = null;
+    try {
+      build = await project.load;
+    } finally {
+      // A failed fetch must not be served from the cache on the next try.
+      if (!build && this.projectCache === project) this.projectCache = null;
+    }
+    if (!build) return null;
+    if (project.at === Infinity) project.at = Date.now();
+    const buildProject = build;
+    return this.inLanguage(language, () => {
+      this.drift = undefined;
+      if (project.built?.language !== language) {
+        project.built = { language, read: buildProject() };
+      }
+      return project.built.read;
+    });
   }
 
   /**
@@ -147,28 +215,7 @@ class ContentScript {
    * (D-39) rides along the same return value for the same reason — a second
    * instance field would reintroduce that race for parser warnings instead.
    */
-  private async parseConversation(): Promise<{
-    conversation: Conversation;
-    warnings?: string[] | undefined;
-  } | null> {
-    const projectId = extractProjectId(window.location.href);
-    const channelId = extractChannelId(window.location.href);
-    if (projectId || channelId) {
-      this.drift = undefined;
-      const url = window.location.href;
-      if (this.projectCache?.url !== url || Date.now() - this.projectCache.at > PROJECT_CACHE_MS) {
-        const result = projectId
-          ? this.parseClaudeProject(projectId, url)
-          : this.parseClaudeChannel(channelId ?? '', url);
-        this.projectCache = { url, at: Date.now(), result };
-        // A failed fetch must not be served from the cache on the next try.
-        void result.then((value) => {
-          if (!value && this.projectCache?.result === result) this.projectCache = null;
-        });
-      }
-      return this.projectCache.result;
-    }
-
+  private async parseConversation(): Promise<PageRead | null> {
     const parser = (await loadDetector())();
     if (!parser) {
       this.drift = undefined;
@@ -192,21 +239,25 @@ class ContentScript {
   }
 
   /**
-   * A whole classic Claude project as one conversation, read from the API:
+   * Fetch a whole classic Claude project; the result builds the conversation
+   * from it, in the language loaded at that moment. It comes from the API:
    * the project page itself holds no turns to parse. A chat that fails to
    * load is left out and reported as a warning rather than failing the rest.
    */
-  private async parseClaudeProject(
+  private async loadClaudeProject(
     projectId: string,
     url: string
-  ): Promise<{ conversation: Conversation; warnings?: string[] } | null> {
+  ): Promise<(() => PageRead) | null> {
     const organizationId = await ClaudeApiService.organizationIdFor(document);
     if (!organizationId) return null;
     const summary = await ClaudeApiService.fetchProject({ organizationId, projectId });
     if (!summary) return null;
     const toHtml = await markdownRenderer();
 
-    const chats: ClaudeProjectChat[] = [];
+    const loaded: {
+      name: string;
+      data: Parameters<typeof ClaudeApiService.pairsFromApi>[0] | null;
+    }[] = [];
     const warnings: string[] = [];
     this.projectLoadCancelled = false;
     // ponytail: one chat at a time, to stay a polite client of claude.ai; a
@@ -226,17 +277,30 @@ class ContentScript {
         organizationId,
         conversationId: chat.uuid,
       });
-      const pairs = data ? ClaudeApiService.pairsFromApi(data, toHtml) : [];
-      if (pairs.length > 0) {
-        chats.push({ name: chat.name, pairs });
-      } else {
-        // A failed fetch, or a chat the API returns without its questions
-        // (seen live 2026-12-18 on chats created after the hub rebuild).
-        warnings.push(`A chat in this project could not be read`);
-      }
+      loaded.push({ name: chat.name, data });
     }
 
-    const conversation = buildProjectConversation(summary, chats, url);
+    return () => {
+      const chats: ClaudeProjectChat[] = [];
+      const unread: string[] = [];
+      for (const { name, data } of loaded) {
+        const pairs = data ? ClaudeApiService.pairsFromApi(data, toHtml) : [];
+        if (pairs.length > 0) {
+          chats.push({ name, pairs });
+        } else {
+          // A failed fetch, or a chat the API returns without its questions
+          // (seen live 2026-12-18 on chats created after the hub rebuild).
+          unread.push(`A chat in this project could not be read`);
+        }
+      }
+      return this.projectRead(buildProjectConversation(summary, chats, url), [
+        ...unread,
+        ...warnings,
+      ]);
+    };
+  }
+
+  private projectRead(conversation: Conversation, warnings: string[]): PageRead {
     return {
       conversation: {
         ...conversation,
@@ -251,10 +315,10 @@ class ContentScript {
    * every thread, read from the API one thread at a time with the same
    * progress and Stop as a classic project.
    */
-  private async parseClaudeChannel(
+  private async loadClaudeChannel(
     channelId: string,
     url: string
-  ): Promise<{ conversation: Conversation; warnings?: string[] } | null> {
+  ): Promise<(() => PageRead) | null> {
     // Every page of one list; null when any page fails.
     const readAll = async (
       request: Omit<Parameters<typeof ClaudeApiService.fetchChannel>[0], 'channelId'>
@@ -285,7 +349,7 @@ class ContentScript {
     if (!main) return null;
 
     const warnings: string[] = [];
-    const threads: ClaudeChannelThread[] = [];
+    const loaded: { root: ChannelMessage; index: number; messages: ChannelMessage[] }[] = [];
     const ordered = [...(roots ?? [])].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     if (!roots) warnings.push('The threads of this project could not be read');
     this.projectLoadCancelled = false;
@@ -299,27 +363,26 @@ class ContentScript {
         ?.catch(() => undefined);
       const messages = await readAll({ threadId: root.id });
       if (messages) {
-        threads.push({
-          title: threadTitle(root, done),
-          pairs: pairsFromChannelMessages(messages, toHtml),
-        });
+        loaded.push({ root, index: done, messages });
       } else {
         warnings.push('A thread in this project could not be read');
       }
     }
 
-    const conversation = buildChannelConversation(
-      info?.name ?? '',
-      pairsFromChannelMessages(main, toHtml),
-      threads,
-      url
-    );
-    return {
-      conversation: {
-        ...conversation,
-        pairs: SelectionService.assignStableIds(conversation.pairs),
-      },
-      ...(warnings.length > 0 && { warnings }),
+    return () => {
+      const threads: ClaudeChannelThread[] = loaded.map(({ root, index, messages }) => ({
+        title: threadTitle(root, index),
+        pairs: pairsFromChannelMessages(messages, toHtml),
+      }));
+      return this.projectRead(
+        buildChannelConversation(
+          info?.name ?? '',
+          pairsFromChannelMessages(main, toHtml),
+          threads,
+          url
+        ),
+        warnings
+      );
     };
   }
 
@@ -365,7 +428,7 @@ class ContentScript {
    * logging and cleanup.
    */
   async runExportPipeline(
-    { format, selectedPairIds, allPairsSelected }: ExportRequest,
+    { format, selectedPairIds, allPairsSelected, listLanguage }: ExportRequest,
     failureKey: string,
     /** The title in the site's own chat list, where the page's may still be a generic one. */
     title?: string
@@ -379,7 +442,11 @@ class ContentScript {
     // Re-parse conversation to get latest content (ChatGPT is dynamic SPA).
     // Operate on a local snapshot, not `this.conversation` — a concurrent
     // export/print call must never see or clobber this call's data (lo-08b0).
-    const parsed = await this.parseConversation();
+    // A picked question is found again by its text, and that text can hold a
+    // translated note. So read the page in the language the list was made in,
+    // even when the setting changed since.
+    const language = listLanguage ?? (await StorageService.getLanguagePreference());
+    const parsed = await this.readPage(language);
 
     if (!parsed) {
       console.error(`[${EXTENSION_NAME}] No conversation available`);
@@ -413,9 +480,9 @@ class ContentScript {
 
     // Enrich Claude conversations with API data (artifacts content)
     if (conversation.platform === 'claude' && !extractProjectId(conversation.url)) {
-      const enrichment = await this.enrichClaudeConversation(
-        conversation,
-        selectedPairIds && (allPairsSelected ? 'all' : 'some')
+      const chat = conversation;
+      const enrichment = await this.inLanguage(language, () =>
+        this.enrichClaudeConversation(chat, selectedPairIds && (allPairsSelected ? 'all' : 'some'))
       );
       conversation = enrichment.conversation;
       warning = enrichment.warning ?? warning;
@@ -424,7 +491,9 @@ class ContentScript {
     // Grok keeps cited pages, diagram sources and times off the page.
     if (conversation.platform === 'grok') {
       const { GrokApiService } = await import('../../core/services/grok-api-service');
-      const enrichment = await GrokApiService.enrich(conversation);
+      const chat = conversation;
+      // In the page's language: it finds a diagram by its translated note.
+      const enrichment = await this.inLanguage(language, () => GrokApiService.enrich(chat));
       conversation = enrichment.conversation;
       if (!enrichment.complete) warning = WARNING_KEYS.PARSER_CONTENT;
     }
@@ -446,19 +515,19 @@ class ContentScript {
 
     // Get export options from preferences
     const prefs = await StorageService.getUserPreferences();
+    const readyPairs = await inlineBlobImages(pairsToExport, format);
     // The exporters run here, so this is what decides the language of the
     // file itself — role names, section headings, dates. Applied per call
     // rather than once at injection: a content script outlives the setting
     // being changed in the popup, and the next export must follow it.
-    await applyExportLanguage();
-
-    const readyPairs = await inlineBlobImages(pairsToExport, format);
-    const exported = await exporter.export(conversation, readyPairs, {
-      format,
-      filename: '',
-      showMetaInfo: prefs.showMetaInfo,
-      fontScale: prefs.fontScale,
-    });
+    const exported = await this.inLanguage(await StorageService.getLanguagePreference(), () =>
+      exporter.export(conversation, readyPairs, {
+        format,
+        filename: '',
+        showMetaInfo: prefs.showMetaInfo,
+        fontScale: prefs.fontScale,
+      })
+    );
 
     if (!exported.success || !exported.blob) {
       throw new Error(exported.error || failureKey);
@@ -749,7 +818,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     try {
       if (isGetConversationMessage(message)) {
         // Re-parse conversation to get latest content
-        await contentScript.initialize();
+        const language = await contentScript.initialize();
         const conversation = contentScript.getConversation();
         const drift = contentScript.getDrift();
         sendResponse({
@@ -766,6 +835,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
               answer: { ...pair.answer, htmlContent: undefined },
             })),
           },
+          language,
           ...(drift && { drift }),
         });
       } else if (isGetDriftSkeletonMessage(message)) {
@@ -791,7 +861,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         sendResponse({ success: true });
       } else if (isBulkMessage(message)) {
         const { answerBulkMessage } = await import('./bulk-handler');
-        await applyExportLanguage();
+        // The list can hold default titles; an export sets its own language.
+        await contentScript.inLanguage(
+          await StorageService.getLanguagePreference(),
+          () => undefined
+        );
         sendResponse(
           await answerBulkMessage(message, await loadDetector(), (format, title) =>
             contentScript.runExportPipeline({ format }, 'statusExportFailed', title)

@@ -5,6 +5,7 @@
  * verified against a live capture.
  */
 
+import { getMessage } from '../../../shared/i18n';
 import { shorten } from '../../utils/shorten';
 import type { PlatformInfo, ParserConfig, QAPair, WebSearchResult } from '../../types';
 import { BaseParser } from '../base-parser';
@@ -43,7 +44,10 @@ export class GeminiParser extends BaseParser {
   }
 
   getTitle(): string {
-    return this.textOf(this.selectors.conversationTitle) ?? 'Gemini Conversation';
+    return (
+      this.textOf(this.selectors.conversationTitle) ??
+      getMessage('defaultConversationTitle', 'Gemini')
+    );
   }
 
   /**
@@ -60,7 +64,7 @@ export class GeminiParser extends BaseParser {
    */
   getModel(): string | null {
     const mode = this.textOf(this.selectors.modelIndicator);
-    return mode === null ? null : `Gemini (${mode} mode)`;
+    return mode === null ? null : getMessage('geminiMode', mode);
   }
 
   /**
@@ -114,11 +118,11 @@ export class GeminiParser extends BaseParser {
       if (image) {
         const link = doc.createElement('a');
         link.href = image.src;
-        link.textContent = 'Attached picture';
+        link.textContent = getMessage('attachedPicture');
         line.append(link);
       } else {
         const name = preview.querySelector('button')?.getAttribute('aria-label')?.trim();
-        line.textContent = name ? `Attached file: ${name}` : 'Attached file';
+        line.textContent = name ? getMessage('attachedFiles', name) : getMessage('attachedFile');
       }
       preview.replaceWith(line);
     });
@@ -155,11 +159,7 @@ export class GeminiParser extends BaseParser {
         pre.append(code);
         box.append(pre);
       } else {
-        heading.append(
-          doc.createTextNode(
-            ' (shown as a live preview on Gemini; switch the canvas to Code before exporting to include its content)'
-          )
-        );
+        heading.append(doc.createTextNode(` ${getMessage('canvasPreviewNote')}`));
       }
       // Gemini can drop the chip straight into an <ol>/<ul> (not in an <li>),
       // where a list reader never looks: put it after the list instead.

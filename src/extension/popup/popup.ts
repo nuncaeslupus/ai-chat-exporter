@@ -357,6 +357,8 @@ class PopupController {
   /** The tab `checkCurrentPage()` last talked to; `requestSkeleton()` asks it again. */
   private currentTabId: number | undefined;
   private drift: DriftReport | undefined;
+  /** The language `pairs` was read in, which can be older than the setting. */
+  private listLanguage: LanguagePreference | undefined;
   /** The exact bytes shown in the preview and written to the clipboard. */
   private reportText: string | null = null;
   private pageOrigin = '';
@@ -979,6 +981,7 @@ class PopupController {
       if (response?.success && response.data && response.data.pairs.length > 0) {
         this.setUiState('ready');
         this.updateConversationInfo(response.data);
+        this.listLanguage = response.language;
         // The pill names the site the conversation was found on.
         this.updateStatus('active', getPlatformName(response.data.platform));
         this.enableButtons();
@@ -1522,6 +1525,7 @@ class PopupController {
         format,
         selectedPairIds: this.selectedPairIds(),
         allPairsSelected: SelectionService.isAllSelected(this.pairs),
+        ...(this.listLanguage && { listLanguage: this.listLanguage }),
       });
 
       const response: MessageResponse | undefined = await chrome.tabs.sendMessage(tab.id, message);
@@ -1616,6 +1620,7 @@ class PopupController {
         format: this.selectedFormat,
         selectedPairIds: this.selectedPairIds(),
         allPairsSelected: SelectionService.isAllSelected(this.pairs),
+        ...(this.listLanguage && { listLanguage: this.listLanguage }),
       });
 
       const response: MessageResponse | undefined = await chrome.tabs.sendMessage(tab.id, message);

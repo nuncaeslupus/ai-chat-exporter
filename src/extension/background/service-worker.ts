@@ -241,6 +241,12 @@ function isClaudeOrganizationsFetchMessage(
 }
 
 /**
+ * Give up on a Claude request after this long: the page reads nothing else
+ * while it waits. Generous, because a long chat can be many megabytes.
+ */
+const CLAUDE_TIMEOUT_MS = 60_000;
+
+/**
  * Fetch Claude conversation data from API
  */
 async function handleClaudeApiFetch(request: {
@@ -255,6 +261,7 @@ async function handleClaudeApiFetch(request: {
     const response = await fetch(apiUrl, {
       method: 'GET',
       credentials: 'include', // Include cookies for authentication
+      signal: AbortSignal.timeout(CLAUDE_TIMEOUT_MS),
       headers: {
         Accept: 'application/json',
       },
@@ -289,6 +296,7 @@ async function handleClaudeOrganizationsFetch(): Promise<unknown> {
     const response = await fetch(apiUrl, {
       method: 'GET',
       credentials: 'include', // Include cookies for authentication
+      signal: AbortSignal.timeout(CLAUDE_TIMEOUT_MS),
       headers: {
         Accept: 'application/json',
       },
@@ -394,6 +402,7 @@ async function getClaudeJson(
   const response = await fetch(url, {
     method: 'GET',
     credentials: 'include',
+    signal: AbortSignal.timeout(CLAUDE_TIMEOUT_MS),
     headers: { Accept: 'application/json', ...extraHeaders },
   });
   if (!response.ok) {

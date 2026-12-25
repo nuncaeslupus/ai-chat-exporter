@@ -9,6 +9,9 @@ import { DeepSeekParser } from '../../../../src/core/parsers/deepseek';
 import { detectParser } from '../../../../src/core/parsers';
 import { HtmlContentParser } from '../../../../src/core/services/html-content-parser';
 import type { QAPair } from '../../../../src/core/types';
+import { useLocaleMessages } from '../../../utils/locale-messages';
+
+useLocaleMessages();
 
 const HTML = readFileSync('tests/fixtures/dom-snapshots/deepseek/chat-2026-12.html', 'utf8');
 const URL_ = 'https://chat.deepseek.com/a/chat/s/fixture';

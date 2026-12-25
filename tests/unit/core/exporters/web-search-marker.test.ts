@@ -1,5 +1,5 @@
 /**
- * lo-f827: `ConversationStructureService` pushed a `[Web Search: …]` marker
+ * lo-f827: `ConversationStructureService` pushed a `[Web search: …]` marker
  * paragraph for every search, and then each exporter rendered a full sources
  * section for the same search — two consecutive outputs about one search.
  *
@@ -23,6 +23,9 @@ import { HtmlExporter } from '../../../../src/core/exporters/html-exporter';
 import { ConversationStructureService } from '../../../../src/core/services/conversation-structure-service';
 import { blobToText } from '../../../utils/exporter-helpers';
 import { extractDocxEntry } from '../../../utils/docx-helpers';
+import { useLocaleMessages } from '../../../utils/locale-messages';
+
+useLocaleMessages();
 
 interface Call {
   method: string;
@@ -110,7 +113,7 @@ const { instances, MockJsPDF } = vi.hoisted(() => {
 vi.mock('jspdf', () => ({ jsPDF: MockJsPDF }));
 
 const QUERY = 'lighthouse keeper shortage';
-const MARKER = `[Web Search: ${QUERY}]`;
+const MARKER = `[Web search: ${QUERY}]`;
 
 function conversationWith(results: { title: string; url: string; domain?: string }[]): {
   conversation: Conversation;

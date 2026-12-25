@@ -14,6 +14,9 @@ import {
 } from '../../../../src/core/parsers/chatgpt/selectors';
 import { ChatGPTParser } from '../../../../src/core/parsers/chatgpt/parser';
 import { HtmlContentParser } from '../../../../src/core/services/html-content-parser';
+import { useLocaleMessages } from '../../../utils/locale-messages';
+
+useLocaleMessages();
 
 describe('ChatGPT Selectors', () => {
   describe('isChatGPTUrl', () => {
@@ -759,11 +762,11 @@ describe('ChatGPT Parser - Web Citations', () => {
     expect(search?.resultCount).toBe(search?.results?.length);
   });
 
-  it('uses "Web Search" as default query', () => {
+  it('uses "Web search" as default query', () => {
     const result = parser.parse();
     const webSearches = result.conversation?.pairs[0]?.answer.metadata?.webSearches;
     const search = webSearches?.[0];
-    expect(search?.query).toBe('Web Search');
+    expect(search?.query).toBe('Web search');
   });
 });
 

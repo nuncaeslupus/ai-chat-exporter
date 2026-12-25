@@ -12,7 +12,7 @@ import {
   CHATGPT_SELECTORS,
   EMBEDDED_FRAME_REPORT_ATTR,
 } from '../../../../src/core/parsers/chatgpt/selectors';
-import { WARNING_KEYS, ERROR_KEYS } from '../../../../src/shared/constants';
+import { WARNING_KEYS, ERROR_KEYS, STORAGE_KEYS } from '../../../../src/shared/constants';
 import { SelectionService } from '../../../../src/core/services/selection-service';
 import type { Conversation } from '../../../../src/core/types';
 import { readFileSync } from 'fs';
@@ -912,6 +912,61 @@ describe('content-script Q&A pair selection (lo-adf1)', () => {
     URL.revokeObjectURL = vi.fn();
   });
 
+  it('finds a picked question again when the language changed since the list was made', async () => {
+    const pairs = [createTestQAPair(0, 'Q', 'A')];
+    let language = 'es';
+    const { local } = chrome.storage;
+    const original = { ...local };
+    Object.assign(local, {
+      get: () => Promise.resolve({ [STORAGE_KEYS.LANGUAGE_PREFERENCE]: language }),
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        const locale = /_locales\/(\w+)\//.exec(url)?.[1] ?? '';
+        const bundle = { attachedFiles: { message: `${locale}: $1` } };
+        return Promise.resolve({ ok: true, json: () => Promise.resolve(bundle) });
+      })
+    );
+    mockExport.mockResolvedValue({ success: true, blob: new Blob(['# hi']) });
+
+    const listener = await loadMessageListener();
+    // After the listener, which starts from fresh modules: the same `i18n` it uses.
+    const { getMessage } = await import('../../../../src/shared/i18n');
+    mockParse.mockImplementation(() => {
+      pairs[0]!.question.content = getMessage('attachedFiles', 'a.pdf');
+      return { success: true, conversation: createTestConversation(pairs) };
+    });
+    const send = async (message: unknown): Promise<unknown> => {
+      const sendResponse = vi.fn();
+      listener(message, {}, sendResponse);
+      await vi.waitFor(() => {
+        expect(sendResponse).toHaveBeenCalled();
+      });
+      return sendResponse.mock.calls[0]![0];
+    };
+    const list = (await send({ type: 'get_conversation' })) as {
+      data: Conversation;
+      language: string;
+    };
+    expect(list.data.pairs[0]!.question.content).toBe('es: a.pdf');
+    language = 'de';
+    const selectedPairIds = [list.data.pairs[0]!.id];
+    // The popup reads the page again after a language change; the user can
+    // press Export while it still shows the old list.
+    const reread = send({ type: 'get_conversation' });
+    const exported = send({
+      type: 'export_conversation',
+      format: 'md',
+      selectedPairIds,
+      listLanguage: list.language,
+    });
+    expect(await exported).toEqual({ success: true });
+    expect(((await reread) as typeof list).data.pairs[0]!.question.content).toBe('de: a.pdf');
+    vi.unstubAllGlobals();
+    Object.assign(local, original);
+  });
+
   it('export includes only pairs with selected === true', async () => {
     const pairs = [
       createTestQAPair(0, 'Q1', 'A1', true),
@@ -1256,6 +1311,40 @@ describe('content-script export language', () => {
     storedLanguage('es');
 
     expect(await roleNameSeenByExporter('export_conversation')).toBe('Usuario');
+  });
+
+  it('keeps the language of a file in progress when the list is asked for in another', async () => {
+    storedLanguage('es');
+    mockParse.mockReturnValue({
+      success: true,
+      conversation: createTestConversation([createTestQAPair(0, 'Q', 'A')]),
+    });
+    const listener = await loadMessageListener();
+    const { getMessage } = await import('../../../../src/shared/i18n');
+    let writeOn: () => void = () => undefined;
+    let label = '';
+    mockExport.mockImplementation(async () => {
+      await new Promise<void>((done) => (writeOn = done));
+      label = getMessage('roleUser');
+      return { success: true, blob: new Blob(['x']) };
+    });
+
+    const exported = vi.fn();
+    listener({ type: 'export_conversation', format: 'md' }, {}, exported);
+    await vi.waitFor(() => {
+      expect(mockExport).toHaveBeenCalled();
+    });
+    storedLanguage('de');
+    const listed = vi.fn();
+    listener({ type: 'get_conversation' }, {}, listed);
+    await new Promise((done) => setTimeout(done, 20));
+    writeOn();
+    await vi.waitFor(() => {
+      expect(listed).toHaveBeenCalledWith(expect.objectContaining({ language: 'de' }));
+    });
+
+    expect(exported).toHaveBeenCalledWith(expect.objectContaining({ success: true }));
+    expect(label).toBe('Usuario');
   });
 
   it('leaves the browser in charge when the setting is auto', async () => {

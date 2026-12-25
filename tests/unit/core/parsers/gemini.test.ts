@@ -7,6 +7,9 @@ import {
   GEMINI_SELECTORS,
   GEMINI_DEEP_RESEARCH_SELECTORS,
 } from '../../../../src/core/parsers/gemini/selectors';
+import { useLocaleMessages } from '../../../utils/locale-messages';
+
+useLocaleMessages();
 
 const FIXTURE = join(__dirname, '../../../fixtures/dom-snapshots/gemini/real-capture.html');
 const DEEP_RESEARCH_FIXTURE = join(
@@ -294,8 +297,8 @@ describe('GeminiParser', () => {
         </chat-window>
       `).parse();
       const pair = result.conversation!.pairs[0]!;
-      expect(pair.question.content).toContain('Attached file: tavern.glb');
-      expect(pair.question.content).toContain('Attached file: report.pdf');
+      expect(pair.question.content).toContain('Attached: tavern.glb');
+      expect(pair.question.content).toContain('Attached: report.pdf');
       expect(pair.question.htmlContent).toContain(
         '<a href="https://lh3.googleusercontent.com/gg/abc">Attached picture</a>'
       );

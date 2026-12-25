@@ -9,6 +9,7 @@
  * into the export, only their names.
  */
 
+import { getMessage } from '../../shared/i18n';
 import type { Conversation, QAPair } from '../types';
 import { escapeHtml } from '../utils/sanitize-html';
 
@@ -117,7 +118,7 @@ export function buildProjectConversation(
   const intro = [
     summary.instructions,
     summary.files.length > 0
-      ? `Knowledge files:\n${summary.files.map((file) => `- ${file}`).join('\n')}`
+      ? `${getMessage('projectKnowledgeFiles')}:\n${summary.files.map((file) => `- ${file}`).join('\n')}`
       : '',
   ]
     .filter(Boolean)
@@ -127,20 +128,20 @@ export function buildProjectConversation(
   if (intro) {
     note(
       'project-instructions',
-      'Project instructions',
+      getMessage('projectInstructions'),
       intro,
       lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('')
     );
   }
 
   const chatTitle = (chat: ClaudeProjectChat, chatIndex: number): string =>
-    chat.name || `Chat ${String(chatIndex + 1)}`;
+    chat.name || getMessage('projectChat', String(chatIndex + 1));
   // ponytail: a plain numbered list; linked entries are the upgrade, but PDF
   // and TXT have no anchors to link to.
   if (chats.length > 1) {
     note(
       'project-contents',
-      'Contents',
+      getMessage('projectContents'),
       chats.map((chat, i) => `${String(i + 1)}. ${chatTitle(chat, i)}`).join('\n'),
       // Without it, PDF and Word run the entries into one paragraph.
       `<ol>${chats.map((chat, i) => `<li>${escapeHtml(chatTitle(chat, i))}</li>`).join('')}</ol>`

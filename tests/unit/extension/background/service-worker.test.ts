@@ -324,6 +324,8 @@ describe('fetch_claude_api_data message validation', () => {
       `/organizations/${VALID_ORG}/chat_conversations/${VALID_CONVO}`
     );
     expect(response.success).toBe(true);
+    // A request that hangs must end: the page reads nothing else meanwhile.
+    expect((fetchMock.mock.calls[0]?.[1] as RequestInit).signal).toBeInstanceOf(AbortSignal);
   });
 
   it('never calls fetch when organizationId is not a UUID (e.g. a page-controlled path escape)', async () => {

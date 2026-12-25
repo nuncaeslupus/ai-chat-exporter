@@ -5,6 +5,9 @@ import { GrokParser } from '../../../../src/core/parsers/grok';
 import { GrokApiService } from '../../../../src/core/services/grok-api-service';
 import { readChatList } from '../../../../src/extension/content/chat-list';
 import type { Conversation } from '../../../../src/core/types';
+import { useLocaleMessages } from '../../../utils/locale-messages';
+
+useLocaleMessages();
 
 const HTML = readFileSync('tests/fixtures/dom-snapshots/grok/chat-2026-12.html', 'utf8');
 const SOURCE = 'flowchart LR\n  Pebble --> Shine$&';

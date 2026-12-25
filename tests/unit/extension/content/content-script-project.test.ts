@@ -3,9 +3,14 @@
  * project from the API instead of parsing the page. All values are invented.
  */
 
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { setMockUrl } from '../../../setup/vitest.setup';
 import { createTestQAPair } from '../../../utils/exporter-helpers';
+import { useLocaleMessages } from '../../../utils/locale-messages';
+
+useLocaleMessages();
 
 const PROJECT = '01a23e24-0000-4000-8000-000000000001';
 const ORG = '84011667-0000-4000-8000-000000000002';
@@ -96,6 +101,109 @@ describe('content-script on a Claude project page', () => {
       'Soup recipes',
     ]);
     expect(conversation.pairs.map((p) => p.question.content)).toEqual(['', '', 'Q1', 'Q2', 'Q3']);
+  });
+
+  /** Ask the content script loaded by `getConversation` again. */
+  function ask(message: unknown = { type: 'get_conversation' }): Promise<{
+    success: boolean;
+    data: { title: string; pairs: { section?: string }[] };
+  }> {
+    return new Promise((done) => {
+      listener(message, {}, done as (response: unknown) => void);
+    });
+  }
+
+  function oneChatProject(): void {
+    setMockUrl(`https://claude.ai/project/${PROJECT}`);
+    mockFetchProject.mockClear();
+    mockFetchProject.mockResolvedValue({
+      name: 'Weekend project',
+      instructions: 'Be brief.',
+      chats: [{ uuid: 'c1', name: 'Garden planning' }],
+      files: [],
+    });
+    mockFetchApiData.mockResolvedValue([createTestQAPair(0, 'Q1', 'A1')]);
+  }
+
+  it('follows a changed language without fetching the project again', async () => {
+    oneChatProject();
+    const { local } = chrome.storage;
+    const original = { ...local };
+
+    const first = (await getConversation()).data as { pairs: { section?: string }[] };
+    expect(first.pairs[0]?.section).toBe('Project instructions');
+    Object.assign(local, { get: () => Promise.resolve({ language_preference: 'es' }) });
+    vi.stubGlobal('fetch', (url: string) => {
+      const locale = /_locales\/(\w+)\//.exec(url)?.[1] ?? '';
+      return Promise.resolve(
+        new Response(readFileSync(resolve(process.cwd(), `_locales/${locale}/messages.json`)))
+      );
+    });
+    const second = await ask();
+    vi.unstubAllGlobals();
+    Object.assign(local, original);
+
+    expect(second.data.pairs[0]?.section).toBe('Instrucciones del proyecto');
+    expect(mockFetchProject).toHaveBeenCalledTimes(1);
+  });
+
+  it('joins a load in progress, and keeps it a minute after it ends however long it took', async () => {
+    oneChatProject();
+    await getConversation();
+    let now = Date.now() + 120_000; // the first load is out of the cache
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    mockFetchProject.mockClear();
+    let finish: (pairs: unknown) => void = () => undefined;
+    mockFetchApiData.mockReset();
+    mockFetchApiData.mockReturnValue(new Promise((done) => (finish = done)));
+
+    const early = ask();
+    await vi.waitFor(() => {
+      expect(mockFetchApiData).toHaveBeenCalled();
+    });
+    now += 90_000;
+    const late = ask();
+    finish([createTestQAPair(0, 'Q1', 'A1')]);
+    expect((await early).success).toBe(true);
+    expect((await late).success).toBe(true);
+    now += 30_000;
+    await ask();
+    expect(mockFetchProject).toHaveBeenCalledTimes(1);
+    now += 31_000;
+    await ask();
+    expect(mockFetchProject).toHaveBeenCalledTimes(2);
+    clock.mockRestore();
+  });
+
+  it('tries again after a load that broke', async () => {
+    oneChatProject();
+    mockFetchApiData.mockRejectedValueOnce(new Error('offline'));
+    expect((await getConversation()).success).toBe(false);
+    expect((await ask()).success).toBe(true);
+  });
+
+  it('reads another chat of the tab while a project is still loading', async () => {
+    oneChatProject();
+    await getConversation();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 120_000);
+    let finish: (pairs: unknown) => void = () => undefined;
+    mockFetchApiData.mockReset();
+    mockFetchApiData.mockReturnValue(new Promise((done) => (finish = done)));
+    const project = ask();
+    await vi.waitFor(() => {
+      expect(mockFetchApiData).toHaveBeenCalled();
+    });
+
+    setMockUrl('https://claude.ai/chat/01a23e24-0000-4000-8000-000000000009');
+    mockParse.mockResolvedValue({
+      success: true,
+      conversation: { title: 'Ordinary chat', pairs: [createTestQAPair(0, 'Q', 'A')] },
+    });
+    expect((await ask()).data.title).toBe('Ordinary chat');
+
+    finish([createTestQAPair(0, 'Q1', 'A1')]);
+    await project;
+    clock.mockRestore();
   });
 
   it('leaves out a chat that fails to load instead of failing the project', async () => {

@@ -6,14 +6,10 @@
  * of a diagram, message times) is added from Grok's API by `GrokApiService`.
  */
 
+import { getMessage } from '../../../shared/i18n';
 import type { MediaItem, Message, ParserConfig, PlatformInfo, QAPair } from '../../types';
 import { BaseParser } from '../base-parser';
-import {
-  GROK_DIAGRAM_PLACEHOLDER,
-  GROK_SELECTORS,
-  GROK_URL_PATTERNS,
-  isGrokUrl,
-} from './selectors';
+import { diagramPlaceholder, GROK_SELECTORS, GROK_URL_PATTERNS, isGrokUrl } from './selectors';
 
 /** The page title is "<chat title> - Grok". */
 const TITLE_SUFFIX = ' - Grok';
@@ -40,7 +36,7 @@ export class GrokParser extends BaseParser {
   getTitle(): string {
     const title = this.document.title.trim();
     const name = title.endsWith(TITLE_SUFFIX) ? title.slice(0, -TITLE_SUFFIX.length).trim() : '';
-    return name || 'Grok Conversation';
+    return name || getMessage('defaultConversationTitle', 'Grok');
   }
 
   /** The page only names the model the next question would go to. */
@@ -65,7 +61,7 @@ export class GrokParser extends BaseParser {
       const pre = doc.createElement('pre');
       const code = doc.createElement('code');
       if (language && !/\s/.test(language)) code.className = `language-${language}`;
-      code.textContent = source ? source.textContent : GROK_DIAGRAM_PLACEHOLDER;
+      code.textContent = source ? source.textContent : diagramPlaceholder();
       pre.append(code);
       block.replaceWith(pre);
     });
@@ -165,7 +161,7 @@ export class GrokParser extends BaseParser {
       .filter(Boolean);
     if (files.length > 0) {
       const note = this.document.createElement('p');
-      note.textContent = `[Attached: ${files.join(', ')}]`;
+      note.textContent = `[${getMessage('attachedFiles', files.join(', '))}]`;
       content = [content, note.textContent].filter(Boolean).join('\n\n');
       if (config.preserveHtml) htmlContent = `${htmlContent ?? ''}${note.outerHTML}`;
     }
