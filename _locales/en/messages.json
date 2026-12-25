@@ -67,10 +67,6 @@
     "message": "There's nothing to export or print — either no messages were found, or none are still selected.",
     "description": "Error shown when the parsed conversation has zero pairs, or the popup's selection matches none of them after a fresh re-parse"
   },
-  "errorPrintPopupBlocked": {
-    "message": "Could not open the print window. Your browser blocked the popup — allow popups for this site and try again.",
-    "description": "Error shown when window.open() for the print preview is blocked by the browser's popup blocker"
-  },
   "conversationUntitled": {
     "message": "Untitled",
     "description": "Fallback conversation title when none is available"
@@ -920,10 +916,6 @@
   "bulkDefaultName": {
     "message": "$1 chats",
     "description": "Default name of the ZIP. $1 = ChatGPT, Gemini..."
-  },
-  "errorFileTooLarge": {
-    "message": "This chat's file is too large to add to the ZIP.",
-    "description": "Several-chats page: This chat's file is too large to add to the ZIP."
   },
   "bulkDontSave": {
     "message": "Don't save",

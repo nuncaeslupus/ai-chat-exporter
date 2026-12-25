@@ -67,10 +67,6 @@
     "message": "書き出しや印刷できるものがありません。メッセージが見つからなかったか、どれも選択されていません。",
     "description": "Error shown when the parsed conversation has zero pairs, or the popup's selection matches none of them after a fresh re-parse"
   },
-  "errorPrintPopupBlocked": {
-    "message": "印刷ウィンドウを開けませんでした。ブラウザがポップアップをブロックしています。このサイトのポップアップを許可してもう一度お試しください。",
-    "description": "Error shown when window.open() for the print preview is blocked by the browser's popup blocker"
-  },
   "conversationUntitled": {
     "message": "無題",
     "description": "Fallback conversation title when none is available"
@@ -920,10 +916,6 @@
   "bulkDefaultName": {
     "message": "$1 のチャット",
     "description": "Default name of the ZIP. $1 = ChatGPT, Gemini..."
-  },
-  "errorFileTooLarge": {
-    "message": "このチャットのファイルは大きすぎて ZIP に追加できません。",
-    "description": "Several-chats page: This chat's file is too large to add to the ZIP."
   },
   "bulkDontSave": {
     "message": "保存しない",

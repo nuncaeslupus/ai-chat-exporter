@@ -618,3 +618,26 @@ describe('embedded report relay', () => {
     expect(tabMessageMock).not.toHaveBeenCalled();
   });
 });
+
+describe('print page', () => {
+  const ask = (chat: unknown, sender: object = CLAUDE_SENDER): Promise<unknown> =>
+    new Promise((resolve) => {
+      onMessageHandler({ type: 'open_print_page', chat }, sender, resolve);
+    });
+
+  it('opens beside the chat tab, with where to collect the chat', async () => {
+    const create = vi.fn().mockResolvedValue({});
+    Object.assign(chrome.tabs, { create });
+    Object.assign(chrome.runtime, { getURL: (path: string) => `chrome-extension://x/${path}` });
+    const sender = { ...CLAUDE_SENDER, tab: { id: 42, index: 4, windowId: 9 } };
+    expect(await ask('id-1', sender)).toEqual({ success: true });
+    expect(create).toHaveBeenCalledWith({
+      url: 'chrome-extension://x/print/print.html?tab=42&chat=id-1',
+      index: 5,
+      windowId: 9,
+      openerTabId: 42,
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(await ask(undefined, sender)).toMatchObject({ success: false });
+  });
+});

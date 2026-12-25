@@ -67,10 +67,6 @@
     "message": "एक्सपोर्ट या प्रिंट करने के लिए कुछ नहीं है: या तो कोई संदेश नहीं मिला, या कोई भी चुना हुआ नहीं है।",
     "description": "Error shown when the parsed conversation has zero pairs, or the popup's selection matches none of them after a fresh re-parse"
   },
-  "errorPrintPopupBlocked": {
-    "message": "प्रिंट विंडो नहीं खुल सकी। ब्राउज़र ने पॉप-अप ब्लॉक कर दिया है; इस साइट के लिए पॉप-अप की अनुमति दें और फिर से कोशिश करें।",
-    "description": "Error shown when window.open() for the print preview is blocked by the browser's popup blocker"
-  },
   "conversationUntitled": {
     "message": "बिना शीर्षक",
     "description": "Fallback conversation title when none is available"
@@ -920,10 +916,6 @@
   "bulkDefaultName": {
     "message": "$1 चैट",
     "description": "Default name of the ZIP. $1 = ChatGPT, Gemini..."
-  },
-  "errorFileTooLarge": {
-    "message": "इस चैट की फ़ाइल ZIP में जोड़ने के लिए बहुत बड़ी है।",
-    "description": "Several-chats page: This chat's file is too large to add to the ZIP."
   },
   "bulkDontSave": {
     "message": "सेव न करें",

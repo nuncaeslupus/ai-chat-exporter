@@ -67,10 +67,6 @@
     "message": "No hi ha res per exportar ni imprimir: no s'ha trobat cap missatge, o cap continua seleccionat.",
     "description": "Error shown when the parsed conversation has zero pairs, or the popup's selection matches none of them after a fresh re-parse"
   },
-  "errorPrintPopupBlocked": {
-    "message": "No s'ha pogut obrir la finestra d'impressió. El navegador ha bloquejat la finestra emergent: permet les finestres emergents per a aquest lloc i torna-ho a provar.",
-    "description": "Error shown when window.open() for the print preview is blocked by the browser's popup blocker"
-  },
   "conversationUntitled": {
     "message": "Sense títol",
     "description": "Fallback conversation title when none is available"
@@ -920,10 +916,6 @@
   "bulkDefaultName": {
     "message": "Xats de $1",
     "description": "Default name of the ZIP. $1 = ChatGPT, Gemini..."
-  },
-  "errorFileTooLarge": {
-    "message": "El fitxer d'aquest xat és massa gran per afegir-lo al ZIP.",
-    "description": "Several-chats page: This chat's file is too large to add to the ZIP."
   },
   "bulkDontSave": {
     "message": "No desis",

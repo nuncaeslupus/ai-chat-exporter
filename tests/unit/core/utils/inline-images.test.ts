@@ -53,4 +53,24 @@ describe('inlineImages', () => {
       expect(load).toHaveBeenCalledWith([src]);
     }
   );
+
+  it('puts every picture in the text when another page builds the file', async () => {
+    const src = 'https://e.com/p.png?a=1&b=2';
+    load.mockResolvedValue(new Map([[src, { dataUrl: 'data:image/png;base64,AAAA' }]]));
+    const pair = pairWith('<img src="https://e.com/p.png?a=1&amp;b=2"><img src="blob:gone">');
+    const media = [
+      { kind: 'image' as const, src },
+      { kind: 'video' as const, src: 'https://e.com/v' },
+    ];
+    const question = { ...pair.question, metadata: { media } };
+    const [ready] = await inlineImages([{ ...pair, question }], 'pdf', true);
+    expect(ready!.question.metadata?.media?.map((item) => item.src)).toEqual([
+      'data:image/png;base64,AAAA',
+      'https://e.com/v',
+    ]);
+    expect(ready!.answer.htmlContent).toBe(
+      '<img src="data:image/png;base64,AAAA"><img src="blob:gone">'
+    );
+    expect(load).toHaveBeenCalledWith([src, 'blob:gone']);
+  });
 });

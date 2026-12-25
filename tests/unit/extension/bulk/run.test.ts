@@ -3,6 +3,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { MAX_FAILURES_IN_A_ROW, runExport } from '../../../../src/extension/bulk/run';
 import type { ExportChatFileMessage } from '../../../../src/shared/bulk';
 
+const warnings = new Map<string, string>();
+vi.mock('../../../../src/shared/transfer', () => ({
+  collect: (_tab: number, id: string) => Promise.resolve({ id, warning: warnings.get(id) }),
+}));
+const build = vi.hoisted(() => vi.fn());
+vi.mock('../../../../src/extension/build-file', () => ({ buildFile: build }));
+
 const TAB = 7;
 interface Answer {
   success: boolean;
@@ -39,10 +46,14 @@ const chats = ['a', 'b', 'c', 'd', 'e'].map((id) => ({
 }));
 const file = (id: string): Answer => ({
   success: true,
-  data: { filename: `${id}.md`, base64: 'eA==' },
+  data: id,
 });
 
 beforeEach(() => {
+  warnings.clear();
+  build.mockImplementation(({ id, warning }: { id: string; warning?: string }) =>
+    Promise.resolve({ filename: `${id}.md`, blob: new Blob(['x']), ...(warning && { warning }) })
+  );
   answer = ({ chatId }) => file(chatId);
   remove.mockResolvedValue(undefined);
   update.mockImplementation(() => {
@@ -94,9 +105,10 @@ describe('runExport', () => {
   });
 
   it('goes on after a chat that fails, and reports degraded ones', async () => {
+    warnings.set('c', 'something');
     answer = ({ chatId }) => {
       if (chatId === 'b') return { success: false, error: 'errorNoConversationParsed' };
-      return chatId === 'c' ? { ...file('c'), warning: 'something' } : file(chatId);
+      return file(chatId);
     };
     const result = await runExport(chats, 'md', vi.fn());
 
@@ -120,7 +132,7 @@ describe('runExport', () => {
 
   it('does not repeat a chat that would fail the same way', async () => {
     answer = ({ chatId }) =>
-      chatId === 'b' ? { success: false, error: 'errorFileTooLarge' } : file(chatId);
+      chatId === 'b' ? { success: false, error: 'errorChatChanged' } : file(chatId);
     await runExport(chats, 'md', vi.fn());
     expect(update).toHaveBeenCalledTimes(5);
   });

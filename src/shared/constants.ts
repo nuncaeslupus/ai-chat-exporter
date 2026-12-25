@@ -33,7 +33,9 @@ export const MESSAGE_TYPES = {
   CANCEL_PROJECT_LOAD: 'cancel_project_load',
   /** Several-chats page -> content script: read the site's list of chats. */
   LIST_CHATS: 'list_chats',
-  /** Several-chats page -> content script: export this chat, return the file. */
+  /** Content script -> background: open the print page for the chat offered as `chat`. */
+  OPEN_PRINT_PAGE: 'open_print_page',
+  /** Several-chats page -> content script: read this chat, return the id to collect it by. */
   EXPORT_CHAT_FILE: 'export_chat_file',
   /** Content script -> several-chats page: the user pressed Stop on the chat page. */
   BULK_CANCEL: 'bulk_cancel',
@@ -114,10 +116,6 @@ export const ERROR_KEYS = {
   NO_CONVERSATION: 'errorNoConversationParsed',
   /** Zero pairs survive to export/print — nothing was parsed, or the popup's selection matched nothing left on a fresh re-parse. */
   NOTHING_TO_EXPORT: 'errorNothingToExport',
-  /** `window.open()` for the print preview was blocked by the browser's popup blocker. */
-  PRINT_POPUP_BLOCKED: 'errorPrintPopupBlocked',
-  /** One chat's file is too big to hand to the several-chats page. */
-  FILE_TOO_LARGE: 'errorFileTooLarge',
   /** Another chat was opened in the tab while the several-chats page exported from it. */
   CHAT_CHANGED: 'errorChatChanged',
   /** A chat opened by the several-chats page never showed its messages. */

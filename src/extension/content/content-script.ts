@@ -4,19 +4,16 @@
  */
 
 import { inlineImages } from '../../core/utils/inline-images';
+import { withPageAddresses } from '../../core/utils/page-addresses';
 import { loadDetector } from '../../core/parsers/load-detector';
-import { getExporter } from '../../core/exporters';
-import { FilenameService } from '../../core/services/filename-service';
 import { ClaudeApiService } from '../../core/services/claude-api-service';
 import { EXTENSION_NAME, WARNING_KEYS, ERROR_KEYS, MESSAGE_TYPES } from '../../shared/constants';
-import { applyLanguagePreference, getMessage, getUILanguage } from '../../shared/i18n';
+import { applyLanguagePreference, getMessage } from '../../shared/i18n';
 import type { LanguagePreference } from '../../core/types/config';
 import { SelectionService } from '../../core/services/selection-service';
 import { StorageService } from '../../shared/storage';
-import type { ClaudeApiConversationResponse, Conversation, ExportFormat } from '../../core/types';
+import type { ClaudeApiConversationResponse, Conversation } from '../../core/types';
 import { platformForUrl } from '../../shared/sites';
-import { escapeHtml, sanitizeHtml } from '../../core/utils/sanitize-html';
-import { escapeHtmlText } from '../../core/exporters/code-highlight';
 import { buildSkeleton, type DriftReport } from '../../core/drift';
 import {
   isExportConversationMessage,
@@ -24,10 +21,14 @@ import {
   isGetConversationMessage,
   isGetDriftSkeletonMessage,
   type ExportRequest,
+  type MessageResponse,
 } from '../../shared/messages';
 import { isFrameReportMessage } from '../../shared/deep-research-relay';
 import { handleFrameReport, handleFrameToken } from './frame-reports';
 import type { MarkdownToHtml } from '../../core/utils/markdown-to-html';
+import { offer } from '../../shared/transfer';
+import { buildFile, type ReadChat } from '../build-file';
+import type { PrintJob } from '../print/print';
 import { parseAllTurns } from './scroll-to-load';
 import {
   buildProjectConversation,
@@ -55,12 +56,6 @@ const PROJECT_CACHE_MS = 60_000;
 
 /** claude.ai/code/... pages: Claude Code sessions and project transcripts. */
 const CLAUDE_CODE_PAGE = 'https://claude.ai/code/';
-
-/** How often to check whether the print document has finished loading. */
-const PRINT_POLL_INTERVAL_MS = 100;
-
-/** Give up waiting for the print document and print anyway after this long. */
-const PRINT_LOAD_TIMEOUT_MS = 10_000;
 
 /**
  * Apply the popup's per-pair selection to a freshly parsed conversation.
@@ -480,29 +475,21 @@ class ContentScript {
   }
 
   /**
-   * Export the conversation.
-   *
    * Resolves with a user-facing warning when the export completed but is
    * degraded (see `WARNING_KEYS`), or `undefined` when it is
    * complete. Failures throw.
    */
   async handleExport(request: ExportRequest): Promise<string | undefined> {
     try {
-      const { result, conversation, prefs, exporter, warning } = await this.runExportPipeline(
-        request,
-        'statusExportFailed'
+      const chat = await this.readChat(request);
+      // This decides the language of the file itself: role names, headings,
+      // dates. Read per call, because a content script outlives the setting
+      // being changed in the popup, and the next export must follow it.
+      const { blob, filename, warning } = await this.inLanguage(
+        await StorageService.getLanguagePreference(),
+        () => buildFile(chat, request.format)
       );
-
-      // Generate filename — the same call the popup's preview makes, so the
-      // name it showed is the name that lands on disk.
-      const filename = FilenameService.buildFilename(
-        prefs,
-        FilenameService.getVariablesFromConversation(conversation),
-        exporter.extension
-      );
-
-      // Download file
-      this.downloadFile(result.blob, filename);
+      this.downloadFile(blob, filename);
 
       // Save last used format
       await StorageService.setLastExportFormat(request.format);
@@ -514,24 +501,39 @@ class ContentScript {
     }
   }
 
+  /** The chat goes to the extension's print page, which builds and prints it. */
+  async handlePrint(request: ExportRequest): Promise<string | undefined> {
+    try {
+      const chat = await this.readChat(request, { builtIn: 'printPage' });
+      const job: PrintJob = { chat, format: request.format };
+      const answer: MessageResponse | undefined = await chrome.runtime.sendMessage({
+        type: MESSAGE_TYPES.OPEN_PRINT_PAGE,
+        chat: offer(job),
+      });
+      if (!answer?.success) throw new Error(answer?.error ?? 'statusPrintFailed');
+      return chat.warning;
+    } catch (error) {
+      console.error(`[${EXTENSION_NAME}] Print failed:`, error);
+      throw error;
+    }
+  }
+
   /**
-   * The read → select → exporter sequence shared by
-   * `handleExport` and `handlePrint`, so a fix to warning precedence or the
-   * selection guard is made once. Throws locale error keys; the callers own
-   * logging and cleanup.
+   * Read the page and keep what goes into the file, for every kind of export.
+   * Throws locale error keys; the callers own the logging.
    */
-  async runExportPipeline(
+  async readChat(
     { format, selectedPairIds, allPairsSelected, listLanguage }: ExportRequest,
-    failureKey: string,
-    /** The title in the site's own chat list, where the page's may still be a generic one. */
-    title?: string
-  ): Promise<{
-    result: { blob: Blob };
-    conversation: Conversation;
-    prefs: Awaited<ReturnType<typeof StorageService.getUserPreferences>>;
-    exporter: NonNullable<Awaited<ReturnType<typeof getExporter>>>;
-    warning: string | undefined;
-  }> {
+    {
+      title,
+      builtIn,
+    }: {
+      /** The title in the site's own chat list, where the page's may still be a generic one. */
+      title?: string;
+      /** The page of the extension that builds the file: it cannot load the site's pictures. */
+      builtIn?: 'printPage' | 'bulkPage';
+    } = {}
+  ): Promise<ReadChat> {
     // Re-parse conversation to get latest content (ChatGPT is dynamic SPA).
     // Operate on a local snapshot, not `this.conversation` — a concurrent
     // export/print call must never see or clobber this call's data (lo-08b0).
@@ -594,37 +596,16 @@ class ContentScript {
       throw new Error(ERROR_KEYS.NOTHING_TO_EXPORT);
     }
 
-    // Get exporter for format
-    const exporter = await getExporter(format);
-    if (!exporter) {
-      throw new Error(ERROR_KEYS.NO_EXPORTER);
-    }
-
-    // Get export options from preferences
-    const prefs = await StorageService.getUserPreferences();
-    const readyPairs = await inlineImages(pairsToExport, format);
-    // The exporters run here, so this is what decides the language of the
-    // file itself — role names, section headings, dates. Applied per call
-    // rather than once at injection: a content script outlives the setting
-    // being changed in the popup, and the next export must follow it.
-    const exported = await this.inLanguage(await StorageService.getLanguagePreference(), () =>
-      exporter.export(conversation, readyPairs, {
-        format,
-        filename: '',
-        showMetaInfo: prefs.showMetaInfo,
-        fontScale: prefs.fontScale,
-      })
+    // A saved Markdown or HTML file keeps the addresses, as a single export does.
+    const everyPicture =
+      builtIn === 'printPage' ||
+      (builtIn === 'bulkPage' && (format === 'pdf' || format === 'docx'));
+    const pairs = await inlineImages(
+      builtIn ? withPageAddresses(pairsToExport, window.location.href) : pairsToExport,
+      format,
+      everyPicture
     );
-
-    if (!exported.success || !exported.blob) {
-      throw new Error(exported.error || failureKey);
-    }
-    // A format-level warning (e.g. PDF's fonts can't render this script)
-    // takes priority over an enrichment one — it describes the file that's
-    // actually about to land on disk / be printed.
-    warning = exported.warning ?? warning;
-
-    return { result: { blob: exported.blob }, conversation, prefs, exporter, warning };
+    return { conversation, pairs, ...(warning && { warning }) };
   }
 
   private downloadFile(blob: Blob, filename: string): void {
@@ -636,200 +617,6 @@ class ContentScript {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-  }
-
-  async handlePrint(request: ExportRequest): Promise<string | undefined> {
-    const { format } = request;
-    // Open the print window synchronously, before any `await` — opening it
-    // after the re-parse/API/export awaits below loses the user-gesture
-    // context and gets popup-blocked.
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) {
-      throw new Error(ERROR_KEYS.PRINT_POPUP_BLOCKED);
-    }
-    printWindow.document.write(`<p>${escapeHtml(getMessage('printPreparing'))}</p>`);
-
-    try {
-      const { result, conversation, prefs, warning } = await this.runExportPipeline(
-        request,
-        'statusPrintFailed'
-      );
-      // "Save as PDF" suggests the print document's <title> as the file name,
-      // so it gets the same name the download would have (minus extension).
-      const printTitle = FilenameService.buildStem(
-        prefs,
-        FilenameService.getVariablesFromConversation(conversation)
-      );
-
-      // For MD format, convert to clean GitHub-style HTML for printing.
-      // Awaited (not a fire-and-forget FileReader callback) so a failure here
-      // — a bad blob, or `renderMarkdownToCleanHtml`'s dynamic import/render
-      // throwing — propagates to the catch below instead of becoming an
-      // unhandled rejection after `{success: true}` has already been sent.
-      if (format === 'md') {
-        const markdown = await result.blob.text();
-        const cleanHtml = await this.renderMarkdownToCleanHtml(markdown, printTitle);
-        await this.printBlob(
-          printWindow,
-          new Blob([cleanHtml], { type: 'text/html' }),
-          'html',
-          printTitle
-        );
-      } else {
-        // Fill the already-open window and trigger print
-        await this.printBlob(printWindow, result.blob, format, printTitle);
-      }
-
-      return warning;
-    } catch (error) {
-      console.error(`[${EXTENSION_NAME}] Print failed:`, error);
-      printWindow.close();
-      throw error;
-    }
-  }
-
-  private async printBlob(
-    printWindow: Window,
-    blob: Blob,
-    format: ExportFormat,
-    printTitle: string
-  ): Promise<void> {
-    // PDF is already a printable document, named by the PDF viewer (the one
-    // format the filename setting cannot reach).
-    if (format === 'pdf') {
-      this.navigateAndPrint(printWindow, blob);
-      return;
-    }
-    const text = await blob.text();
-    const printHtml =
-      format === 'html'
-        ? text.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeHtml(printTitle)}</title>`)
-        : // Text formats (TXT, JSON) get wrapped in a minimal document first.
-          this.wrapInPrintHtml(text, printTitle);
-    // The blob: URL shares the chat provider's origin, so strip scripts and
-    // event handlers before it is ever navigated to.
-    const { sanitizePrintHtml } = await import('./print-sanitize');
-    const safeHtml = await sanitizePrintHtml(printHtml);
-    this.navigateAndPrint(printWindow, new Blob([safeHtml], { type: 'text/html' }));
-  }
-
-  /**
-   * Point the pre-opened window at `blob` and raise the print dialog once the
-   * document is actually on screen.
-   *
-   * Polls instead of listening for `load`: navigating a window replaces its
-   * inner Window object, so a listener registered on `printWindow` *before*
-   * `location.href` is assigned is thrown away with the old Window and never
-   * fires. (Verified in Chrome: the blob document loads and `readyState`
-   * reaches 'complete', but the listener does not run — which is why the
-   * print dialog never appeared.) Reading `printWindow.document` through the
-   * WindowProxy on each tick always resolves to the current document.
-   */
-  private navigateAndPrint(printWindow: Window, blob: Blob): void {
-    const url = URL.createObjectURL(blob);
-    printWindow.location.href = url;
-
-    const deadline = Date.now() + PRINT_LOAD_TIMEOUT_MS;
-    const poll = setInterval(() => {
-      let loaded = false;
-      try {
-        loaded =
-          printWindow.location.href === url && printWindow.document.readyState === 'complete';
-      } catch {
-        // A cross-origin document would make these reads throw; fall through
-        // to the deadline rather than throwing on every tick forever.
-      }
-      // ponytail: print on timeout too — a slow document still beats no
-      // dialog, which is what the old fixed 500ms delay effectively assumed.
-      if (!loaded && Date.now() < deadline) {
-        return;
-      }
-      clearInterval(poll);
-      if (!printWindow.closed) {
-        printWindow.print();
-      }
-      URL.revokeObjectURL(url);
-    }, PRINT_POLL_INTERVAL_MS);
-  }
-
-  private wrapInPrintHtml(content: string, printTitle: string): string {
-    const escapedContent = escapeHtmlText(content);
-
-    return `<!DOCTYPE html>
-<html lang="${escapeHtml(getUILanguage())}">
-<head>
-  <meta charset="UTF-8">
-  <title>${escapeHtml(printTitle)}</title>
-  <style>
-    body {
-      font-family: 'Courier New', monospace;
-      font-size: 12px;
-      line-height: 1.6;
-      margin: 2cm;
-      white-space: pre-wrap;
-      word-wrap: break-word;
-    }
-    @media print {
-      body {
-        margin: 0;
-      }
-    }
-  </style>
-</head>
-<body>${escapedContent}</body>
-</html>`;
-  }
-
-  /**
-   * Render markdown to clean, GitHub-style HTML for printing
-   * Uses marked.js library for proper markdown parsing
-   */
-  private async renderMarkdownToCleanHtml(markdown: string, title: string): Promise<string> {
-    // DEAD-1: this used to also dynamically import all of highlight.js
-    // (~950 KB / 194 languages) to emit `hljs-*` spans, but the style block
-    // below never defined any `.hljs` rule, so every highlighted token
-    // rendered identically to plain escaped text anyway. Escaping the code
-    // text directly produces the same visible output for a fraction of the
-    // weight.
-    const [{ Marked }, { requireDoubleTildeStrikethrough }, { MARKDOWN_PRINT_CSS }] =
-      await Promise.all([
-        import('marked'),
-        import('../../core/utils/markdown-options'),
-        import('./print-styles'),
-      ]);
-
-    // An instance of its own: `use` on the shared `marked` adds up with every print.
-    const marked = new Marked({ gfm: true, breaks: false });
-    requireDoubleTildeStrikethrough(marked);
-    marked.use({
-      renderer: {
-        code({ text, lang }) {
-          // `tabindex="0"` (A11Y-1/#216): a scrollable code block with no
-          // focusable target is unreachable by keyboard (WCAG 2.1.1).
-          return `<pre tabindex="0"><code class="language-${lang ?? 'plaintext'}">${escapeHtmlText(text)}</code></pre>`;
-        },
-      },
-    });
-
-    // Parse markdown to HTML
-    const htmlContent = await marked.parse(markdown);
-
-    return `<!DOCTYPE html>
-<html lang="${escapeHtml(getUILanguage())}">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${escapeHtml(title)}</title>
-  <style>
-${MARKDOWN_PRINT_CSS}
-  </style>
-</head>
-<body>
-  <div class="markdown-body">
-${sanitizeHtml(htmlContent)}
-  </div>
-</body>
-</html>`;
   }
 
   getConversation(): Conversation | null {
@@ -906,7 +693,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         );
         sendResponse(
           await answerBulkMessage(message, await loadDetector(), (format, title) =>
-            contentScript.runExportPipeline({ format }, 'statusExportFailed', title)
+            contentScript.readChat({ format }, { title, builtIn: 'bulkPage' })
           )
         );
       } else if (isExportConversationMessage(message)) {

@@ -86,6 +86,10 @@ export function manifestPlugin(browser: 'chrome' | 'firefox'): Plugin {
         console.warn('Failed to copy the several-chats page:', error);
       }
 
+      // The print page, opened in its own tab
+      mkdirSync(resolve(outDir, 'print'), { recursive: true });
+      cpSync(resolve(srcDir, 'extension/print/print.html'), resolve(outDir, 'print/print.html'));
+
       // PDF fallback faces (CJK, Cyrillic, Latin Extended...), fetched by the
       // PDF exporter only when a conversation needs them.
       try {

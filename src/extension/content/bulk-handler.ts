@@ -4,63 +4,34 @@
  * Loaded on demand by the content script: most page loads never need it.
  */
 
-import { FilenameService } from '../../core/services/filename-service';
-import type { Conversation, ExportFormat, IExporter, IParser } from '../../core/types';
+import type { ExportFormat, IParser } from '../../core/types';
 import {
   isExportChatFileMessage,
   isListChatsMessage,
-  type ChatFile,
   type ChatListItem,
   type ExportChatFileMessage,
 } from '../../shared/bulk';
 import { platformForUrl } from '../../shared/sites';
 import { ERROR_KEYS, MESSAGE_TYPES } from '../../shared/constants';
 import { getMessage } from '../../shared/i18n';
-import type { MessageResponse, UserPreferences } from '../../shared/messages';
+import type { MessageResponse } from '../../shared/messages';
+import { offer } from '../../shared/transfer';
+import type { ReadChat } from '../build-file';
 import { hideBulkPanel, showBulkPanel, updateBulkPanel } from './bulk-panel';
 import { readChatList } from './chat-list';
 import { showsChat, waitForChat, whenVisible } from './chat-ready';
 
-export type ExportPipeline = (
-  format: ExportFormat,
-  title: string
-) => Promise<{
-  result: { blob: Blob };
-  conversation: Conversation;
-  prefs: UserPreferences;
-  exporter: Pick<IExporter, 'extension'>;
-  warning: string | undefined;
-}>;
+export type ReadPipeline = (format: ExportFormat, title: string) => Promise<ReadChat>;
 
-/**
- * Extension messages are capped at 64 MiB and base64 adds a third, so a file
- * past this size is refused here with a reason instead of failing in transit.
- */
-const MAX_FILE_BYTES = 45 * 1024 * 1024;
 /** How often to check that the tab still shows the chat being read. */
 const ADDRESS_POLL_MS = 200;
 
-function blobToBase64(blob: Blob): Promise<string> {
-  if (blob.size > MAX_FILE_BYTES) return Promise.reject(new Error(ERROR_KEYS.FILE_TOO_LARGE));
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const url = reader.result as string;
-      resolve(url.slice(url.indexOf(',') + 1));
-    };
-    reader.onerror = () => {
-      reject(reader.error ?? new Error('Could not read the file'));
-    };
-    reader.readAsDataURL(blob);
-  });
-}
-
-/** Export the chat this tab shows and return the file instead of saving it. */
-async function exportChatFile(
+/** Read the chat this tab shows; the several-chats page collects it and builds the file. */
+async function readChatFile(
   message: ExportChatFileMessage,
   detect: () => IParser | null,
-  exportChat: ExportPipeline
-): Promise<MessageResponse<ChatFile>> {
+  readChat: ReadPipeline
+): Promise<MessageResponse<string>> {
   showBulkPanel(
     {
       main: getMessage('bulkExporting', [String(message.position), String(message.total)]),
@@ -85,7 +56,7 @@ async function exportChatFile(
   };
   const watch = setInterval(checkAddress, ADDRESS_POLL_MS);
   try {
-    return await readChatFile(message, exportChat, () => {
+    return await readWhileVisible(message, readChat, () => {
       checkAddress();
       if (changed) throw new Error(ERROR_KEYS.CHAT_CHANGED);
     });
@@ -95,11 +66,11 @@ async function exportChatFile(
 }
 
 /** `assertSameChat` throws once the tab has shown another chat. */
-async function readChatFile(
+async function readWhileVisible(
   message: ExportChatFileMessage,
-  exportChat: ExportPipeline,
+  readChat: ReadPipeline,
   assertSameChat: () => void
-): Promise<MessageResponse<ChatFile>> {
+): Promise<MessageResponse<string>> {
   // Older messages only load while the tab is in front. If the user looked
   // away meanwhile the result may be short, so it is read again.
   for (;;) {
@@ -111,20 +82,9 @@ async function readChatFile(
     };
     document.addEventListener('visibilitychange', onChange);
     try {
-      const { result, conversation, prefs, exporter, warning } = await exportChat(
-        message.format,
-        message.title
-      );
+      const chat = await readChat(message.format, message.title);
       assertSameChat();
-      if (!wasHidden) {
-        const filename = FilenameService.buildFilename(
-          prefs,
-          FilenameService.getVariablesFromConversation(conversation),
-          exporter.extension
-        );
-        const data = { filename, base64: await blobToBase64(result.blob) };
-        return { success: true, data, ...(warning && { warning }) };
-      }
+      if (!wasHidden) return { success: true, data: offer(chat) };
     } finally {
       document.removeEventListener('visibilitychange', onChange);
     }
@@ -162,9 +122,9 @@ async function listChats(): Promise<ChatListItem[]> {
 export async function answerBulkMessage(
   message: unknown,
   detect: () => IParser | null,
-  exportChat: ExportPipeline
-): Promise<MessageResponse<ChatFile | ChatListItem[]>> {
+  readChat: ReadPipeline
+): Promise<MessageResponse<string | ChatListItem[]>> {
   if (isListChatsMessage(message)) return { success: true, data: await listChats() };
-  if (isExportChatFileMessage(message)) return exportChatFile(message, detect, exportChat);
+  if (isExportChatFileMessage(message)) return readChatFile(message, detect, readChat);
   return { success: false, error: 'Unknown message type' };
 }

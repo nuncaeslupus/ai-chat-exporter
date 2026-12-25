@@ -67,10 +67,6 @@
     "message": "Tidak ada yang bisa diekspor atau dicetak: tidak ada pesan yang ditemukan, atau tidak ada yang dipilih.",
     "description": "Error shown when the parsed conversation has zero pairs, or the popup's selection matches none of them after a fresh re-parse"
   },
-  "errorPrintPopupBlocked": {
-    "message": "Jendela cetak tidak dapat dibuka. Browser memblokir pop-up; izinkan pop-up untuk situs ini lalu coba lagi.",
-    "description": "Error shown when window.open() for the print preview is blocked by the browser's popup blocker"
-  },
   "conversationUntitled": {
     "message": "Tanpa judul",
     "description": "Fallback conversation title when none is available"
@@ -920,10 +916,6 @@
   "bulkDefaultName": {
     "message": "Chat $1",
     "description": "Default name of the ZIP. $1 = ChatGPT, Gemini..."
-  },
-  "errorFileTooLarge": {
-    "message": "File chat ini terlalu besar untuk ditambahkan ke ZIP.",
-    "description": "Several-chats page: This chat's file is too large to add to the ZIP."
   },
   "bulkDontSave": {
     "message": "Jangan simpan",

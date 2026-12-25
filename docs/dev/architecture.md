@@ -35,10 +35,19 @@ Platform-agnostic business logic:
 - **Bulk** (`bulk/`): the "Export several chats" page. It owns the run, because
   a content script does not survive navigation and the service worker may stop.
   It asks the content script for the chat list (`list_chats`), then loads each
-  chat in one tab and asks for its file (`export_chat_file`). Both only work in
+  chat in one tab, asks for it (`export_chat_file`) and builds the file itself.
+  Both only work in
   a visible tab. To support another site, add its hostname to `shared/bulk.ts`
   and its sidebar selectors to `content/chat-list.ts`. Claude's list comes from
   its API instead (`readClaudeChats` there)
+- **Print** (`print/`): the print page. The content script reads the chat and
+  offers it, the background opens the page (`open_print_page`), and the page
+  builds the document and prints it. The chat site cannot reach it, and scripts
+  in the document cannot run under the extension's content security policy
+- **`build-file.ts`** turns a read chat into a file. The content script uses it
+  for a single export, the two pages for theirs. Chats travel to a page through
+  `shared/transfer.ts`, with their pictures already read: only the chat page has
+  the site's session
 
 ### Shared (`src/shared/`)
 - Constants, message types, storage wrapper

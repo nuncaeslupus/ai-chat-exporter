@@ -24,7 +24,7 @@
  *              (docs/store-listings/{chrome-web-store,firefox-addons}-v<version>.txt).
  */
 
-const { readFileSync } = require('fs');
+const { existsSync, readFileSync, readdirSync } = require('fs');
 const { resolve } = require('path');
 
 const ROOT = process.env.CHECK_RELEASE_ROOT
@@ -96,6 +96,7 @@ function checkManifestDivergence() {
   }
 
   errors.push(...webAccessibleErrors('chrome', chrome), ...webAccessibleErrors('firefox', firefox));
+  errors.push(...stubErrors('chrome'), ...stubErrors('firefox'));
 
   if (errors.length > 0) {
     console.error('Chrome/Firefox manifests did not diverge as expected:\n' + errors.join('\n'));
@@ -163,6 +164,21 @@ function webAccessibleErrors(browser, manifest) {
   return normal(manifest.web_accessible_resources ?? []) === normal(expected)
     ? []
     : [`${name}: web_accessible_resources must be exactly ${JSON.stringify(expected, null, 2)}`];
+}
+
+/**
+ * The stub for jsPDF's optional dependencies throws on load. Printing broke in
+ * the built extension, unseen by every unit test, because our own code imported
+ * one of those packages too. Only jsPDF may reach the stub.
+ */
+function stubErrors(browser) {
+  const dir = resolve(ROOT, 'dist', browser);
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { recursive: true })
+    .map(String)
+    .filter((name) => name.endsWith('.js') && !/jspdf/.test(name))
+    .filter((name) => readFileSync(resolve(dir, name), 'utf-8').includes('jspdf-optional-stub'))
+    .map((name) => `dist/${browser}/${name}: imports a package that the build replaces by a stub`);
 }
 
 /** `assets/<entry>` and every built file it imports, directly or not. */

@@ -2,13 +2,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   answerBulkMessage,
-  type ExportPipeline,
+  type ReadPipeline,
 } from '../../../../src/extension/content/bulk-handler';
 import { LIST_WAIT_MS } from '../../../../src/extension/content/chat-list';
 import { READY_TIMEOUT_MS } from '../../../../src/extension/content/chat-ready';
 import type { IParser } from '../../../../src/core/types';
 import { setMockUrl } from '../../../setup/vitest.setup';
-import { createTestQAPair } from '../../../utils/exporter-helpers';
+import { createTestConversation, createTestQAPair } from '../../../utils/exporter-helpers';
+import { connectTransfer } from '../../../utils/transfer';
+import { collect } from '../../../../src/shared/transfer';
+import type { ReadChat } from '../../../../src/extension/build-file';
 
 const panel = (): ShadowRoot | null | undefined =>
   document.getElementById('ai-chat-exporter-bulk-panel')?.shadowRoot;
@@ -67,7 +70,7 @@ function sidebar(
   return scroller;
 }
 
-const never: ExportPipeline = () => Promise.reject(new Error('not expected'));
+const never: ReadPipeline = () => Promise.reject(new Error('not expected'));
 
 async function list(): Promise<{ id: string; title: string; url: string }[]> {
   const answer = answerBulkMessage({ type: 'list_chats' }, () => null, never);
@@ -290,33 +293,28 @@ describe('export_chat_file', () => {
   let pairs = [createTestQAPair(0, 'Where?', 'Kyoto')];
   const detect = (): IParser =>
     ({ parse: () => ({ success: true, conversation: { pairs } }) }) as unknown as IParser;
-  const pipeline = vi.fn<ExportPipeline>();
+  const pipeline = vi.fn<ReadPipeline>();
+  // Once: the module under test starts listening a single time.
+  connectTransfer();
+  const read: ReadChat = {
+    conversation: createTestConversation(pairs),
+    pairs,
+    warning: 'warningParserContentUnreadable',
+  };
 
   beforeEach(() => {
     setMockUrl('https://chatgpt.com/c/abc');
     pairs = [createTestQAPair(0, 'Where?', 'Kyoto')];
-    pipeline.mockResolvedValue({
-      result: { blob: new Blob(['hello']) },
-      conversation: {
-        title: 'Trip to Japan',
-        platform: 'chatgpt',
-        pairs,
-        exportedAt: new Date(2026, 11, 23, 16, 48),
-      } as never,
-      prefs: { filenameTemplate: '{title}_{date}_{time}' } as never,
-      exporter: { extension: 'md' },
-      warning: 'warningParserContentUnreadable',
-    });
+    pipeline.mockResolvedValue(read);
   });
 
-  it('returns the file, its name and the warning', async () => {
+  it('offers what it read, with the warning, for the page to collect', async () => {
     const answer = answerBulkMessage(message, detect, pipeline);
-    await vi.runAllTimersAsync();
-    expect(await answer).toEqual({
-      success: true,
-      data: { filename: 'Trip-to-Japan_2026-12-23_16-48.md', base64: btoa('hello') },
-      warning: 'warningParserContentUnreadable',
-    });
+    // Not all timers: one of them drops an offer nobody collects.
+    await vi.advanceTimersByTimeAsync(10_000);
+    const { success, data } = await answer;
+    expect(success).toBe(true);
+    expect(await collect(1, data as string)).toEqual(read);
     expect(pipeline).toHaveBeenCalledWith('md', 'Trip to Japan');
   });
 
@@ -405,17 +403,6 @@ describe('export_chat_file', () => {
     document.querySelector('iframe')!.setAttribute('data-ai-chat-exporter-report-text', 'Report');
     await vi.runAllTimersAsync();
     expect((await answer).success).toBe(true);
-  });
-
-  it('refuses a file too large to hand over', async () => {
-    const blob = new Blob(['x']);
-    Object.defineProperty(blob, 'size', { value: 60 * 1024 * 1024 });
-    pipeline.mockResolvedValue({ ...(await pipeline('md', '')), result: { blob } });
-    const failure = expect(answerBulkMessage(message, detect, pipeline)).rejects.toThrow(
-      'errorFileTooLarge'
-    );
-    await vi.runAllTimersAsync();
-    await failure;
   });
 
   it('tells the several-chats page when Stop is pressed', async () => {

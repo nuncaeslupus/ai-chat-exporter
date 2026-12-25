@@ -3,7 +3,7 @@
  * Handles background tasks and extension lifecycle events
  */
 
-import { EXTENSION_NAME, FALLBACK_EXPORT_FORMAT } from '../../shared/constants';
+import { EXTENSION_NAME, FALLBACK_EXPORT_FORMAT, MESSAGE_TYPES } from '../../shared/constants';
 import { StorageService } from '../../shared/storage';
 import {
   createMessage,
@@ -76,6 +76,19 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
       chrome.tabs.sendMessage(sender.tab.id, message, { frameId: 0 }).catch(() => undefined);
     }
     return false;
+  }
+
+  if ((message as { type?: unknown } | null)?.type === MESSAGE_TYPES.OPEN_PRINT_PAGE) {
+    openPrintPage((message as { chat?: unknown }).chat, sender.tab).then(
+      () => {
+        sendResponse({ success: true });
+      },
+      (error: unknown) => {
+        console.error(`[${EXTENSION_NAME}] Could not open the print page:`, error);
+        sendResponse({ success: false, error: 'statusPrintFailed' });
+      }
+    );
+    return true;
   }
 
   // Handle Claude API data fetch
@@ -505,6 +518,18 @@ const PRINT_FORMATS = [
 chrome.runtime.onInstalled.addListener(() => {
   createContextMenus();
 });
+
+/** Beside the chat's own tab, which hands the chat over (see `shared/transfer.ts`). */
+async function openPrintPage(chat: unknown, tab: chrome.tabs.Tab | undefined): Promise<void> {
+  if (tab?.id === undefined || typeof chat !== 'string') throw new Error('No chat to print');
+  const query = new URLSearchParams({ tab: String(tab.id), chat });
+  await chrome.tabs.create({
+    url: chrome.runtime.getURL(`print/print.html?${query.toString()}`),
+    index: tab.index + 1,
+    windowId: tab.windowId,
+    openerTabId: tab.id,
+  });
+}
 
 /**
  * Create all context menus

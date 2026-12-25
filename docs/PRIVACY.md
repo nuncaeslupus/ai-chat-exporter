@@ -59,12 +59,12 @@ the chat provider whose page you are already on:
   `chrome.storage`, on
   your device, so the page can mark them as exported before.
 - **Images already in the conversation.** If your conversation contains images
-  (uploads, generated images, images in the assistant's reply), a **PDF** export
-  downloads them from wherever the chat page already loads them from — the
-  provider's own servers — so it can embed them in the file. The request is made
-  without your cookies (anonymous cross-origin), so an image the host only serves
-  to a logged-in session, or without CORS headers, is left out of the file. This
-  happens while you are on that page.
+  (uploads, generated images, images in the assistant's reply), a **PDF** or
+  **DOCX** export and a print download them from wherever the chat page already
+  loads them from — the provider's own servers — so they can embed them. The
+  request is made without your cookies (anonymous cross-origin), so an image the
+  host only serves to a logged-in session, or without CORS headers, is left out.
+  This happens while you are on that page.
 
 ## What the exported files do when you open them
 
