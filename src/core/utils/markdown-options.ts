@@ -46,7 +46,7 @@ function mathRule(
     level,
     start: (src) => {
       // A block opens at the start of a line: a price must not cut a paragraph.
-      const found = (level === 'block' ? /(?:^|\n) {0,3}(?=\$\$|\\\[)/ : /\$|\\[([]/).exec(src);
+      const found = (level === 'block' ? /(?:^|\n) {0,3}(?=\$\$|\\\[)/ : /\$|\\\(/).exec(src);
       return found ? found.index + (found[0].startsWith('\n') ? 1 : 0) : undefined;
     },
     tokenizer: (src) => {
@@ -65,8 +65,10 @@ function mathRule(
 /**
  * Keep LaTeX as typed, marked the way the page parsers mark it (see
  * `BaseParser.cleanupElement`): to markdown, `\\`, `_` and `*` in a formula are
- * escapes and emphasis. A lone `$` opens a formula only next to a character
- * and closes one only when no digit follows, so prices stay prose.
+ * escapes and emphasis. In prose, `$` is also a price or a shell variable and
+ * `\[` an escaped bracket. So `$` opens a formula only next to a character,
+ * closes one only when no word follows and never spans code, and `\[` counts
+ * only at the start of a line.
  */
 export function keepMath(markedInstance: Marked): void {
   markedInstance.use({
@@ -77,16 +79,11 @@ export function keepMath(markedInstance: Marked): void {
         /^ {0,3}(?:\$\$((?:\\[\s\S]|[^\\$])+)\$\$|\\\[([\s\S]+?)\\\])[ \t]*(?:\n+|$)/,
         '$$'
       ),
-      mathRule(
-        'mathDisplay',
-        'inline',
-        /^(?:\$\$((?:\\[\s\S]|[^\\$])+)\$\$|\\\[([\s\S]+?)\\\])/,
-        '$$'
-      ),
+      mathRule('mathDisplay', 'inline', /^\$\$((?:\\[\s\S]|[^\\$`])+)\$\$/, '$$'),
       mathRule(
         'mathInline',
         'inline',
-        /^(?:\$(?![\s$])((?:\\.|[^\\$\n])+)(?<!\s)\$(?!\d)|\\\(([\s\S]+?)\\\))/,
+        /^(?:\$(?![\s$])((?:\\.|[^\\$`\n])+)(?<!\s)\$(?!\w)|\\\(([\s\S]+?)\\\))/,
         '$'
       ),
     ],

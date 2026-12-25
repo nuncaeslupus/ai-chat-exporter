@@ -98,9 +98,11 @@ describe('readContent', () => {
       '```\nlet a = 1;\nlet b = 2;\n```',
       '| a | b |\n| - | - |\n| one | two |',
       'So $a + b$ holds',
+      'Code:\n\n    let first = second;',
     ]) {
       expect(cited(value, value.length - 8)).toBe(`${value}\n\n${source}`);
     }
+    expect(cited('It is 3.14 now', 7)).toBe(`It is 3.14 ${source} now`);
     // A passage that ends with its line break must not take over the next line.
     expect(cited('First.\n\n# Next', 8)).toBe(`First. ${source}\n\n# Next`);
   });

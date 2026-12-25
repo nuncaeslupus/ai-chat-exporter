@@ -33,6 +33,10 @@ describe('math in markdown', () => {
     '```\n$$x$$\n```',
     'Escaped \\$x\\$ here',
     'Only one $ sign',
+    'Set $HOME or `$PATH` first',
+    'Copy $SRC/$FILE',
+    'It is $20-a$b',
+    'Files: report\\[1\\].pdf',
   ])('leaves %j as text', async (source) => {
     expect(await formulas(source)).toEqual([]);
   });

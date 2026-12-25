@@ -36,7 +36,7 @@ function itemsOf(result: ClaudeApiToolResultContent | undefined): Record<string,
 }
 
 /** Markdown that a link put in the middle of the line would break: code, tables, links, formulas. */
-const FRAGILE_LINE = /[`|$\\<]|\]\(|:\/\//;
+const FRAGILE_LINE = /^(?: {4}|\t)|[`|$\\<]|\]\(|:\/\//;
 
 /**
  * Where a link for a passage that ends at `end` can go: after the word, or
@@ -44,7 +44,8 @@ const FRAGILE_LINE = /[`|$\\<]|\]\(|:\/\//;
  */
 function placeForLink(text: string, end: number): number | undefined {
   let at = text.slice(0, Math.max(end, 0)).trimEnd().length;
-  while (at > 0 && at < text.length && /[\p{L}\p{N}\p{M}\p{Cs}]/u.test(text.charAt(at))) at += 1;
+  if (at > 0)
+    at += /^(?:[\p{L}\p{N}\p{M}\p{Cs}]|[.,](?=\d))*/u.exec(text.slice(at))?.[0].length ?? 0;
   const before = text.slice(0, at);
   const lineEnd = text.indexOf('\n', at);
   const line = text.slice(before.lastIndexOf('\n') + 1, lineEnd < 0 ? undefined : lineEnd);

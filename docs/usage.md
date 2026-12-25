@@ -445,7 +445,7 @@ It does make three kinds of request, all to the chat provider whose page you are
 - Exporting from **claude.ai** calls Claude's own API with your existing logged-in session, to read the chat, its artifacts and the pictures you attached: the page holds only part of them.
 - Exporting from **grok.com** calls Grok's own API the same way, for cited pages, diagram sources, message times and the pictures you attached.
 - **Export several chats** on **claude.ai** asks the same API for your chat list. Only the ids and titles are used.
-- A **PDF** export downloads the conversation's own images from the provider so it can embed them.
+- A **PDF** export downloads the conversation's own images from the provider so it can embed them. Pictures you attached in Claude or Grok are fetched for **HTML**, **Markdown** and **JSON** too.
 
 Full detail in [PRIVACY.md](PRIVACY.md).
 
