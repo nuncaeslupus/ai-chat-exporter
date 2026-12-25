@@ -239,22 +239,11 @@ export const parserRegistry: ParserRegistry = new Map<Platform, ParserFactory>([
   ['claude', (doc) => new ClaudeParser(doc)], // Add
   ['gemini', (doc) => new GeminiParser(doc)],
 ]);
-
-export function detectParser(doc: Document = document): ReturnType<ParserFactory> | null {
-  for (const [, factory] of parserRegistry) {
-    const parser = factory(doc);
-    if (parser.canParse()) {
-      return parser;
-    }
-  }
-  return null;
-}
 ```
 
-There is no `PARSERS` array and no `getParserByPlatform()` — the registry is a
-`Map<Platform, ParserFactory>` (`parserRegistry`) whose factories each take the
-`Document` to parse, so `detectParser(doc?)` (the live page) and tests (an
-arbitrary `Document`) share the exact same map instead of a second switch.
+Then add its loader to `PARSER_LOADERS` in `src/core/parsers/load-detector.ts`. The
+content script uses that list to load only the parser of the site it runs on; the
+registry above loads them all, and only tests use it.
 
 ### Step 8: Update URL Configuration
 

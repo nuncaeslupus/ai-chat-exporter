@@ -6,7 +6,6 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { readFileSync } from 'fs';
 import { DeepSeekParser } from '../../../../src/core/parsers/deepseek';
-import { detectParser } from '../../../../src/core/parsers';
 import { HtmlContentParser } from '../../../../src/core/services/html-content-parser';
 import type { QAPair } from '../../../../src/core/types';
 import { useLocaleMessages } from '../../../utils/locale-messages';
@@ -27,7 +26,7 @@ describe('DeepSeekParser', () => {
   });
 
   it('is picked for DeepSeek chats only', () => {
-    expect(detectParser(doc)?.platformInfo.id).toBe('deepseek');
+    expect(new DeepSeekParser(doc).canParse()).toBe(true);
     expect(new DeepSeekParser(page(HTML, 'https://www.deepseek.com/')).canParse()).toBe(false);
     expect(new DeepSeekParser(page('<p>new chat</p>')).canParse()).toBe(false);
   });

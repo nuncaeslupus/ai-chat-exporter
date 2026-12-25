@@ -60,7 +60,7 @@ HTML DOM → Parser → Conversation → StructuredConversation → Exporters �
 
 **Parse**: Content script loads → Detect platform → Parse DOM → Build Conversation
 
-**Messages**: Content ↔ Background ↔ Popup (`export_conversation`, `print_conversation`, `get_conversation`, `get_drift_skeleton`, `update_preferences`, `show_notification` — see `src/shared/constants.ts`)
+**Messages**: Content ↔ Background ↔ Popup (`export_conversation`, `print_conversation`, `get_conversation`, `get_drift_skeleton` and others — see `src/shared/constants.ts`)
 
 ## Extension Architecture
 
@@ -89,7 +89,7 @@ See `src/core/types/` for full definitions:
 - **Template Method**: BaseParser/BaseExporter define algorithms
 - **Strategy**: Interchangeable parsers/exporters selected at runtime
 - **Registry**: `parserRegistry`/`exporterRegistry` `Map`s of factory functions (`src/core/parsers/index.ts`, `src/core/exporters/index.ts`)
-- **Factory**: detectParser(), getExporter(format)
+- **Factory**: loadDetector(), getExporter(format)
 
 ## Security & Performance
 

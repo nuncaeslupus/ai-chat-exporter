@@ -156,8 +156,13 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
     return true; // Keep channel open for async response
   }
 
-  // Handle other message types here
-  sendResponse({ success: true });
+  // One of the requests above, but malformed.
+  if (isClaudeRequest(message)) {
+    sendResponse({ success: false, error: 'Invalid request' });
+    return false;
+  }
+
+  // Not for the background script: no answer, so a listener elsewhere can give one.
   return false;
 });
 

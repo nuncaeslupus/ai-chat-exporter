@@ -6,7 +6,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { readFileSync } from 'fs';
 import { GrokParser } from '../../../../src/core/parsers/grok';
-import { detectParser, parserRegistry } from '../../../../src/core/parsers';
+import { parserRegistry } from '../../../../src/core/parsers';
 import { PARSER_LOADERS, loadDetector } from '../../../../src/core/parsers/load-detector';
 import { HtmlContentParser } from '../../../../src/core/services/html-content-parser';
 import type { QAPair } from '../../../../src/core/types';
@@ -31,7 +31,7 @@ describe('GrokParser', () => {
   });
 
   it('is picked for Grok chats only', () => {
-    expect(detectParser(doc)?.platformInfo.id).toBe('grok');
+    expect(new GrokParser(doc).canParse()).toBe(true);
     expect(new GrokParser(page(HTML, 'https://grok.com.example.org/c/1')).canParse()).toBe(false);
     expect(new GrokParser(page('<p>new chat</p>')).canParse()).toBe(false);
   });
