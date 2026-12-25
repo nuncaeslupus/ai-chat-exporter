@@ -118,16 +118,19 @@ jobs:
 
       # From here on a step that fails does not stop the other stores, and
       # "Re-run failed jobs" tries them all again: a store that already has this
-      # version refuses it, which leaves its step red but changes nothing.
+      # version is expected to refuse it, which leaves its step red.
       - name: Tag and GitHub release
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          draft="$(gh release view "v$V" --json isDraft --jq .isDraft 2>/dev/null || true)"
+          if [ "$draft" = false ]; then
             echo "Release v$V exists already (a re-run)."
             exit 0
           fi
+          # A draft is what an upload that was cut off leaves behind.
+          if [ "$draft" = true ]; then gh release delete "v$V" --yes; fi
           gh release create "v$V" release/*.zip release/*.sigstore.json \
             --target "$GITHUB_SHA" --title "v$V" --notes-file release/notes.md
 
@@ -172,7 +175,7 @@ jobs:
         run: node build/edge-publish.cjs "release/ai-chat-exporter-v$V-chrome.zip"
 
       - name: Re-record the README demo GIF
-        if: github.event_name != 'pull_request'
+        if: ${{ !cancelled() && steps.release.outcome == 'success' }}
         # A release made with GITHUB_TOKEN fires no `release` event, so start demo.yml directly.
         env:
           GH_TOKEN: ${{ github.token }}

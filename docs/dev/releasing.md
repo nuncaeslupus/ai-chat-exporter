@@ -129,8 +129,8 @@ reviewer (Settings > Environments). GitHub sends the owner a notification; one c
 stops at its first step.
 
 **If a store fails**, the others still go ahead. Use "Re-run failed jobs" (never a new
-run: the version is already tagged). It submits to every store again, so a store that
-already has the version shows an error that can be ignored.
+run: the version is already tagged). It submits to every store again, so one that
+already has the version is expected to refuse it: check that this is the error shown.
 
 **What the approval does not cover:** the store secrets are repository secrets, shared
 with `store-status.yml` and `amo-previews.yml`, so a workflow on any branch can read

@@ -96,6 +96,13 @@ describe('link addresses in every format', () => {
     expect(json).not.toMatch(REFUSED);
   });
 
+  it('json keeps a picture that is held in the file itself', async () => {
+    const conv = conversation();
+    const src = 'data:image/png;base64,iVBORw0KGgo=';
+    conv.pairs[0]!.answer.metadata = { media: [{ kind: 'image', src }] };
+    expect(await exported('json', conv)).toContain(src);
+  });
+
   it('a linked picture keeps no refused address', () => {
     const [block] = HtmlContentParser.parse(
       '<div><a href="javascript:run(1)"><img src="https://good.example/a.png" alt="A"></a></div>'
