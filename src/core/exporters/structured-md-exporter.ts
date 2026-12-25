@@ -48,10 +48,11 @@ const isWordChar = (char: string): boolean => /[\p{L}\p{N}]/u.test(char);
  * Escape what Markdown would read as inline syntax, so text shows as it did on
  * the page. A character that cannot act where it stands stays bare, to keep the
  * file readable as text: `5 * 2`, `my_var_name`, `~64 days`, `a < b`, `[note]`.
+ * In a `label`, the text between a link's brackets, no bracket can stay bare.
  */
-function escapeInline(text: string): string {
+function escapeInline(text: string, label = false): string {
   return text.replace(
-    /\\(?=[!-/:-@[-`{-~\n]|$)|`|\*+|_+|~+|<(?=[a-z/!?])|&(?=#?\w+;)|\](?=[([:])|!$/gi,
+    /\\(?=[!-/:-@[-`{-~\n]|$)|`|\*+|_+|~+|<(?=[a-z/!?])|&(?=#?\w+;)|[[\]]|!$/gi,
     (match, offset: number) => {
       const before = text.charAt(offset - 1);
       const after = text.charAt(offset + match.length);
@@ -59,16 +60,12 @@ function escapeInline(text: string): string {
         if (/\s/.test(before) && /\s/.test(after)) return match;
         if (match.startsWith('_') && isWordChar(before) && isWordChar(after)) return match;
       }
+      if (!label && (match === '[' || (match === ']' && !/[([:]/.test(after)))) return match;
       // A single tilde strikes only when it can close, right after a character.
       if (match === '~' && (!before || /\s/.test(before))) return match;
       return match.replace(/[^]/g, '\\$&');
     }
   );
-}
-
-/** Text between a link's or a picture's brackets, where no bracket can stay bare. */
-function escapeLabel(text: string): string {
-  return escapeInline(text).replace(/\\?([[\]])/g, '\\$1');
 }
 
 /** A link's address: spaces and angle brackets encoded, parentheses escaped. */
@@ -290,7 +287,7 @@ export class StructuredMarkdownExporter extends BaseExporter {
           lines.push('');
           for (const result of search.results) {
             lines.push(
-              `- [${escapeLabel(result.title)}](${escapeAddress(result.url)})${result.domain ? ` — *${result.domain}*` : ''}`
+              `- [${escapeInline(result.title, true)}](${escapeAddress(result.url)})${result.domain ? ` — *${result.domain}*` : ''}`
             );
           }
           lines.push('');
@@ -389,14 +386,16 @@ export class StructuredMarkdownExporter extends BaseExporter {
            * renders the file.
            */
           const alt = block.alt || 'image';
-          lines.push(`![${escapeLabel(alt)}](${escapeAddress(block.url)})`);
+          lines.push(`![${escapeInline(alt, true)}](${escapeAddress(block.url)})`);
           lines.push('');
           break;
         }
 
         // No markdown syntax plays video or audio, so link it with a label.
         case 'media':
-          lines.push(`[${escapeLabel(this.mediaLabel(block))}](${escapeAddress(block.url)})`);
+          lines.push(
+            `[${escapeInline(this.mediaLabel(block), true)}](${escapeAddress(block.url)})`
+          );
           lines.push('');
           break;
 
@@ -541,7 +540,7 @@ export class StructuredMarkdownExporter extends BaseExporter {
             return codeSpan(item.text);
 
           case 'link':
-            return `[${escapeLabel(item.text)}](${escapeAddress(item.url ?? '')})`;
+            return `[${escapeInline(item.text, true)}](${escapeAddress(item.url ?? '')})`;
 
           case 'strikethrough':
             return emphasize(item.text, '~~');
