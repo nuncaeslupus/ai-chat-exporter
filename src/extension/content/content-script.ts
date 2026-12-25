@@ -22,15 +22,8 @@ import {
   isGetConversationMessage,
   isGetDriftSkeletonMessage,
 } from '../../shared/messages';
-import {
-  DEEP_RESEARCH_FRAME_ORIGIN_RE,
-  isDeepResearchFrameMessage,
-} from '../../shared/deep-research-relay';
-import {
-  CHATGPT_SELECTORS,
-  EMBEDDED_FRAME_REPORT_ATTR,
-  EMBEDDED_FRAME_REPORT_HTML_ATTR,
-} from '../../core/parsers/chatgpt/selectors';
+import { isFrameReportMessage } from '../../shared/deep-research-relay';
+import { handleFrameReport, handleFrameToken } from './frame-reports';
 import { parseAllTurns } from './scroll-to-load';
 import {
   buildProjectConversation,
@@ -728,52 +721,17 @@ ${sanitizeHtml(htmlContent)}
   }
 }
 
-/**
- * Handle a `postMessage` from a Deep Research / connector-widget sandboxed
- * iframe (see `deep-research-frame.ts`, which runs inside that frame).
- *
- * Validates the sender's origin against the sandbox host pattern before
- * trusting anything in `event.data` -- any script on the page (or a
- * malicious/compromised subdomain) can post an arbitrary `message` event, and
- * without this check that content would land in the export as if it were the
- * real report. Matches the message to the right `<iframe>` element by
- * `event.source === frame.contentWindow`, which works even though the frame
- * is cross-origin -- `contentWindow` is exposed regardless of origin -- and
- * needs no shared identifier (turn id, frame id) between the two scripts.
- */
-function handleDeepResearchFrameMessage(event: MessageEvent): void {
-  if (!DEEP_RESEARCH_FRAME_ORIGIN_RE.test(event.origin)) {
-    return;
-  }
-  if (!isDeepResearchFrameMessage(event.data)) {
-    return;
-  }
-
-  const frames = document.querySelectorAll<HTMLIFrameElement>(
-    CHATGPT_SELECTORS.custom.embeddedWidgetFrame
-  );
-  for (const frame of frames) {
-    if (frame.contentWindow === event.source) {
-      // The frame relays exactly one of the two (see DeepResearchFrameMessage)
-      // -- HTML preferred when present, so the parser can route it through the
-      // same structure-parsing path an ordinary message's HTML already takes.
-      if (event.data.html) {
-        frame.setAttribute(EMBEDDED_FRAME_REPORT_HTML_ATTR, event.data.html);
-      } else if (event.data.text) {
-        frame.setAttribute(EMBEDDED_FRAME_REPORT_ATTR, event.data.text);
-      }
-      return;
-    }
-  }
-}
-
-window.addEventListener('message', handleDeepResearchFrameMessage);
+window.addEventListener('message', handleFrameToken);
 
 // Initialize content script
 const contentScript = new ContentScript();
 
 // Set up message listener for communication with popup
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (isFrameReportMessage(message)) {
+    handleFrameReport(message);
+    return false;
+  }
   void (async () => {
     try {
       if (isGetConversationMessage(message)) {
