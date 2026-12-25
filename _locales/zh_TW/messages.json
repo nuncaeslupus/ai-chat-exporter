@@ -67,10 +67,6 @@
     "message": "沒有可匯出或列印的內容：可能沒有找到訊息，或所有訊息都未被選取。",
     "description": "Error shown when the parsed conversation has zero pairs, or the popup's selection matches none of them after a fresh re-parse"
   },
-  "errorPrintPopupBlocked": {
-    "message": "無法開啟列印視窗。瀏覽器封鎖了彈出式視窗，請允許此網站的彈出式視窗後再試一次。",
-    "description": "Error shown when window.open() for the print preview is blocked by the browser's popup blocker"
-  },
   "conversationUntitled": {
     "message": "未命名",
     "description": "Fallback conversation title when none is available"
@@ -920,10 +916,6 @@
   "bulkDefaultName": {
     "message": "$1 對話",
     "description": "Default name of the ZIP. $1 = ChatGPT, Gemini..."
-  },
-  "errorFileTooLarge": {
-    "message": "此對話的檔案太大，無法加入 ZIP。",
-    "description": "Several-chats page: This chat's file is too large to add to the ZIP."
   },
   "bulkDontSave": {
     "message": "不儲存",

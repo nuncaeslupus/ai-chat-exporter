@@ -216,7 +216,7 @@ describe('popup degraded-export reporting', () => {
 
   // TYPE-1 (high): handlePrint only checked `response?.warning`, never
   // `response?.success` — a content-script failure (`{success: false,
-  // error}`, e.g. a blocked print popup) was read as a clean print and the
+  // error}`, e.g. nothing to print) was read as a clean print and the
   // popup closed on it with no explanation.
   it('does not close the popup on a failed print, and shows the error', async () => {
     const close = vi.spyOn(window, 'close').mockImplementation(() => undefined);
@@ -225,7 +225,7 @@ describe('popup degraded-export reporting', () => {
         return Promise.resolve({ success: true, data: CONVERSATION });
       }
       if (message.type === 'print_conversation') {
-        return Promise.resolve({ success: false, error: 'errorPrintPopupBlocked' });
+        return Promise.resolve({ success: false, error: 'errorNothingToExport' });
       }
       return Promise.resolve({ success: true });
     });

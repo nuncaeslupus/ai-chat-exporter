@@ -16,6 +16,7 @@ export default mergeConfig(
         input: {
           'background/service-worker': resolve(srcDir, 'extension/background/service-worker.ts'),
           'bulk/bulk': resolve(srcDir, 'extension/bulk/bulk.ts'),
+          'print/print': resolve(srcDir, 'extension/print/print.ts'),
           'popup/popup': resolve(srcDir, 'extension/popup/popup.ts'),
         },
       },

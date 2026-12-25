@@ -67,10 +67,6 @@
     "message": "Dışa aktarılacak veya yazdırılacak bir şey yok: ya mesaj bulunamadı ya da hiçbiri seçili değil.",
     "description": "Error shown when the parsed conversation has zero pairs, or the popup's selection matches none of them after a fresh re-parse"
   },
-  "errorPrintPopupBlocked": {
-    "message": "Yazdırma penceresi açılamadı. Tarayıcınız açılır pencereyi engelledi; bu site için açılır pencerelere izin verip tekrar deneyin.",
-    "description": "Error shown when window.open() for the print preview is blocked by the browser's popup blocker"
-  },
   "conversationUntitled": {
     "message": "Başlıksız",
     "description": "Fallback conversation title when none is available"
@@ -920,10 +916,6 @@
   "bulkDefaultName": {
     "message": "$1 sohbetleri",
     "description": "Default name of the ZIP. $1 = ChatGPT, Gemini..."
-  },
-  "errorFileTooLarge": {
-    "message": "Bu sohbetin dosyası ZIP'e eklenemeyecek kadar büyük.",
-    "description": "Several-chats page: This chat's file is too large to add to the ZIP."
   },
   "bulkDontSave": {
     "message": "Kaydetme",

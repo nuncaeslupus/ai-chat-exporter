@@ -15,6 +15,8 @@ import {
 import { WARNING_KEYS, ERROR_KEYS, STORAGE_KEYS } from '../../../../src/shared/constants';
 import { SelectionService } from '../../../../src/core/services/selection-service';
 import type { Conversation } from '../../../../src/core/types';
+import type { PrintJob } from '../../../../src/extension/print/print';
+import { connectTransfer } from '../../../utils/transfer';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
@@ -201,382 +203,73 @@ describe('content-script degraded-export reporting (lo-872a)', () => {
   });
 });
 
-describe('content-script print failure reporting (lo-f854)', () => {
-  let printWindowStub: {
-    document: { write: ReturnType<typeof vi.fn> };
-    addEventListener: ReturnType<typeof vi.fn>;
-    location: { href: string };
-    close: ReturnType<typeof vi.fn>;
-    print: ReturnType<typeof vi.fn>;
+describe('content-script print', () => {
+  const print = async (request: object = {}): Promise<unknown> => {
+    const listener = await loadMessageListener();
+    const sendResponse = vi.fn();
+    listener({ type: 'print_conversation', format: 'txt', ...request }, {}, sendResponse);
+    await vi.waitFor(() => {
+      expect(sendResponse).toHaveBeenCalled();
+    });
+    return sendResponse.mock.calls[0]?.[0];
   };
-  const spyOnWindowOpen = () => vi.spyOn(window, 'open');
-  let openSpy: ReturnType<typeof spyOnWindowOpen>;
+  const pairs = [createTestQAPair(0, 'Q', 'A')];
 
   beforeEach(() => {
     mockParse.mockReset();
     mockExport.mockReset();
-    URL.createObjectURL = vi.fn(() => 'blob:mock');
-    URL.revokeObjectURL = vi.fn();
-
-    printWindowStub = {
-      document: { write: vi.fn() },
-      addEventListener: vi.fn(),
-      location: { href: '' },
-      close: vi.fn(),
-      print: vi.fn(),
-    };
-    openSpy = spyOnWindowOpen().mockReturnValue(printWindowStub as unknown as Window);
-  });
-
-  afterEach(() => {
-    openSpy.mockRestore();
-  });
-
-  it('reports success:false when printing fails', async () => {
-    mockParse.mockReturnValue({ success: true, conversation: createTestConversation([]) });
-
-    const listener = await loadMessageListener();
-    const sendResponse = vi.fn();
-    listener({ type: 'print_conversation', format: 'md' }, {}, sendResponse);
-
-    await vi.waitFor(() => {
-      expect(sendResponse).toHaveBeenCalled();
-    });
-    expect(sendResponse).toHaveBeenCalledWith({
-      success: false,
-      error: ERROR_KEYS.NOTHING_TO_EXPORT,
-    });
-    // The pre-opened print window must not be left dangling on failure.
-    expect(printWindowStub.close).toHaveBeenCalled();
-  });
-
-  it('reports success:false and never re-parses when the print popup is blocked', async () => {
-    openSpy.mockReturnValue(null);
-    mockParse.mockReturnValue({
-      success: true,
-      conversation: createTestConversation([createTestQAPair(0, 'Q', 'A')]),
-    });
-
-    const listener = await loadMessageListener();
-    const sendResponse = vi.fn();
-    listener({ type: 'print_conversation', format: 'md' }, {}, sendResponse);
-
-    await vi.waitFor(() => {
-      expect(sendResponse).toHaveBeenCalled();
-    });
-    expect(sendResponse).toHaveBeenCalledWith({
-      success: false,
-      error: ERROR_KEYS.PRINT_POPUP_BLOCKED,
-    });
-    // window.open() must be the very first thing handlePrint does, before any
-    // `await`: nothing parses at load, so no parse at all proves handlePrint's
-    // re-parse never ran after the (blocked) open call.
-    expect(mockParse).not.toHaveBeenCalled();
-  });
-
-  it('opens the print window synchronously and fills it once content is ready', async () => {
-    const pairs = [createTestQAPair(0, 'Q', 'A')];
+    connectTransfer();
+    vi.mocked(chrome.runtime.sendMessage).mockReset();
+    vi.mocked(chrome.runtime.sendMessage).mockResolvedValue({ success: true } as never);
     mockParse.mockReturnValue({ success: true, conversation: createTestConversation(pairs) });
-    mockExport.mockResolvedValue({
-      success: true,
-      blob: new Blob(['# hi']),
-      mimeType: 'text/markdown',
-    });
-
-    const listener = await loadMessageListener();
-    const sendResponse = vi.fn();
-    listener({ type: 'print_conversation', format: 'html' }, {}, sendResponse);
-
-    await vi.waitFor(() => {
-      expect(sendResponse).toHaveBeenCalled();
-    });
-    expect(sendResponse).toHaveBeenCalledWith({ success: true });
-    expect(openSpy).toHaveBeenCalledWith('', '_blank');
-    expect(printWindowStub.location.href).toBe('blob:mock');
-    expect(printWindowStub.close).not.toHaveBeenCalled();
   });
 
-  it('strips scripts and event handlers from the print document (#286 item 7)', async () => {
-    const pairs = [createTestQAPair(0, 'Q', 'A')];
-    mockParse.mockReturnValue({ success: true, conversation: createTestConversation(pairs) });
-    const payload =
-      '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>t</title><style>p{color:red}</style></head>' +
-      '<body><p>keep</p><img src="x" onerror="alert(1)"><script>alert(2)</script><!-- c --></body></html>';
-    mockExport.mockResolvedValue({
-      success: true,
-      blob: new Blob([payload]),
-      mimeType: 'text/html',
-    });
-
-    let printedBlob: Blob | undefined;
-    URL.createObjectURL = vi.fn((blob: Blob) => {
-      printedBlob = blob;
-      return 'blob:mock';
-    });
-
-    const listener = await loadMessageListener();
-    const sendResponse = vi.fn();
-    listener({ type: 'print_conversation', format: 'html' }, {}, sendResponse);
-    await vi.waitFor(() => expect(sendResponse).toHaveBeenCalled(), { timeout: 10_000 });
-    expect(sendResponse).toHaveBeenCalledWith({ success: true });
-
-    const html = await printedBlob!.text();
-    expect(html).toContain('<p>keep</p>');
-    expect(html).toContain('p{color:red}');
-    expect(html).not.toContain('onerror');
-    expect(html).not.toContain('<script');
-    expect(html).not.toContain('alert(');
-    expect(html).not.toContain('<!--');
-    // Standards mode: DOMPurify drops the doctype, the sanitiser restores it.
-    expect(html.startsWith('<!DOCTYPE html>')).toBe(true);
-  });
-
-  it('gives the print-window markdown code block a keyboard-focusable tabindex (A11Y-2, WCAG 2.1.1)', async () => {
-    const pairs = [createTestQAPair(0, 'Q', 'A')];
-    mockParse.mockReturnValue({ success: true, conversation: createTestConversation(pairs) });
-    mockExport.mockResolvedValue({
-      success: true,
-      blob: new Blob(['```js\nconst x = 1;\n```']),
-      mimeType: 'text/markdown',
-    });
-
-    let printedBlob: Blob | undefined;
-    URL.createObjectURL = vi.fn((blob: Blob) => {
-      printedBlob = blob;
-      return 'blob:mock';
-    });
-
-    const listener = await loadMessageListener();
-    const sendResponse = vi.fn();
-    listener({ type: 'print_conversation', format: 'md' }, {}, sendResponse);
-
-    // Longer timeout than the other tests in this file: this is the only one
-    // that exercises the real (unmocked) marked dynamic import, which is
-    // measurably slower than the default 1000ms `vi.waitFor` window.
-    await vi.waitFor(
-      () => {
-        expect(sendResponse).toHaveBeenCalled();
-      },
-      { timeout: 10_000 }
-    );
-    expect(sendResponse).toHaveBeenCalledWith({ success: true });
-
-    const html = await printedBlob!.text();
-    // DEAD-1: no more highlight.js / hljs-* spans (the style block never
-    // defined any `.hljs` rule, so they rendered as plain text anyway) —
-    // the code block is just escaped text now.
-    expect(html).toContain('<pre tabindex="0"><code class="language-js">const x = 1;');
-    expect(html).not.toContain('hljs');
-  });
-
-  // #264.1: "Save as PDF" suggests the print document's <title>, so it must
-  // carry the filename-setting name, not the bare conversation title.
-  it.each([
-    ['html', '<html><head><title>Old</title></head><body>x</body></html>'],
-    ['txt', 'plain text'],
-    ['json', '{"a":1}'],
-  ])('titles the printed %s document from the filename setting', async (format, body) => {
-    const pairs = [createTestQAPair(0, 'Q', 'A')];
-    const conv = createTestConversation(pairs);
-    conv.title = 'My Chat';
-    mockParse.mockReturnValue({ success: true, conversation: conv });
-    mockExport.mockResolvedValue({ success: true, blob: new Blob([body]), mimeType: 'text/html' });
-
-    let printedBlob: Blob | undefined;
-    URL.createObjectURL = vi.fn((blob: Blob) => {
-      printedBlob = blob;
-      return 'blob:mock';
-    });
-
-    const listener = await loadMessageListener();
-    const sendResponse = vi.fn();
-    listener({ type: 'print_conversation', format }, {}, sendResponse);
-    await vi.waitFor(() => {
-      expect(sendResponse).toHaveBeenCalled();
-    });
-
-    const html = await printedBlob!.text();
-    // Named at print time (the date and time of the print), so match the shape.
-    expect(html).toMatch(/<title>My-Chat_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}<\/title>/);
-  });
-
-  // TYPE-1 (high): a null parseConversation() result used to `return
-  // undefined` from handlePrint too, indistinguishable from a clean no-warning
-  // success — the listener replied `{success: true}` for a print that never
-  // read the page.
-  it('reports failure, not success, when the page cannot be parsed at all', async () => {
-    mockParse.mockReturnValue({ success: false, error: 'no container' });
-
-    const listener = await loadMessageListener();
-    const sendResponse = vi.fn();
-    listener({ type: 'print_conversation', format: 'md' }, {}, sendResponse);
-
-    await vi.waitFor(() => {
-      expect(sendResponse).toHaveBeenCalled();
-    });
-    expect(sendResponse).toHaveBeenCalledWith({
-      success: false,
-      error: ERROR_KEYS.NO_CONVERSATION,
-    });
-    // The pre-opened print window must not be left dangling.
-    expect(printWindowStub.close).toHaveBeenCalled();
-  });
-
-  // TYPE-1 (medium): a selection that matches nothing after a fresh re-parse
-  // used to sail past the `conversation.pairs.length === 0` guard (that check
-  // ran before the selection filter) and print a metadata-only document,
-  // reported as success.
-  it('fails rather than printing an empty document when the selection matches nothing', async () => {
-    const pairs = [createTestQAPair(0, 'Q', 'A')];
-    mockParse.mockReturnValue({ success: true, conversation: createTestConversation(pairs) });
-
-    const listener = await loadMessageListener();
-    const sendResponse = vi.fn();
-    listener({ type: 'print_conversation', format: 'md', selectedPairIds: [] }, {}, sendResponse);
-
-    await vi.waitFor(() => {
-      expect(sendResponse).toHaveBeenCalled();
-    });
-    expect(sendResponse).toHaveBeenCalledWith({
-      success: false,
-      error: ERROR_KEYS.NOTHING_TO_EXPORT,
-    });
+  it('hands the chat to the print page and opens nothing itself', async () => {
+    const openWindow = vi.spyOn(window, 'open');
+    expect(await print()).toEqual({ success: true });
+    const [message] = vi.mocked(chrome.runtime.sendMessage).mock.calls[0] as unknown as [
+      { type: string; chat: string },
+    ];
+    expect(message.type).toBe('open_print_page');
+    const { collect } = await import('../../../../src/shared/transfer');
+    const job = await collect<PrintJob>(1, message.chat);
+    expect(job.format).toBe('txt');
+    expect(job.chat.pairs.map((pair) => pair.question.content)).toEqual(['Q']);
+    expect(openWindow).not.toHaveBeenCalled();
     expect(mockExport).not.toHaveBeenCalled();
-    expect(printWindowStub.close).toHaveBeenCalled();
   });
 
-  // TYPE-1 (medium): both print branches used to hand the rest of the work to
-  // an unawaited FileReader callback and return immediately, so `{success:
-  // true}` was already sent by the time a render failure happened — the
-  // failure had nowhere to go. Reading the blob with `await blob.text()`
-  // keeps the failure inside handlePrint's own try/catch.
-  it('reports success:false when the export blob cannot be read for printing', async () => {
-    const pairs = [createTestQAPair(0, 'Q', 'A')];
-    mockParse.mockReturnValue({ success: true, conversation: createTestConversation(pairs) });
-    mockExport.mockResolvedValue({
-      success: true,
-      blob: { text: () => Promise.reject(new Error('blob unreadable')) } as unknown as Blob,
-    });
-
-    const listener = await loadMessageListener();
-    const sendResponse = vi.fn();
-    listener({ type: 'print_conversation', format: 'md' }, {}, sendResponse);
-
-    await vi.waitFor(() => {
-      expect(sendResponse).toHaveBeenCalled();
-    });
-    expect(sendResponse).toHaveBeenCalledWith({ success: false, error: 'blob unreadable' });
-    expect(printWindowStub.close).toHaveBeenCalled();
-  });
-});
-
-describe('content-script raises the print dialog (lo-ad6c)', () => {
-  /**
-   * Models the real browser: navigating a window replaces its inner Window
-   * object, so a `load` listener registered on the pre-opened print window is
-   * discarded by the navigation and never fires. Verified in Chrome — the
-   * blob document loads and `readyState` reaches 'complete', but a listener
-   * attached before `location.href = url` does not run. So `addEventListener`
-   * here records the call and deliberately never invokes it; anything that
-   * depends on it to call `print()` leaves the user staring at a page with no
-   * print dialog.
-   */
-  let readyState: DocumentReadyState;
-  let printWindowStub: {
-    document: { write: ReturnType<typeof vi.fn>; readonly readyState: DocumentReadyState };
-    addEventListener: ReturnType<typeof vi.fn>;
-    location: { href: string };
-    closed: boolean;
-    close: ReturnType<typeof vi.fn>;
-    print: ReturnType<typeof vi.fn>;
-  };
-  const spyOnWindowOpen = () => vi.spyOn(window, 'open');
-  let openSpy: ReturnType<typeof spyOnWindowOpen>;
-
-  beforeEach(() => {
-    mockParse.mockReset();
-    mockExport.mockReset();
-    URL.createObjectURL = vi.fn(() => 'blob:mock');
-    URL.revokeObjectURL = vi.fn();
-
-    readyState = 'loading';
-    let href = '';
-    printWindowStub = {
-      document: {
-        write: vi.fn(),
-        get readyState() {
-          return readyState;
-        },
-      },
-      addEventListener: vi.fn(),
-      get location() {
-        return {
-          get href() {
-            return href;
-          },
-          set href(value: string) {
-            href = value;
-            // The navigation completes a tick later, as in a real browser.
-            setTimeout(() => {
-              readyState = 'complete';
-            }, 10);
-          },
-        };
-      },
-      closed: false,
-      close: vi.fn(),
-      print: vi.fn(),
-    };
-    openSpy = spyOnWindowOpen().mockReturnValue(printWindowStub as unknown as Window);
+  it.each([
+    [
+      'the page cannot be read',
+      { success: false, error: 'no container' },
+      {},
+      ERROR_KEYS.NO_CONVERSATION,
+    ],
+    [
+      'there are no messages',
+      { success: true, conversation: createTestConversation([]) },
+      {},
+      ERROR_KEYS.NOTHING_TO_EXPORT,
+    ],
+    [
+      'the selection matches nothing',
+      { success: true, conversation: createTestConversation(pairs) },
+      { selectedPairIds: [] },
+      ERROR_KEYS.NOTHING_TO_EXPORT,
+    ],
+  ])('fails, and opens no page, when %s', async (_, parsed, request, error) => {
+    mockParse.mockReturnValue(parsed);
+    expect(await print(request)).toEqual({ success: false, error });
+    expect(chrome.runtime.sendMessage).not.toHaveBeenCalled();
   });
 
-  afterEach(() => {
-    openSpy.mockRestore();
-  });
-
-  it('calls print() on the print window once the document has finished loading', async () => {
-    const pairs = [createTestQAPair(0, 'Q', 'A')];
-    mockParse.mockReturnValue({ success: true, conversation: createTestConversation(pairs) });
-    mockExport.mockResolvedValue({
-      success: true,
-      blob: new Blob(['<html><body>hi</body></html>']),
-      mimeType: 'text/html',
-    });
-
-    const listener = await loadMessageListener();
-    const sendResponse = vi.fn();
-    listener({ type: 'print_conversation', format: 'html' }, {}, sendResponse);
-
-    await vi.waitFor(() => {
-      expect(printWindowStub.print).toHaveBeenCalled();
-    });
-    // Printed the navigated document, not the "Preparing…" placeholder.
-    expect(printWindowStub.location.href).toBe('blob:mock');
-    expect(readyState).toBe('complete');
-    expect(printWindowStub.close).not.toHaveBeenCalled();
-  });
-
-  it('does not print while the document is still loading', async () => {
-    const pairs = [createTestQAPair(0, 'Q', 'A')];
-    mockParse.mockReturnValue({ success: true, conversation: createTestConversation(pairs) });
-    mockExport.mockResolvedValue({
-      success: true,
-      blob: new Blob(['<html><body>hi</body></html>']),
-      mimeType: 'text/html',
-    });
-    // Navigation never completes: readyState stays 'loading'.
-    Object.defineProperty(printWindowStub.document, 'readyState', {
-      get: () => 'loading' as DocumentReadyState,
-    });
-
-    const listener = await loadMessageListener();
-    const sendResponse = vi.fn();
-    listener({ type: 'print_conversation', format: 'html' }, {}, sendResponse);
-
-    await vi.waitFor(() => {
-      expect(sendResponse).toHaveBeenCalled();
-    });
-    expect(printWindowStub.print).not.toHaveBeenCalled();
+  it('fails when the print page cannot be opened', async () => {
+    vi.mocked(chrome.runtime.sendMessage).mockResolvedValue({
+      success: false,
+      error: 'statusPrintFailed',
+    } as never);
+    expect(await print()).toEqual({ success: false, error: 'statusPrintFailed' });
   });
 });
 
@@ -655,41 +348,41 @@ describe('content-script concurrent export/print isolation (lo-08b0)', () => {
     });
   });
 
-  it('does not let a concurrent export corrupt an in-flight print', async () => {
-    const conversationPrint = {
+  it('does not let a concurrent export corrupt another in flight', async () => {
+    const conversationFirst = {
       ...createTestConversation([createTestQAPair(0, 'Print-Q', 'Print-A')]),
       title: 'Print conversation',
     };
-    const conversationExport = {
+    const conversationSecond = {
       ...createTestConversation([createTestQAPair(0, 'Export-Q', 'Export-A')]),
       title: 'Export conversation',
     };
     mockParse
-      .mockReturnValueOnce({ success: true, conversation: conversationPrint })
-      .mockReturnValueOnce({ success: true, conversation: conversationExport });
+      .mockReturnValueOnce({ success: true, conversation: conversationFirst })
+      .mockReturnValueOnce({ success: true, conversation: conversationSecond });
     mockExport.mockResolvedValue({ success: true, blob: new Blob(['x']), mimeType: 'text/html' });
 
     const listener = await loadMessageListener();
-    const sendResponsePrint = vi.fn();
-    const sendResponseExport = vi.fn();
+    const firstDone = vi.fn();
+    const secondDone = vi.fn();
 
-    // Print starts first; Export fires while the print pipeline is mid-flight.
-    listener({ type: 'print_conversation', format: 'html' }, {}, sendResponsePrint);
-    listener({ type: 'export_conversation', format: 'md' }, {}, sendResponseExport);
+    // The second starts while the first is mid-flight.
+    listener({ type: 'export_conversation', format: 'html' }, {}, firstDone);
+    listener({ type: 'export_conversation', format: 'md' }, {}, secondDone);
 
     await vi.waitFor(() => {
-      expect(sendResponsePrint).toHaveBeenCalled();
-      expect(sendResponseExport).toHaveBeenCalled();
+      expect(firstDone).toHaveBeenCalled();
+      expect(secondDone).toHaveBeenCalled();
     });
 
     expect(mockExport).toHaveBeenCalledTimes(2);
     const exportedConversations = mockExport.mock.calls.map((call) => call[0] as unknown);
     expect(exportedConversations).toContainEqual({
-      ...withStableIds(conversationPrint),
+      ...withStableIds(conversationFirst),
       exportedAt: expect.any(Date) as Date,
     });
     expect(exportedConversations).toContainEqual({
-      ...withStableIds(conversationExport),
+      ...withStableIds(conversationSecond),
       exportedAt: expect.any(Date) as Date,
     });
   });
@@ -1154,24 +847,6 @@ describe('content-script export language', () => {
 
     expect(await roleNameSeenByExporter('export_conversation')).toBe('roleUser[browser-en]');
   });
-
-  // Print renders through the same exporters, so it has to follow the setting
-  // too -- it is the one path that opens its window before any await.
-  it('applies it to print as well as export', async () => {
-    storedLanguage('de');
-    vi.stubGlobal(
-      'open',
-      vi.fn().mockReturnValue({
-        document: { write: vi.fn(), close: vi.fn(), title: '' },
-        addEventListener: vi.fn(),
-        focus: vi.fn(),
-        print: vi.fn(),
-        close: vi.fn(),
-      })
-    );
-
-    expect(await roleNameSeenByExporter('print_conversation')).toBe('Benutzer');
-  });
 });
 
 describe('content-script scroll-to-load wiring', () => {
@@ -1273,30 +948,6 @@ describe('content-script host-page hygiene (#286 findings 14 and 11)', () => {
     expect(log).not.toHaveBeenCalled();
     expect(info).not.toHaveBeenCalled();
     expect(debug).not.toHaveBeenCalled();
-  });
-
-  it('writes the print placeholder through the i18n layer, not as English prose', async () => {
-    const write = vi.fn();
-    vi.spyOn(window, 'open').mockReturnValue({
-      document: { write },
-      location: {},
-      close: vi.fn(),
-      closed: false,
-    } as unknown as Window);
-    mockParse.mockReturnValue({
-      success: true,
-      conversation: createTestConversation([createTestQAPair(0, 'Q', 'A')]),
-    });
-    mockExport.mockResolvedValue({ success: true, blob: new Blob(['x']), mimeType: 'text/html' });
-
-    const listener = await loadMessageListener();
-    listener({ type: 'print_conversation', format: 'html' }, {}, vi.fn());
-
-    await vi.waitFor(() => {
-      expect(write).toHaveBeenCalled();
-    });
-    // The test chrome.i18n mock echoes the key, so prose would not contain it.
-    expect(write.mock.calls[0]?.[0]).toContain('printPreparing');
   });
 });
 

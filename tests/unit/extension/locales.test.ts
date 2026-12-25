@@ -36,6 +36,7 @@ const LOCALES = [
 const ROOT = resolve(__dirname, '../../..');
 const POPUP_HTML = join(ROOT, 'src/extension/popup/popup.html');
 const BULK_HTML = join(ROOT, 'src/extension/bulk/bulk.html');
+const PRINT_HTML = join(ROOT, 'src/extension/print/print.html');
 
 interface Message {
   message: string;
@@ -68,6 +69,7 @@ const SOURCE = [
   ...tsFiles(join(ROOT, 'src')).map(read),
   read(POPUP_HTML),
   read(BULK_HTML),
+  read(PRINT_HTML),
   read(join(ROOT, 'manifests/manifest.base.json')),
 ].join('\n');
 

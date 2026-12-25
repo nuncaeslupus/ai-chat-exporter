@@ -9,19 +9,38 @@ import type { ExportFormat, Message, QAPair } from '../types';
 import { loadImagesParallel } from './image-loader';
 
 const BLOB_SRC = /(<img\b[^>]*?\ssrc=")(blob:[^"]+)(")/g;
+const ANY_SRC = /(<img\b[^>]*?\ssrc=")((?:blob|https?):[^"]+)(")/g;
+const REMOTE = /^(?:blob|https?):/;
+
+/** An address as the attribute's HTML text spells it, back to the address. */
+const decoded = (url: string): string => url.replaceAll('&amp;', '&');
 
 /** PDF and Word load the pictures themselves; plain text holds none, and JSON only attached ones. */
 const NEEDS_INLINE: readonly ExportFormat[] = ['md', 'html', 'json'];
 
-export async function inlineImages(pairs: QAPair[], format: ExportFormat): Promise<QAPair[]> {
-  if (!NEEDS_INLINE.includes(format)) return pairs;
+/** What a format draws once another page builds the file; plain text and JSON show no picture. */
+const DRAWS_PICTURES: readonly ExportFormat[] = ['md', 'html', 'pdf', 'docx'];
+
+/**
+ * `all`: the file is built in a page of the extension, where the site gives no
+ * picture to a request without its session. One that cannot be read keeps its address.
+ */
+export async function inlineImages(
+  pairs: QAPair[],
+  format: ExportFormat,
+  all = false
+): Promise<QAPair[]> {
+  const everything = all && DRAWS_PICTURES.includes(format);
+  if (!everything && !NEEDS_INLINE.includes(format)) return pairs;
+  const pattern = everything ? ANY_SRC : BLOB_SRC;
   const urls = new Set<string>();
   for (const { question, answer } of pairs) {
     for (const { htmlContent, metadata } of [question, answer]) {
       for (const { src } of metadata?.images ?? [])
-        if (src.startsWith('https://claude.ai/api/')) urls.add(src);
+        if (everything ? REMOTE.test(src) : src.startsWith('https://claude.ai/api/')) urls.add(src);
       if (format === 'json') continue;
-      for (const match of htmlContent?.matchAll(BLOB_SRC) ?? []) if (match[2]) urls.add(match[2]);
+      for (const match of htmlContent?.matchAll(pattern) ?? [])
+        if (match[2]) urls.add(decoded(match[2]));
     }
   }
   if (urls.size === 0) return pairs;
@@ -32,8 +51,9 @@ export async function inlineImages(pairs: QAPair[], format: ExportFormat): Promi
     ...message,
     ...(message.htmlContent !== undefined && {
       htmlContent: message.htmlContent.replace(
-        BLOB_SRC,
-        (_, before: string, url: string, after: string) => `${before}${inlined(url)}${after}`
+        pattern,
+        (_, before: string, url: string, after: string) =>
+          `${before}${images.get(decoded(url))?.dataUrl ?? url}${after}`
       ),
     }),
     ...(message.metadata?.images && {

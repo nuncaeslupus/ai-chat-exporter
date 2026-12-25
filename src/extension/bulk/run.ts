@@ -10,12 +10,13 @@ import type { ExportFormat } from '../../core/types';
 import type { MessageResponse } from '../../shared/messages';
 import {
   isBulkCancelMessage,
-  type ChatFile,
   type ChatListItem,
   type ExportChatFileMessage,
 } from '../../shared/bulk';
 import { ERROR_KEYS, MESSAGE_TYPES } from '../../shared/constants';
 import { sendTabMessage } from '../../shared/tab-messaging';
+import { collect } from '../../shared/transfer';
+import { buildFile, type ReadChat } from '../build-file';
 
 /** A Blob, because the browser can keep those out of the page's memory. */
 export interface ReadyFile {
@@ -37,12 +38,7 @@ const LOAD_TIMEOUT_MS = 45_000;
 /** Signed out or rate limited: going on would only fail for every other chat. */
 export const MAX_FAILURES_IN_A_ROW = 3;
 /** Loading the page again would end the same way. */
-const FINAL_ERRORS: readonly string[] = [ERROR_KEYS.FILE_TOO_LARGE, ERROR_KEYS.CHAT_CHANGED];
-
-function toReadyFile({ filename, base64 }: ChatFile): ReadyFile {
-  const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
-  return { filename, blob: new Blob([bytes]) };
-}
+const FINAL_ERRORS: readonly string[] = [ERROR_KEYS.CHAT_CHANGED];
 
 /** Load `url` in the tab; resolves once that page (not the previous one) is loaded. */
 function navigate(tabId: number, url: string): Promise<void> {
@@ -104,14 +100,18 @@ export async function runExport(
       position,
       total: chats.length,
     };
-    const answer = await sendTabMessage<MessageResponse<ChatFile> | undefined>(tabId, message);
+    const answer = await sendTabMessage<MessageResponse<string> | undefined>(tabId, message);
     if (!answer.ok) throw new Error(answer.error);
     const response = answer.response;
     if (!response?.success || !response.data) throw new Error(response?.error ?? '');
+    const { blob, filename, warning } = await buildFile(
+      await collect<ReadChat>(tabId, response.data),
+      format
+    );
     // A chat that finished after Stop was pressed is not part of the result.
     if (result.stopped) return;
-    result.files.push({ chat, file: toReadyFile(response.data) });
-    if (response.warning) result.partial.push(chat);
+    result.files.push({ chat, file: { filename, blob } });
+    if (warning) result.partial.push(chat);
   };
 
   // Gemini sometimes opens a chat without its messages (4 of 12, live

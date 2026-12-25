@@ -120,7 +120,7 @@ describe('the name can never collapse', () => {
 });
 
 describe('one renderer, shared by the preview and the export', () => {
-  const sources = ['src/extension/popup/popup.ts', 'src/extension/content/content-script.ts'];
+  const sources = ['src/extension/popup/popup.ts', 'src/extension/build-file.ts'];
 
   it.each(sources)('%s builds its name through buildFilename alone', (path) => {
     const source = readFileSync(resolve(__dirname, '../../../../', path), 'utf-8');

@@ -231,8 +231,6 @@ first; plain-text formats are wrapped in a simple monospace page.
 1. **Start the print**
    - Click **Print** in the popup, or right-click → **Print** → format
    - Every format except DOCX can be printed
-   - Your browser must allow the extension to open a new tab; if a popup
-     blocker stops it, allow popups for the chat site
 
 2. **Adjust print settings**
    - Paper size (Letter, A4, etc.)

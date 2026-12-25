@@ -70,6 +70,12 @@ export async function loadImageAsDataUrl(
       height = height * scale;
     }
 
+    // Already converted once, in the chat page: again would only cost quality.
+    const ready = /^data:image\/(png|jpeg);base64,/.exec(url)?.[1];
+    if (ready && img.naturalWidth <= maxWidth) {
+      return { dataUrl: url, format: ready === 'png' ? 'PNG' : 'JPEG', width, height };
+    }
+
     // Create a canvas to convert the image to base64
     const canvas = document.createElement('canvas');
     canvas.width = width;

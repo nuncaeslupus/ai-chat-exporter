@@ -20,7 +20,7 @@ export interface ListChatsMessage {
   type: typeof MESSAGE_TYPES.LIST_CHATS;
 }
 
-/** Export the chat this tab is showing and hand the file back, not to disk. */
+/** Read the chat this tab is showing; the answer is the id to `collect` it by. */
 export interface ExportChatFileMessage {
   type: typeof MESSAGE_TYPES.EXPORT_CHAT_FILE;
   chatId: string;
@@ -29,12 +29,6 @@ export interface ExportChatFileMessage {
   /** 1-based position in the run, for the progress panel on the page. */
   position: number;
   total: number;
-}
-
-export interface ChatFile {
-  filename: string;
-  /** Extension messages are JSON, so the bytes travel as base64. */
-  base64: string;
 }
 
 /** How many chats one request for Claude's list asks for. */

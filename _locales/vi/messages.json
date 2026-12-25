@@ -67,10 +67,6 @@
     "message": "Không có gì để xuất hoặc in: không tìm thấy tin nhắn nào, hoặc không còn tin nhắn nào được chọn.",
     "description": "Error shown when the parsed conversation has zero pairs, or the popup's selection matches none of them after a fresh re-parse"
   },
-  "errorPrintPopupBlocked": {
-    "message": "Không thể mở cửa sổ in. Trình duyệt đã chặn cửa sổ bật lên; hãy cho phép cửa sổ bật lên cho trang này rồi thử lại.",
-    "description": "Error shown when window.open() for the print preview is blocked by the browser's popup blocker"
-  },
   "conversationUntitled": {
     "message": "Không có tiêu đề",
     "description": "Fallback conversation title when none is available"
@@ -920,10 +916,6 @@
   "bulkDefaultName": {
     "message": "Trò chuyện $1",
     "description": "Default name of the ZIP. $1 = ChatGPT, Gemini..."
-  },
-  "errorFileTooLarge": {
-    "message": "Tệp của cuộc trò chuyện này quá lớn để thêm vào ZIP.",
-    "description": "Several-chats page: This chat's file is too large to add to the ZIP."
   },
   "bulkDontSave": {
     "message": "Không lưu",

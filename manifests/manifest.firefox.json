@@ -34,7 +34,7 @@
     {
       "resources": [
         "assets/deep-research-frame.js",
-        "assets/chunk-deep-research-relay.js",
+        "assets/chunk-sanitize-html.js",
         "assets/chunk-rolldown-runtime.js"
       ],
       "matches": [
