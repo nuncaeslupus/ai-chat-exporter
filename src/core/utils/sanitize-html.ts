@@ -188,6 +188,22 @@ export function safeUrl(
   return SAFE_URL_SCHEMES.has(parsed.protocol) ? normalized : null;
 }
 
+/**
+ * `html` with the address taken off every link `safeUrl` refuses, and nothing
+ * else changed: markup without such a link comes back as the same string.
+ */
+export function dropUnsafeLinks(html: string): string {
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  const refused = [...template.content.querySelectorAll('a[href]')].filter(
+    (link) => safeUrl(link.getAttribute('href')) === null
+  );
+  refused.forEach((link) => {
+    link.removeAttribute('href');
+  });
+  return refused.length > 0 ? template.innerHTML : html;
+}
+
 export function sanitizeHtml(html: string): string {
   const template = document.createElement('template');
   template.innerHTML = html;
