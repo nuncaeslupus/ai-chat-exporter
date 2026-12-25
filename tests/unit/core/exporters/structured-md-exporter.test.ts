@@ -372,6 +372,79 @@ describe('EXP-3: Markdown structural escaping', () => {
       expect(bq?.text).toContain('drain traffic');
     });
 
+    /** What a reader sees: the exported file rendered, then read as text. */
+    const visible = async (inner: string): Promise<{ text: string; html: Element }> => {
+      const md = await renderSinglePair(pair({}, { htmlContent: inner }));
+      const html = document.createElement('div');
+      html.innerHTML = await marked.parse(md);
+      return { text: html.textContent ?? '', html };
+    };
+    const asHtml = (text: string): string =>
+      text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    it.each([
+      '*not italic* and **not bold**',
+      '_not italic_ and __init__ and snake_case',
+      'a `tick` and ``two``',
+      '[x](y) and ![x](y) and [a][b] and [a]: b',
+      '<b>tag</b> <br> <!-- note --> a < b > c',
+      'Use https://*.example.com/* and http://*.foo.com/* here',
+      '~~gone~~ and ~gone~ and ~64 days',
+      'C:\\*dir and a \\ b and end \\',
+      '&amp; &#35; AT&T',
+      '---',
+      '- - -',
+      '~~~',
+      '***',
+    ])('shows %s as it was on the page (#433)', async (text) => {
+      for (const wrap of ['p', 'strong', 'h2', 'li']) {
+        const inner = `<${wrap}>${asHtml(text)}</${wrap}>`;
+        const { text: shown } = await visible(wrap === 'li' ? `<ul>${inner}</ul>` : inner);
+        expect(shown).toContain(text);
+      }
+    });
+
+    it.each(['a`b', '`x`', '``', ' x ', 'plain'])('keeps %j whole as inline code', async (code) => {
+      const { html } = await visible(`<p>run <code>${code}</code> now</p>`);
+      expect(html.querySelector('code')?.textContent).toBe(code);
+    });
+
+    it('keeps the text and address of a link with brackets in them', async () => {
+      const url = 'https://example.com/Foo_(bar)?a=1&copy;=2)';
+      const { html } = await visible(
+        `<p>wow!<a href="${url.replaceAll('&', '&amp;')}">see [1] *here* a\\] b</a></p>`
+      );
+      const link = html.querySelector('a');
+      expect(link?.textContent).toBe('see [1] *here* a\\] b');
+      expect(link?.href).toBe(url);
+      expect(html.querySelector('img')).toBeNull();
+    });
+
+    it.each([
+      'https://x.com/?a=1&_ga=2&b*c',
+      'https://example.com/~user/_foo_/a_(b)',
+      'www.example.com/_a_/b',
+    ])('leaves the bare address %s whole', async (url) => {
+      const address = url.replaceAll('&', '&amp;');
+      const { text, html } = await visible(
+        `<p>*see* ${address} and [x](${address})</p><p><a href="https://e.com/">${address}</a></p>`
+      );
+      expect(text).toContain(`*see* ${url} and [x](${url})`);
+      const [bare] = html.querySelectorAll('a');
+      expect(bare?.getAttribute('href')).toBe(url.replace(/^www/, 'http://www'));
+      expect([...html.querySelectorAll('a')].at(-1)?.textContent).toBe(url);
+    });
+
+    it('keeps literal text at the start of a list item, and hashes at the end of a heading', async () => {
+      const { text, html } = await visible(
+        '<ul><li>[ ] todo</li><li># one</li></ul><h2>About C #</h2>'
+      );
+      expect(html.querySelector('input, li h1')).toBeNull();
+      expect(text).toContain('[ ] todo');
+      expect(text).toContain('# one');
+      expect(text).toContain('About C #');
+    });
+
     it('does not escape emphasis characters mid-sentence or mid-word (no over-escaping)', async () => {
       const html =
         '<p>The cost is 5 * 2 and my_var_name should stay untouched. Also 3.14 and -5.</p>';

@@ -7,7 +7,7 @@
  */
 
 import JSZip from 'jszip';
-import { EXPORT_FORMATS, type ExportFormat } from '../../core/types';
+import type { ExportFormat } from '../../core/types';
 import type { MessageResponse } from '../../shared/messages';
 import { FALLBACK_EXPORT_FORMAT, MESSAGE_TYPES } from '../../shared/constants';
 import {
@@ -424,8 +424,7 @@ async function initialize(): Promise<void> {
   document.documentElement.lang = getUILanguage();
   localizeHtmlPage();
   document.title = getMessage('bulkTitle');
-  const last = await StorageService.getLastExportFormat();
-  if (last && (EXPORT_FORMATS as readonly string[]).includes(last)) format = last as ExportFormat;
+  format = (await StorageService.getLastExportFormat()) ?? format;
   renderFormats();
   renderBar();
   listen();

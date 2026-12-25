@@ -15,7 +15,7 @@ interface BaseMessage<T extends string = string> {
 }
 
 /**
- * Export conversation message
+ * What to export, shared by the export and print messages
  *
  * `selectedPairIds` is optional: the popup's selection UI sends the stable ids
  * (content-derived, see `SelectionService.assignStableIds`) of the pairs to
@@ -23,20 +23,21 @@ interface BaseMessage<T extends string = string> {
  * (service worker) have no selection UI and omit it, meaning "export
  * everything" (see `applySelection` in content-script.ts).
  */
-export interface ExportConversationMessage extends BaseMessage<'export_conversation'> {
+export interface ExportRequest {
   format: ExportFormat;
   selectedPairIds?: string[];
+  /** Nothing in the popup's list was unticked: the user wants the whole chat. */
+  allPairsSelected?: boolean;
 }
+
+export type ExportConversationMessage = BaseMessage<'export_conversation'> & ExportRequest;
 
 /**
  * Print conversation message
  *
- * See `ExportConversationMessage` for `selectedPairIds` semantics.
+ * See `ExportRequest` for `selectedPairIds` semantics.
  */
-export interface PrintConversationMessage extends BaseMessage<'print_conversation'> {
-  format: ExportFormat;
-  selectedPairIds?: string[];
-}
+export type PrintConversationMessage = BaseMessage<'print_conversation'> & ExportRequest;
 
 /**
  * Get conversation message

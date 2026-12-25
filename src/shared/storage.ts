@@ -4,6 +4,7 @@
 
 import { STORAGE_KEYS, DEFAULT_PREFERENCES, DEFAULT_THEME, DEFAULT_LANGUAGE } from './constants';
 import type { UserPreferences } from './messages';
+import { isExportFormat, type ExportFormat } from '../core/types/exporter';
 import {
   DEFAULT_FILENAME_PIECES,
   isLanguagePreference,
@@ -200,14 +201,15 @@ export class StorageService {
   }
 
   /**
-   * Get last used export format
+   * The format last picked in the popup or used for an export, if any
    */
-  static async getLastExportFormat(): Promise<string | null> {
+  static async getLastExportFormat(): Promise<ExportFormat | null> {
     try {
       const result: Record<string, unknown> = await chrome.storage.local.get(
         STORAGE_KEYS.LAST_EXPORT_FORMAT
       );
-      return (result[STORAGE_KEYS.LAST_EXPORT_FORMAT] as string | undefined) || null;
+      const format = result[STORAGE_KEYS.LAST_EXPORT_FORMAT];
+      return isExportFormat(format) ? format : null;
     } catch (error) {
       console.error('Failed to get last export format:', error);
       return null;
@@ -217,7 +219,7 @@ export class StorageService {
   /**
    * Save last used export format
    */
-  static async setLastExportFormat(format: string): Promise<void> {
+  static async setLastExportFormat(format: ExportFormat): Promise<void> {
     try {
       await chrome.storage.local.set({
         [STORAGE_KEYS.LAST_EXPORT_FORMAT]: format,

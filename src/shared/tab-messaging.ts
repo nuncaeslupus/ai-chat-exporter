@@ -34,6 +34,11 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Whether `hostname` is `domain` or one of its subdomains, not a look-alike. */
+export function isHostOf(hostname: string, domain: string): boolean {
+  return hostname === domain || hostname.endsWith(`.${domain}`);
+}
+
 /**
  * Test a URL against a manifest `content_scripts` match pattern
  * (`<scheme>://<host>/<path>`). Chrome's `*.host` form also matches the bare
@@ -52,8 +57,7 @@ function matchesPattern(url: string, pattern: string): boolean {
     }
     const host = patternUrl.hostname;
     if (host.startsWith('*.')) {
-      const suffix = host.slice(2);
-      return target.hostname === suffix || target.hostname.endsWith(`.${suffix}`);
+      return isHostOf(target.hostname, host.slice(2));
     }
     return target.hostname === host;
   } catch {

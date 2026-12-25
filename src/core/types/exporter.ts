@@ -14,6 +14,10 @@ export type ExportFormat = 'pdf' | 'md' | 'txt' | 'json' | 'docx' | 'html';
  */
 export const EXPORT_FORMATS: readonly ExportFormat[] = ['pdf', 'md', 'txt', 'json', 'docx', 'html'];
 
+export function isExportFormat(value: unknown): value is ExportFormat {
+  return (EXPORT_FORMATS as readonly unknown[]).includes(value);
+}
+
 /**
  * Global type-size step for the formats that have a typographic surface
  * (pdf, docx, html).
