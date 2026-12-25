@@ -7,6 +7,7 @@
  * and are the durable identity, with `data-virtual-list-item-key` for the row.
  */
 
+import { isPlatformUrl } from '../../../shared/sites';
 import type { SelectorSet } from '../../types';
 
 export const DEEPSEEK_SELECTORS = {
@@ -54,13 +55,8 @@ export const DEEPSEEK_SELECTORS = {
 } as const satisfies SelectorSet;
 
 /**
- * DeepSeek URL patterns for detection
- */
-export const DEEPSEEK_URL_PATTERNS = [/^https?:\/\/chat\.deepseek\.com/];
-
-/**
  * Check if a URL matches DeepSeek
  */
 export function isDeepSeekUrl(url: string): boolean {
-  return DEEPSEEK_URL_PATTERNS.some((pattern) => pattern.test(url));
+  return isPlatformUrl('deepseek', url);
 }

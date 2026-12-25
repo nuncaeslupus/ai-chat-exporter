@@ -3,4 +3,4 @@
  */
 
 export { ChatGPTParser } from './parser';
-export { CHATGPT_SELECTORS, CHATGPT_URL_PATTERNS, isChatGPTUrl } from './selectors';
+export { CHATGPT_SELECTORS, isChatGPTUrl } from './selectors';

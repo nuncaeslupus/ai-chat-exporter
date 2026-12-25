@@ -9,7 +9,7 @@
 import { getMessage } from '../../../shared/i18n';
 import type { MediaItem, Message, ParserConfig, PlatformInfo, QAPair } from '../../types';
 import { BaseParser } from '../base-parser';
-import { diagramPlaceholder, GROK_SELECTORS, GROK_URL_PATTERNS, isGrokUrl } from './selectors';
+import { diagramPlaceholder, GROK_SELECTORS, isGrokUrl } from './selectors';
 
 /** The page title is "<chat title> - Grok". */
 const TITLE_SUFFIX = ' - Grok';
@@ -18,7 +18,6 @@ export class GrokParser extends BaseParser {
   readonly platformInfo: PlatformInfo = {
     id: 'grok',
     name: 'Grok',
-    urlPatterns: GROK_URL_PATTERNS,
   };
 
   readonly selectors = GROK_SELECTORS;

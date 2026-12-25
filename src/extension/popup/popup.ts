@@ -10,7 +10,7 @@ import {
   type MessageResponse,
 } from '../../shared/messages';
 import { isHostOf, sendTabMessage } from '../../shared/tab-messaging';
-import type { Conversation, QAPair } from '../../core/types/conversation';
+import type { Conversation, Platform, QAPair } from '../../core/types/conversation';
 import { isExportFormat, type ExportFormat, type FontScale } from '../../core/types/exporter';
 import {
   applyLanguagePreference,
@@ -20,7 +20,6 @@ import {
   getPlatformName,
   getUILanguage,
 } from '../../shared/i18n';
-import { parserRegistry } from '../../core/parsers';
 import {
   DEFAULT_FILENAME_PIECES,
   LOCALE_NATIVE_NAMES,
@@ -32,7 +31,12 @@ import {
   type ThemePreference,
 } from '../../core/types/config';
 import { StorageService } from '../../shared/storage';
-import { bulkPlatformFor } from '../../shared/bulk';
+import {
+  PLATFORM_HOSTS,
+  platformForUrl,
+  SUPPORTED_HOSTS,
+  SUPPORTED_PLATFORMS,
+} from '../../shared/sites';
 import { localizeHtmlPage } from '../../shared/localize-page';
 import {
   FALLBACK_EXPORT_FORMAT,
@@ -78,36 +82,10 @@ type UiState =
   | 'error';
 
 /**
- * Domains a platform is served from, canonical one first. The single list:
- * it gates which pages count as supported *and* supplies the home URL of the
- * unsupported screen's platform links.
- *
- * ponytail: a platform registered without an entry here still gets a link row
- * (it comes from `parserRegistry`), just an inert one. Move the domains into
- * `platformInfo` if that ever bites.
- */
-function getUrlsForPlatform(platform: string): string[] {
-  switch (platform) {
-    case 'chatgpt':
-      return ['chatgpt.com', 'chat.openai.com'];
-    case 'claude':
-      return ['claude.ai'];
-    case 'gemini':
-      return ['gemini.google.com'];
-    case 'deepseek':
-      return ['chat.deepseek.com'];
-    case 'grok':
-      return ['grok.com'];
-    default:
-      return [];
-  }
-}
-
-/**
  * Marks, not wordmarks: at 13–16px the Gemini logotype is illegible, so the
  * spark is the only readable Gemini asset here.
  */
-const PLATFORM_ICONS: Record<string, string> = {
+const PLATFORM_ICONS: Record<Platform, string> = {
   chatgpt: '../assets/icons/chatgpt-logo.svg',
   claude: '../assets/icons/claude-logo.svg',
   gemini: '../assets/icons/gemini-spark.svg',
@@ -131,42 +109,33 @@ function renderVersion(): void {
 }
 
 /**
- * Build the unsupported screen's platform links straight off `parserRegistry`.
- *
- * One list, one source: a second hardcoded list is what kept Gemini out of the
- * popup long after its parser shipped. Registering a parser is all it takes to
- * appear here.
+ * Build the unsupported screen's platform links from the one list of sites: a
+ * second list is what kept Gemini out of the popup long after its parser shipped.
  */
 function renderPlatformLinks(): void {
   const container = document.getElementById('platform-links');
   if (!container) return;
 
   container.replaceChildren(
-    ...[...parserRegistry.keys()].map((platform) => {
+    ...SUPPORTED_PLATFORMS.map((platform) => {
       const name = getPlatformName(platform);
       const link = document.createElement('a');
       link.className = 'platform-link';
-      const home = getUrlsForPlatform(platform)[0];
-      if (home !== undefined) {
-        const url = `https://${home}`;
-        link.href = url;
-        link.title = getMessageWithValues('platformLinkOpen', name);
-        // Extension popups close on blur, so a new tab is the whole point —
-        // but the popup must never navigate itself to the chat page.
-        link.addEventListener('click', (event) => {
-          event.preventDefault();
-          void chrome.tabs.create({ url });
-        });
-      }
+      const url = `https://${PLATFORM_HOSTS[platform][0]}`;
+      link.href = url;
+      link.title = getMessageWithValues('platformLinkOpen', name);
+      // Extension popups close on blur, so a new tab is the whole point —
+      // but the popup must never navigate itself to the chat page.
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        void chrome.tabs.create({ url });
+      });
 
-      const icon = PLATFORM_ICONS[platform];
-      if (icon !== undefined) {
-        const img = document.createElement('img');
-        img.className = 'platform-link-icon';
-        img.src = icon;
-        img.alt = '';
-        link.appendChild(img);
-      }
+      const img = document.createElement('img');
+      img.className = 'platform-link-icon';
+      img.src = PLATFORM_ICONS[platform];
+      img.alt = '';
+      link.appendChild(img);
 
       const label = document.createElement('span');
       label.className = 'platform-link-name';
@@ -933,16 +902,11 @@ class PopupController {
       }
       this.currentTabId = tab.id;
 
-      // Derived from the parser registry so a newly registered platform is
-      // supported here automatically — a second hardcoded list silently gated
-      // Gemini out long after its parser shipped.
-      const supportedDomains = [...parserRegistry.keys()].flatMap(getUrlsForPlatform);
-
       const url = tab.url ? new URL(tab.url) : null;
       if (url) this.pageOrigin = url.origin;
       const bulkRow = document.getElementById('bulk-row');
-      if (bulkRow) bulkRow.hidden = bulkPlatformFor(tab.url) === null;
-      if (!url || !supportedDomains.some((domain) => isHostOf(url.hostname, domain))) {
+      if (bulkRow) bulkRow.hidden = platformForUrl(tab.url) === null;
+      if (!url || !SUPPORTED_HOSTS.some((domain) => isHostOf(url.hostname, domain))) {
         this.setUiState('unsupported');
         this.updateStatus('inactive', getMessage('statusNotSupported'));
         return;
@@ -1039,8 +1003,7 @@ class PopupController {
     const meta = document.getElementById('conversation-meta');
 
     if (platformIcon) {
-      platformIcon.src =
-        PLATFORM_ICONS[conversation.platform] ?? '../assets/icons/chatgpt-logo.svg';
+      platformIcon.src = PLATFORM_ICONS[conversation.platform];
       platformIcon.style.display = 'block';
       platformIcon.alt = '';
     }

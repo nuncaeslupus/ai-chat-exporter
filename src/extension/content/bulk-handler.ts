@@ -7,13 +7,13 @@
 import { FilenameService } from '../../core/services/filename-service';
 import type { Conversation, ExportFormat, IExporter, IParser } from '../../core/types';
 import {
-  bulkPlatformFor,
   isExportChatFileMessage,
   isListChatsMessage,
   type ChatFile,
   type ChatListItem,
   type ExportChatFileMessage,
 } from '../../shared/bulk';
+import { platformForUrl } from '../../shared/sites';
 import { ERROR_KEYS, MESSAGE_TYPES } from '../../shared/constants';
 import { getMessage } from '../../shared/i18n';
 import type { MessageResponse, UserPreferences } from '../../shared/messages';
@@ -133,7 +133,7 @@ async function readChatFile(
 
 /** Read the site's chat list, with a panel that says how far and can stop. */
 async function listChats(): Promise<ChatListItem[]> {
-  const platform = bulkPlatformFor(window.location.href);
+  const platform = platformForUrl(window.location.href);
   if (!platform) return [];
   let stopped = false;
   showBulkPanel(

@@ -18,6 +18,7 @@ import {
   DEEP_RESEARCH_FRAME_ORIGIN_RE,
   isFrameReportMessage,
 } from '../../shared/deep-research-relay';
+import { SUPPORTED_URL_PATTERNS } from '../../shared/sites';
 import { sendTabMessage } from '../../shared/tab-messaging';
 import {
   isApiList,
@@ -492,18 +493,6 @@ const PRINT_FORMATS = [
   { id: 'txt', labelKey: 'formatTXT' },
   { id: 'json', labelKey: 'formatJSON' },
 ] as const;
-
-/**
- * URL patterns for supported chat platforms
- */
-const SUPPORTED_URL_PATTERNS = [
-  'https://chat.openai.com/*',
-  'https://chatgpt.com/*',
-  'https://claude.ai/*',
-  'https://gemini.google.com/*',
-  'https://chat.deepseek.com/*',
-  'https://grok.com/*',
-];
 
 /**
  * Context menu setup with hierarchical structure

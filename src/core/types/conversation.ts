@@ -5,7 +5,7 @@
 /**
  * Supported chatbot platforms
  */
-export type Platform = 'chatgpt' | 'claude' | 'gemini' | 'deepseek' | 'mistral' | 'grok';
+export type Platform = 'chatgpt' | 'claude' | 'gemini' | 'deepseek' | 'grok';
 
 /**
  * Platform information
@@ -15,8 +15,6 @@ export interface PlatformInfo {
   id: Platform;
   /** Human-readable platform name */
   name: string;
-  /** URL patterns that match this platform */
-  urlPatterns: RegExp[];
   /** Optional icon identifier */
   icon?: string;
 }

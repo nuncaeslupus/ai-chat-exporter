@@ -18,9 +18,9 @@ A parser extracts conversation data from platform-specific DOM and converts it t
 1. Selectors - CSS selectors for DOM elements
 2. Parser class - Extends `BaseParser`
 3. Tests - Unit tests with DOM fixtures
-4. URL Configuration - Must update 5 locations (see Step 8)
+4. URL Configuration - `src/shared/sites.ts` and the three manifests (see Step 8)
 
-**Critical Pitfall:** Forgetting to update URLs in all 5 required locations will break the parser.
+**Critical Pitfall:** A site missing from a manifest fails quietly in the browser. `tests/unit/shared/sites.test.ts` fails when a manifest and `src/shared/sites.ts` disagree.
 
 ## Prerequisites
 
@@ -133,6 +133,7 @@ Create `src/core/parsers/{platform}/parser.ts`:
 
 ```typescript
 import type { PlatformInfo, ParserConfig, QAPair, Message } from '../../types';
+import { isPlatformUrl } from '../../../shared/sites';
 import { BaseParser } from '../base-parser';
 import { CLAUDE_SELECTORS } from './selectors';
 
@@ -140,16 +141,12 @@ export class ClaudeParser extends BaseParser {
   readonly platformInfo: PlatformInfo = {
     id: 'claude',
     name: 'Claude',
-    urlPatterns: [/^https?:\/\/(www\.)?claude\.ai/],
   };
 
   readonly selectors = CLAUDE_SELECTORS;
 
   canParse(): boolean {
-    const matches = this.platformInfo.urlPatterns.some(pattern =>
-      pattern.test(this.getUrl())
-    );
-    if (!matches) return false;
+    if (!isPlatformUrl('claude', this.getUrl())) return false;
     return this.document.querySelector(this.selectors.conversationContainer) !== null;
   }
 
@@ -261,9 +258,16 @@ arbitrary `Document`) share the exact same map instead of a second switch.
 
 ### Step 8: Update URL Configuration
 
-**CRITICAL:** Update URLs in 5 locations:
+The code reads the hosts from one list. The manifests are static and repeat them;
+`tests/unit/shared/sites.test.ts` fails until every copy agrees.
 
-#### 8.1: manifests/manifest.base.json (2 places)
+#### 8.1: src/shared/sites.ts
+
+Add the id to `Platform` in `src/core/types/conversation.ts` and its hosts to
+`PLATFORM_HOSTS`, the current host first. The type checker then asks for the parser
+loader (`load-detector.ts`) and the popup icon (`PLATFORM_ICONS`).
+
+#### 8.2: manifests/manifest.base.json (2 places)
 
 ```json
 {
@@ -284,34 +288,11 @@ arbitrary `Document`) share the exact same map instead of a second switch.
 }
 ```
 
-#### 8.2 and 8.3: manifests/manifest.chrome.json and manifests/manifest.firefox.json
+#### 8.3 and 8.4: manifests/manifest.chrome.json and manifests/manifest.firefox.json
 
 Add the site's pattern to `matches` in both entries of `web_accessible_resources`
 that list the chat sites: the script chunks, and the language and font files. Leave
 `resources` as it is: `node build/check-release.cjs manifest` pins it after a build.
-
-#### 8.4: src/extension/popup/popup.ts
-
-There is a single spot to touch here — the `getUrlsForPlatform()` switch. It
-is the only per-platform domain list in the file: the
-popup's "supported platforms" display and its `supportedDomains` activeTab
-check both derive their domains from `parserRegistry` at runtime
-(`[...parserRegistry.keys()].flatMap(getUrlsForPlatform)`), so registering the
-parser in Step 7 is what makes the new platform show up in both places —
-`getUrlsForPlatform` just needs to know which domains that platform's id maps to:
-
-```typescript
-function getUrlsForPlatform(platform: string): string[] {
-  switch (platform) {
-    case 'chatgpt':
-      return ['chat.openai.com', 'chatgpt.com'];
-    case 'claude':
-      return ['claude.ai'];
-    default:
-      return [];
-  }
-}
-```
 
 ### Step 9: Run Tests
 
@@ -462,15 +443,15 @@ private getContainer(): HTMLElement | null {
 ## Troubleshooting
 
 **Parser not detected:**
-1. Check URL pattern in `platformInfo.urlPatterns`
+1. Check the hosts in `src/shared/sites.ts`
 2. Verify `conversationContainer` selector
-3. Verify ALL 5 URL configuration locations updated
+3. Run `pnpm vitest run tests/unit/shared/sites.test.ts`
 4. Rebuild: `pnpm build`
 5. Reload extension and refresh page
 
 **Extension not in popup:**
 1. Verify parser registered in `src/core/parsers/index.ts` (`parserRegistry`)
-2. Check `getUrlsForPlatform` in popup.ts
+2. Check `PLATFORM_HOSTS` in `src/shared/sites.ts`
 3. Rebuild and reload
 
 **Messages not extracted:**
@@ -486,12 +467,12 @@ private getContainer(): HTMLElement | null {
 - [ ] Parser class implemented
 - [ ] Tests written and passing
 - [ ] Parser registered in `src/core/parsers/index.ts` (registry map)
-- [ ] URLs updated in ALL 5 locations:
+- [ ] Hosts updated, and `sites.test.ts` passes:
+  - [ ] `src/shared/sites.ts`
   - [ ] `manifests/manifest.base.json` (host_permissions)
   - [ ] `manifests/manifest.base.json` (content_scripts matches)
   - [ ] `manifests/manifest.chrome.json` (web_accessible_resources)
   - [ ] `manifests/manifest.firefox.json` (web_accessible_resources)
-  - [ ] `src/extension/popup/popup.ts` (`getUrlsForPlatform`)
 - [ ] Manual testing completed
 
 ## Reference

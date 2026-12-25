@@ -23,7 +23,6 @@ export class GeminiParser extends BaseParser {
   readonly platformInfo: PlatformInfo = {
     id: 'gemini',
     name: 'Gemini',
-    urlPatterns: [/^https?:\/\/(www\.)?gemini\.google\.com/],
   };
 
   readonly selectors = GEMINI_SELECTORS;

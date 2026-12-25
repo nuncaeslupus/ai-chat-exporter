@@ -29,7 +29,6 @@ export class ChatGPTParser extends BaseParser {
   readonly platformInfo: PlatformInfo = {
     id: 'chatgpt',
     name: 'ChatGPT',
-    urlPatterns: [/^https?:\/\/(www\.)?chat\.openai\.com/, /^https?:\/\/(www\.)?chatgpt\.com/],
   };
 
   readonly selectors = CHATGPT_SELECTORS;

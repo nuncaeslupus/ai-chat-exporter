@@ -105,7 +105,6 @@ export class ClaudeParser extends BaseParser {
   readonly platformInfo: PlatformInfo = {
     id: 'claude',
     name: 'Claude',
-    urlPatterns: [/^https?:\/\/(www\.)?claude\.ai/],
   };
 
   readonly selectors = CLAUDE_SELECTORS;

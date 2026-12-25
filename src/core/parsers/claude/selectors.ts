@@ -3,6 +3,7 @@
  * Captured from claude.ai conversation interface
  */
 
+import { isPlatformUrl } from '../../../shared/sites';
 import type { SelectorSet } from '../../types';
 
 /**
@@ -163,13 +164,8 @@ export const CLAUDE_SELECTORS: SelectorSet = {
 };
 
 /**
- * Claude URL patterns for detection
- */
-export const CLAUDE_URL_PATTERNS = [/^https?:\/\/(www\.)?claude\.ai/];
-
-/**
  * Check if a URL matches Claude
  */
 export function isClaudeUrl(url: string): boolean {
-  return CLAUDE_URL_PATTERNS.some((pattern) => pattern.test(url));
+  return isPlatformUrl('claude', url);
 }
