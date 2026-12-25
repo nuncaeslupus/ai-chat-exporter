@@ -52,12 +52,14 @@ function mathRule(
     tokenizer: (src) => {
       const match = rule.exec(src);
       const text = match?.slice(1).find(Boolean)?.trim();
-      return match && text ? { type: name, raw: match[0], text } : undefined;
+      return match && text
+        ? { type: name, raw: match[0], text, after: match.groups?.after ?? '' }
+        : undefined;
     },
-    renderer: ({ text }) => {
+    renderer: ({ text, after }) => {
       const source = escapeHtml(`${delimiter}${text as string}${delimiter}`);
       const span = `<span data-math-display="${display}">${source}</span>`;
-      return level === 'block' ? `<p>${span}</p>\n` : span;
+      return level === 'block' ? `<p>${span}${after as string}</p>\n` : span;
     },
   };
 }
@@ -67,7 +69,7 @@ function mathRule(
  * `BaseParser.cleanupElement`): to markdown, `\\`, `_` and `*` in a formula are
  * escapes and emphasis. In prose, `$` is also a price or a shell variable and
  * `\[` an escaped bracket. So `$` opens a formula only next to a character,
- * closes one only when no word follows and never spans code, and `\[` counts
+ * closes one only when no word but an ordinal or plural ending follows and never spans code, and `\[` counts
  * only at the start of a line.
  */
 export function keepMath(markedInstance: Marked): void {
@@ -76,14 +78,14 @@ export function keepMath(markedInstance: Marked): void {
       mathRule(
         'mathBlock',
         'block',
-        /^ {0,3}(?:\$\$((?:\\[\s\S]|[^\\$])+)\$\$|\\\[([\s\S]+?)\\\])[ \t]*(?:\n+|$)/,
+        /^ {0,3}(?:\$\$((?:\\[\s\S]|[^\\$])+)\$\$|\\\[([\s\S]+?)\\\])(?<after>[.,;:]?)[ \t]*(?:\n+|$)/,
         '$$'
       ),
       mathRule('mathDisplay', 'inline', /^\$\$((?:\\[\s\S]|[^\\$`])+)\$\$/, '$$'),
       mathRule(
         'mathInline',
         'inline',
-        /^(?:\$(?![\s$])((?:\\.|[^\\$`\n])+)(?<!\s)\$(?!\w)|\\\(([\s\S]+?)\\\))/,
+        /^(?:\$(?![\s$])((?:\\.|[^\\$`\n])+)(?<!\s)\$(?!(?!(?:th|st|nd|rd|s)\b)[\w{])|\\\(([\s\S]+?)\\\))/,
         '$'
       ),
     ],

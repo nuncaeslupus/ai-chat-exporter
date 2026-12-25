@@ -21,6 +21,9 @@ describe('math in markdown', () => {
     ['Sum $$a_1$$', 'block', '$$a_1$$'],
     ['Set $\\{x\\}$', 'inline', '$\\{x\\}$'],
     ['So \\(x_1\\) and', 'inline', '$x_1$'],
+    ['the $n$th term', 'inline', '$n$'],
+    ['the $\\{a_i\\}$s are', 'inline', '$\\{a_i\\}$'],
+    ['\\[\na_1 \\\\ b\n\\].', 'block', '$$a_1 \\\\ b$$'],
     ['Then $a*b*c$.', 'inline', '$a*b*c$'],
   ])('keeps %j', async (source, display, text) => {
     expect(await formulas(source)).toEqual([[display, text ?? source]]);
@@ -35,6 +38,7 @@ describe('math in markdown', () => {
     'Only one $ sign',
     'Set $HOME or `$PATH` first',
     'Copy $SRC/$FILE',
+    'Copy ${SRC}/${FILE}',
     'It is $20-a$b',
     'Files: report\\[1\\].pdf',
   ])('leaves %j as text', async (source) => {
