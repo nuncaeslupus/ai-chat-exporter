@@ -29,7 +29,8 @@ const CHAT_LISTS: Partial<Record<Platform, ChatListSelectors>> = {
     link: 'nav a[href*="/c/"]',
     title: '[data-thread-title]',
     id: /\/c\/([\w-]+)/,
-    pageWaitMs: 5000,
+    // One page took about 15 s (live 2026-12-26), and 5 s gave lists cut short.
+    pageWaitMs: 20_000,
   },
   gemini: {
     link: 'infinite-scroller a[href*="/app/"], bard-sidenav a[href*="/app/"]',
@@ -189,7 +190,9 @@ export async function readChatList(
   try {
     for (let page = 0; page < MAX_LIST_PAGES && !isStopped(); page += 1) {
       const before = found.size;
-      for (let waited = 0; waited < list.pageWaitMs && !isStopped(); waited += POLL_MS) {
+      // With no list on the page there is no next page to be slow.
+      const pageWaitMs = before > 0 ? list.pageWaitMs : LIST_WAIT_MS;
+      for (let waited = 0; waited < pageWaitMs && !isStopped(); waited += POLL_MS) {
         if (doc.hidden) {
           // Nothing loads in a hidden tab, which must not read as "no more chats".
           await whenVisible(doc);

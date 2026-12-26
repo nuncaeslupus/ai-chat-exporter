@@ -25,6 +25,7 @@ All notable changes to AI Chats Exporter and Printer are recorded here.
 - **Printing works again.** Web page, Markdown, text and JSON did not print; only PDF did.
 - Notes inside exported chats follow the chosen language, and links in Word files can be clicked.
 - Unticked questions no longer slip into Claude exports.
+- A long ChatGPT chat list is less likely to come out short in "Export several chats".
 - Several checks on page content and links are stricter.
 - **Pictures in every format.** PDFs show them sharp and up to the full text width, with the caption below; Word files now contain them; Markdown and web pages hold Gemini's pictures inside the file instead of links that stopped working.
 - **Gemini files and suggestions.** A question names the files attached to it, a picture's caption is short instead of its whole prompt, and "You can also:" is left out.
