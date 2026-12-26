@@ -204,6 +204,47 @@ describe('GrokApiService.enrich', () => {
     expect(fetchMock).not.toHaveBeenCalledWith('https://example.org/a.png', expect.anything());
   });
 
+  /** A chat whose second answer holds a picture. */
+  function chatWithPicture(src: string): Conversation {
+    const conversation = chat();
+    conversation.pairs[1]!.answer.htmlContent = `<p>Here</p><p><img src="${src}" alt="A moon"></p>`;
+    return conversation;
+  }
+
+  it('puts a picture Grok made inside the answer', async () => {
+    serve(responses());
+    const made = chatWithPicture(
+      'https://assets.grok.com/users/u/generated/g/image.jpg?a=1&amp;b=2'
+    );
+    const { conversation, complete } = await GrokApiService.enrich(made);
+    expect(complete).toBe(true);
+    expect(conversation.pairs[1]!.answer.htmlContent).toBe(
+      '<p>Here</p><p><img src="data:image/png;base64,eA==" alt="A moon"></p>'
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://assets.grok.com/users/u/generated/g/image.jpg?a=1&b=2',
+      expect.objectContaining({ credentials: 'include' })
+    );
+  });
+
+  it('keeps the address, and says so, when a picture Grok made cannot be read', async () => {
+    serve(responses(), false);
+    const made = chatWithPicture('https://assets.grok.com/g.jpg');
+    delete made.pairs[3]!.question.metadata!.media;
+    const { conversation, complete } = await GrokApiService.enrich(made);
+    expect(complete).toBe(false);
+    expect(conversation.pairs[1]!.answer.htmlContent).toContain('https://assets.grok.com/g.jpg');
+  });
+
+  it("leaves another site's picture in an answer as a link", async () => {
+    serve(responses());
+    const made = chatWithPicture('https://example.org/a.png');
+    const { conversation, complete } = await GrokApiService.enrich(made);
+    expect(complete).toBe(true);
+    expect(conversation.pairs[1]!.answer.htmlContent).toContain('https://example.org/a.png');
+    expect(fetchMock).not.toHaveBeenCalledWith('https://example.org/a.png', expect.anything());
+  });
+
   it('puts a diagram in its place when the text mentions the placeholder', async () => {
     serve(responses());
     const mention = chat();

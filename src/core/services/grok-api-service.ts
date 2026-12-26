@@ -108,8 +108,19 @@ function fillDiagrams(answer: Message, markdown: string): { answer: Message; com
   return { answer: { ...answer, content, htmlContent: html.body.innerHTML }, complete: true };
 }
 
+async function readPicture(src: string): Promise<string> {
+  if (!src.startsWith(PICTURES)) throw new Error('Not a Grok picture');
+  const response = await fetch(src, {
+    credentials: 'include',
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  const blob = await response.blob();
+  if (!response.ok || !blob.type.startsWith('image/')) throw new Error('No picture');
+  return toDataUrl(blob);
+}
+
 /** An attached picture's address only works with the session, so embed it. */
-async function embedPictures(question: Message): Promise<{ question: Message; complete: boolean }> {
+async function embedAttached(question: Message): Promise<{ question: Message; complete: boolean }> {
   const media = question.metadata?.media;
   if (!media) return { question, complete: true };
   let complete = true;
@@ -117,14 +128,7 @@ async function embedPictures(question: Message): Promise<{ question: Message; co
     media.map(async (item) => {
       if (!isWebAddress(item.src)) return item;
       try {
-        if (!item.src.startsWith(PICTURES)) throw new Error('Not a Grok picture');
-        const response = await fetch(item.src, {
-          credentials: 'include',
-          signal: AbortSignal.timeout(TIMEOUT_MS),
-        });
-        const blob = await response.blob();
-        if (!response.ok || !blob.type.startsWith('image/')) throw new Error('No picture');
-        return { ...item, src: await toDataUrl(blob) };
+        return { ...item, src: await readPicture(item.src) };
       } catch {
         complete = false;
         return item;
@@ -134,6 +138,42 @@ async function embedPictures(question: Message): Promise<{ question: Message; co
   return {
     question: { ...question, metadata: { ...question.metadata, media: embedded } },
     complete,
+  };
+}
+
+/** The same for the pictures Grok made. One from another site stays a link. */
+async function embedGenerated(answer: Message): Promise<{ answer: Message; complete: boolean }> {
+  const listed = answer.metadata?.images;
+  const html = new DOMParser().parseFromString(answer.htmlContent ?? '', 'text/html');
+  const drawn = [...html.querySelectorAll('img')].filter((img) => img.src.startsWith(PICTURES));
+  const urls = new Set(
+    [...drawn, ...(listed ?? [])].map(({ src }) => src).filter((src) => src.startsWith(PICTURES))
+  );
+  if (urls.size === 0) return { answer, complete: true };
+  const read = new Map<string, string>();
+  await Promise.all(
+    [...urls].map((url) =>
+      readPicture(url).then(
+        (data) => read.set(url, data),
+        () => undefined
+      )
+    )
+  );
+  drawn.forEach((img) => {
+    img.src = read.get(img.src) ?? img.src;
+  });
+  return {
+    answer: {
+      ...answer,
+      ...(drawn.length > 0 && { htmlContent: html.body.innerHTML }),
+      ...(listed && {
+        metadata: {
+          ...answer.metadata,
+          images: listed.map((image) => ({ ...image, src: read.get(image.src) ?? image.src })),
+        },
+      }),
+    },
+    complete: read.size === urls.size,
   };
 }
 
@@ -224,14 +264,17 @@ export const GrokApiService = {
       conversation.pairs.map(async (pair) => {
         const asked = byId.get(pair.question.id);
         const answered = byId.get(pair.answer.id);
-        const pictures = await embedPictures(pair.question);
-        const diagrams = fillDiagrams(pair.answer, answered?.message ?? '');
-        complete &&= pictures.complete && diagrams.complete;
+        const [attached, generated] = await Promise.all([
+          embedAttached(pair.question),
+          embedGenerated(pair.answer),
+        ]);
+        const diagrams = fillDiagrams(generated.answer, answered?.message ?? '');
+        complete &&= attached.complete && generated.complete && diagrams.complete;
         const sources = answered && toSources(answered);
         return {
           ...pair,
           question: {
-            ...pictures.question,
+            ...attached.question,
             ...(asked?.createdAt && { timestamp: asked.createdAt }),
           },
           answer: {
