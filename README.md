@@ -1,8 +1,10 @@
 # AI Chats Exporter and Printer
 
-<!-- claude-arsenal:attribution: added by claude-arsenal's /init. Delete this block to drop it (it is not put back), or set `attribution = false` in the arsenal config.toml. -->
-[![Built with claude-arsenal](https://img.shields.io/badge/built%20with-claude--arsenal-d97756)](https://github.com/nuncaeslupus/claude-arsenal)
-<!-- /claude-arsenal:attribution -->
+**Export or print your ChatGPT, Claude, Gemini, DeepSeek and Grok conversations as Markdown, PDF, HTML, Word, plain text or JSON.**
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/nuncaeslupus/ai-chat-exporter/main/docs/hero.png" width="100%" alt="AI Chats Exporter and Printer: a conversation from ChatGPT, Claude, Gemini, DeepSeek or Grok, with one question-and-answer pair selected and one left out, goes through the extension's download icon, triggered by Ctrl+Shift+E, the popup or a right-click, and comes out as Markdown, PDF, HTML, Word, plain text or JSON">
+</p>
 
 [![Chrome Web Store](https://img.shields.io/chrome-web-store/v/jnllafelflonllnhccgofcakopbpjahf?label=chrome%20web%20store)](https://chromewebstore.google.com/detail/ai-chat-exporter/jnllafelflonllnhccgofcakopbpjahf)
 [![Firefox Add-ons](https://img.shields.io/amo/v/ai-chat-exporter-and-printer?label=firefox%20add-ons)](https://addons.mozilla.org/en-US/firefox/addon/ai-chat-exporter-and-printer/)
@@ -12,20 +14,17 @@
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue)](https://deepwiki.com/nuncaeslupus/ai-chat-exporter)
 [![Context7](https://img.shields.io/badge/Context7-docs-0a7cff)](https://context7.com/nuncaeslupus/ai-chat-exporter)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
+<!-- claude-arsenal:attribution: added by claude-arsenal's /init. Delete this block to drop it (it is not put back), or set `attribution = false` in the arsenal config.toml. -->
+[![Built with claude-arsenal](https://img.shields.io/badge/built%20with-claude--arsenal-d97756)](https://github.com/nuncaeslupus/claude-arsenal)
+<!-- /claude-arsenal:attribution -->
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/nuncaeslupus/ai-chat-exporter/main/docs/hero.png" width="100%" alt="AI Chats Exporter and Printer: a conversation from ChatGPT, Claude, Gemini, DeepSeek or Grok, with one question-and-answer pair selected and one left out, goes through the extension's download icon, triggered by Ctrl+Shift+E, the popup or a right-click, and comes out as Markdown, PDF, HTML, Word, plain text or JSON">
-</p>
-
-**Export or print your ChatGPT, Claude, Gemini, DeepSeek and Grok conversations as Markdown, PDF, HTML, Word, plain text or JSON.**
+<p align="center"><img src="https://raw.githubusercontent.com/nuncaeslupus/ai-chat-exporter/demo/demo.gif" alt="Promo video: without AI Chats Exporter a chat is trapped in the app; with it, a click on the toolbar icon opens the extension, you pick a format and save or print a clean file, in PDF, Word, Markdown, web page, text or JSON; private, free and easy" width="820"></p>
+<p align="center"><sub><a href="https://raw.githubusercontent.com/nuncaeslupus/ai-chat-exporter/demo/demo.mp4">Full-quality video (MP4)</a></sub></p>
 
 Chat platforms keep your conversations behind their own UI, and copy-paste loses
 code blocks, tables, math, citations and artifacts. AI Chats Exporter and Printer is a Chrome,
 Edge and Firefox extension that reads the open conversation, keeps its structure,
 and writes a clean file. Everything runs locally in your browser; there is no backend.
-
-<p align="center"><img src="https://raw.githubusercontent.com/nuncaeslupus/ai-chat-exporter/demo/demo.gif" alt="Promo video: without AI Chats Exporter a chat is trapped in the app; with it, a click on the toolbar icon opens the extension, you pick a format and save or print a clean file, in PDF, Word, Markdown, web page, text or JSON; private, free and easy" width="820"></p>
-<p align="center"><sub><a href="https://raw.githubusercontent.com/nuncaeslupus/ai-chat-exporter/demo/demo.mp4">Full-quality video (MP4)</a></sub></p>
 
 ## Quick start
 
