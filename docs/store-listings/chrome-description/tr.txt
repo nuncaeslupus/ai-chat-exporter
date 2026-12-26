@@ -1,11 +1,11 @@
-Yapay zekâ sohbetlerinizi profesyonel biçimde dışa aktarın: AI Chat Exporter, ChatGPT, Claude ve Gemini sohbetlerinizi birden çok biçimde kaydetmeyi ve paylaşmayı kolaylaştırır.
+Yapay zekâ sohbetlerinizi profesyonel biçimde dışa aktarın: AI Chat Exporter, ChatGPT, Claude, Gemini, DeepSeek ve Grok sohbetlerinizi birden çok biçimde kaydetmeyi ve paylaşmayı kolaylaştırır.
 
-✨ v1.5.1'de yenilikler
+✨ v1.6.0'da yenilikler
 
-• Bir Claude projesinin tamamını, tüm sohbetleriyle birlikte, içindekiler listesi olan tek bir belge olarak dışa aktarın
-• "Soruları seç" her yanıtın saatini ve başlangıcını gösterir; benzer sorular kolayca ayırt edilir
-• Varsayılan dosya adları tarihin yanında saati de içerir
-• Uzun Claude sohbetleri yeniden eksiksiz yüklenir ve yalnızca görsel içeren Gemini yanıtları korunur
+• Birden fazla sohbeti aynı anda dışa aktarın: listenizden işaretleyin ve tek bir ZIP dosyası alın
+• DeepSeek ve Grok artık destekleniyor
+• Yazdırma, sunulan tüm biçimlerde yeniden çalışıyor
+• Claude sohbetleri kaynaklarıyla birlikte eksiksiz aktarılır ve dosyalarda artık görseller eksik kalmaz
 
 🎯 Öne çıkan özellikler
 
@@ -48,12 +48,14 @@ Zengin içerik korunur:
 • ChatGPT (chat.openai.com, chatgpt.com) - Kod yapıtları ve web arama sonuçları dahil
 • Claude (claude.ai) - Yapıt içerikleri dahil
 • Gemini (gemini.google.com) - Sohbetin tamamını dışa aktarma
+• DeepSeek (chat.deepseek.com) - Sohbetin tamamını dışa aktarma
+• Grok (grok.com) - Sohbetin tamamını dışa aktarma
 
 🔒 Gizlilik ve güvenlik
 
 • Yerel işlem - Sayfayı okuma, dışa aktarımı biçimlendirme ve dosyayı oluşturma tarayıcınızda gerçekleşir
 • Veri toplanmaz - Eklentinin sunucusu, analizi ya da telemetrisi yoktur. Sohbetlerinizi asla görmeyiz, saklamayız ya da almayız
-• Üçüncü taraf yok - Eklenti üçüncü taraflara hiçbir şey göndermez. Tek ağ istekleri, sayfasını zaten açmış olduğunuz sohbet sağlayıcısına gider: Claude sohbet verilerini almak için claude.ai'nin kendi API'sine (mevcut oturumunuzla) ve PDF dışa aktarımlarında, dosyaya gömmek için sohbetinizde zaten bulunan görsellere. Ayrıntılar için Gizlilik Politikamıza bakın.
+• Üçüncü taraf yok - Eklenti üçüncü taraflara hiçbir şey göndermez. Tek ağ istekleri, sayfasını zaten açmış olduğunuz sohbet sağlayıcısına gider: Claude ve Grok sohbet verilerini almak için claude.ai ve grok.com'un kendi API'lerine (mevcut oturumunuzla) ve dosyaya gömmek için sohbetinizde zaten bulunan görsellere. Ayrıntılar için Gizlilik Politikamıza bakın.
 • Açık kaynak - Herkese açık kaynak koduyla tam şeffaflık
 
 📋 Nasıl kullanılır
@@ -104,6 +106,7 @@ Sorun ya da öneriniz mi var? Hata bildirmek veya özellik istemek için GitHub 
 
 📝 Sürüm geçmişi
 
+v1.5.1 - Bir Claude projesinin tamamını, tüm sohbetleriyle birlikte, içindekiler listesi olan tek bir belge olarak dışa aktarın
 v1.5.0 - Daha sade pencere, net bölümlere ayrılmış ayarlar, 12 yeni dil ve PDF'de daha fazla yazı sistemi
 v1.4.2 - İki sitedeki sayfa değişikliklerinden sonra doğru ChatGPT ve Gemini dışa aktarımları
 v1.4.1 - Dışa aktarımlarda biçimli metin, okunabilir matematik ve daha temiz sayfa sonları, daha iyi boşluk ve bağlantılar, yazdırma düzeltmeleri ve güçlendirilmiş güvenlik

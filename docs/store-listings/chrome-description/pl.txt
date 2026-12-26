@@ -1,11 +1,11 @@
-Eksportuj rozmowy z AI w profesjonalnym formacie: AI Chat Exporter ułatwia zapisywanie i udostępnianie rozmów z ChatGPT, Claude i Gemini w wielu formatach.
+Eksportuj rozmowy z AI w profesjonalnym formacie: AI Chat Exporter ułatwia zapisywanie i udostępnianie rozmów z ChatGPT, Claude, Gemini, DeepSeek i Grok w wielu formatach.
 
-✨ Nowości w v1.5.1
+✨ Nowości w v1.6.0
 
-• Eksport całego projektu Claude, ze wszystkimi rozmowami, jako jeden dokument ze spisem treści
-• „Wybierz pytania" pokazuje godzinę i początek każdej odpowiedzi, więc podobne pytania łatwo odróżnić
-• Domyślne nazwy plików zawierają oprócz daty także godzinę
-• Długie rozmowy z Claude znów wczytują się w całości, a odpowiedzi Gemini zawierające tylko obraz są zachowywane
+• Eksportuj kilka czatów naraz: zaznacz je na liście i pobierz jeden plik ZIP
+• Obsługiwane są teraz także DeepSeek i Grok
+• Drukowanie znów działa we wszystkich dostępnych formatach
+• Rozmowy z Claude eksportują się w całości, wraz ze źródłami, a w plikach nie brakuje już obrazów
 
 🎯 Najważniejsze funkcje
 
@@ -48,12 +48,14 @@ Wiele języków:
 • ChatGPT (chat.openai.com, chatgpt.com) - Wraz z artefaktami kodu i wynikami wyszukiwania w sieci
 • Claude (claude.ai) - Wraz z zawartością artefaktów
 • Gemini (gemini.google.com) - Eksport całej rozmowy
+• DeepSeek (chat.deepseek.com) - Eksport całej rozmowy
+• Grok (grok.com) - Eksport całej rozmowy
 
 🔒 Prywatność i bezpieczeństwo
 
 • Przetwarzanie lokalne - Odczyt strony, formatowanie eksportu i tworzenie pliku odbywają się w Twojej przeglądarce
 • Brak zbierania danych - Rozszerzenie nie ma serwera, analityki ani telemetrii. Nigdy nie widzimy, nie przechowujemy ani nie otrzymujemy Twoich rozmów
-• Brak stron trzecich - Rozszerzenie niczego nie wysyła stronom trzecim. Jedyne zapytania sieciowe trafiają do dostawcy czatu, którego stronę masz już otwartą: do API claude.ai (w ramach Twojej obecnej sesji), by pobrać dane rozmów z Claude, oraz przy eksporcie do PDF po obrazy, które już są w rozmowie, by osadzić je w pliku. Szczegóły w naszej Polityce prywatności.
+• Brak stron trzecich - Rozszerzenie niczego nie wysyła stronom trzecim. Jedyne zapytania sieciowe trafiają do dostawcy czatu, którego stronę masz już otwartą: do API claude.ai i grok.com (w ramach Twojej obecnej sesji), by pobrać dane rozmów z Claude i Grok, oraz po obrazy, które już są w rozmowie, by osadzić je w pliku. Szczegóły w naszej Polityce prywatności.
 • Otwarte źródło - Pełna przejrzystość dzięki publicznemu kodowi źródłowemu
 
 📋 Jak używać
@@ -104,6 +106,7 @@ Masz problem lub pomysł? Odwiedź nasze repozytorium na GitHubie (https://githu
 
 📝 Historia wersji
 
+v1.5.1 - Eksport całego projektu Claude, ze wszystkimi rozmowami, jako jeden dokument ze spisem treści
 v1.5.0 - Prostsze okno, ustawienia w przejrzystych sekcjach, 12 nowych języków i tekst PDF w większej liczbie pism
 v1.4.2 - Poprawne eksporty z ChatGPT i Gemini po zmianach stron w obu serwisach
 v1.4.1 - Sformatowany tekst, czytelna matematyka i lepsze podziały stron w eksportach, lepsze odstępy i linki, poprawki drukowania i większe bezpieczeństwo

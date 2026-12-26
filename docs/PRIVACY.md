@@ -46,8 +46,8 @@ the chat provider whose page you are already on:
 - **Grok (grok.com) only.** When you export a Grok conversation, the extension asks
   Grok's own API (`grok.com/rest/app-chat/`) for that conversation, with your
   existing logged-in session: the pages an answer cites, the source of its
-  diagrams and the message times are not on the page. Pictures you attached are
-  read from `assets.grok.com` with the same session, as Grok serves them to you
+  diagrams and the message times are not on the page. Pictures you attached
+  or Grok made are read from `assets.grok.com` with the same session, as Grok serves them to you
   only, and are put inside the exported file.
 - Exports from ChatGPT, Gemini and DeepSeek make no API call at all.
 - **Several chats at once.** "Export several chats" reads your chat titles, by
@@ -71,7 +71,7 @@ the chat provider whose page you are already on:
 - **PDF** and **DOCX** embed the images they can read. **TXT** replaces
   images with a text placeholder, and **JSON** records their URLs as plain data, except as said next.
   None of these four fetch anything when you open them.
-- **Pictures you attached in Claude or Grok** are readable only with your session, so the
+- **Pictures you attached in Claude or Grok, and those Grok made,** are readable only with your session, so the
   extension fetches them with it and puts the picture itself in the **HTML**,
   **Markdown** and **JSON** file. Anyone you give the file to can see it, also
   after you sign out.

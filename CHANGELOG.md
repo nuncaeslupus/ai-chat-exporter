@@ -4,6 +4,8 @@ All notable changes to AI Chats Exporter and Printer are recorded here.
 
 ## [Unreleased]
 
+## [1.6.0] — 2026-12-26
+
 ### Added
 
 - **DeepSeek.** Export and print chats from chat.deepseek.com: code, tables, formulas, Mermaid diagrams, cited web pages and attached pictures. Its chats also work in "Export several chats".
@@ -14,9 +16,17 @@ All notable changes to AI Chats Exporter and Printer are recorded here.
 
 - The Rate link opens Edge Add-ons for copies installed from there.
 - Store screenshots in all 19 languages.
+- **Claude chats are read from Claude itself first**, and from the page only when that fails. Long chats come in full, with their web sources, dates and pictures.
+- **Printing opens a page of the extension**, so popup blockers no longer stop it.
+- The format starts as Markdown until you choose one, everywhere.
 
 ### Fixed
 
+- **Printing works again.** Web page, Markdown, text and JSON did not print; only PDF did.
+- Notes inside exported chats follow the chosen language, and links in Word files can be clicked.
+- Unticked questions no longer slip into Claude exports.
+- A long ChatGPT chat list is less likely to come out short in "Export several chats".
+- Several checks on page content and links are stricter.
 - **Pictures in every format.** PDFs show them sharp and up to the full text width, with the caption below; Word files now contain them; Markdown and web pages hold Gemini's pictures inside the file instead of links that stopped working.
 - **Gemini files and suggestions.** A question names the files attached to it, a picture's caption is short instead of its whole prompt, and "You can also:" is left out.
 - Plain-text exports name an attached picture instead of printing pages of raw data.

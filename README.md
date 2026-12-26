@@ -14,7 +14,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/nuncaeslupus/ai-chat-exporter/main/docs/hero.png" width="100%" alt="AI Chats Exporter and Printer: a conversation from ChatGPT, Claude or Gemini, with one question-and-answer pair selected and one left out, goes through the extension's download icon, triggered by Ctrl+Shift+E, the popup or a right-click, and comes out as Markdown, PDF, HTML, Word, plain text or JSON">
+  <img src="https://raw.githubusercontent.com/nuncaeslupus/ai-chat-exporter/main/docs/hero.png" width="100%" alt="AI Chats Exporter and Printer: a conversation from ChatGPT, Claude, Gemini, DeepSeek or Grok, with one question-and-answer pair selected and one left out, goes through the extension's download icon, triggered by Ctrl+Shift+E, the popup or a right-click, and comes out as Markdown, PDF, HTML, Word, plain text or JSON">
 </p>
 
 **Export or print your ChatGPT, Claude, Gemini, DeepSeek and Grok conversations as Markdown, PDF, HTML, Word, plain text or JSON.**
@@ -189,7 +189,7 @@ The extension collects nothing and sends your conversations nowhere: parsing,
 formatting and file generation happen in the browser, with no analytics or
 third-party SDKs. The only network requests go to the chat provider whose page you
 are on: Claude's API for the chat, Grok's for cited pages and diagram sources,
-either one's for your chat list when you export several chats, and conversation images. Exported HTML and Markdown reference images by their original URL, except pictures you attached in Claude or Grok, which are embedded.
+either one's for your chat list when you export several chats, and conversation images. Exported HTML and Markdown reference images by their original URL, except pictures you attached in Claude or Grok and those Grok made, which are embedded.
 
 Permissions: `activeTab`, `storage`, `contextMenus`, `scripting`, plus host access
 to `chat.openai.com`, `chatgpt.com`, `claude.ai`, `gemini.google.com`,

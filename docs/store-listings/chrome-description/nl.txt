@@ -1,11 +1,11 @@
-Exporteer je AI-gesprekken met professionele opmaak: met AI Chat Exporter bewaar en deel je gesprekken met ChatGPT, Claude en Gemini eenvoudig in meerdere formaten.
+Exporteer je AI-gesprekken met professionele opmaak: met AI Chat Exporter bewaar en deel je gesprekken met ChatGPT, Claude, Gemini, DeepSeek en Grok eenvoudig in meerdere formaten.
 
-✨ Nieuw in v1.5.1
+✨ Nieuw in v1.6.0
 
-• Exporteer een volledig Claude-project, met al zijn gesprekken, als één document met inhoudsopgave
-• "Vragen kiezen" toont de tijd en het begin van elk antwoord, zodat vergelijkbare vragen makkelijk te onderscheiden zijn
-• Standaardbestandsnamen bevatten naast de datum ook de tijd
-• Lange Claude-gesprekken worden weer volledig geladen, en Gemini-antwoorden met alleen een afbeelding blijven behouden
+• Exporteer meerdere chats tegelijk: vink ze aan in je chatlijst en krijg één ZIP-bestand
+• DeepSeek en Grok worden nu ondersteund
+• Afdrukken werkt weer in alle aangeboden formaten
+• Claude-gesprekken worden volledig geëxporteerd, met hun bronnen, en er ontbreken geen afbeeldingen meer in de bestanden
 
 🎯 Belangrijkste functies
 
@@ -48,12 +48,14 @@ Meerdere talen:
 • ChatGPT (chat.openai.com, chatgpt.com) - Inclusief code-artefacten en webzoekresultaten
 • Claude (claude.ai) - Inclusief inhoud van artefacten
 • Gemini (gemini.google.com) - Export van het volledige gesprek
+• DeepSeek (chat.deepseek.com) - Export van het volledige gesprek
+• Grok (grok.com) - Export van het volledige gesprek
 
 🔒 Privacy en beveiliging
 
 • Lokale verwerking - De pagina lezen, de export opmaken en het bestand maken gebeurt allemaal in je browser
 • Geen gegevensverzameling - De extensie heeft geen backend, analytics of telemetrie. We zien, bewaren of ontvangen je gesprekken nooit
-• Geen derden - De extensie stuurt niets naar derden. De enige netwerkverzoeken gaan naar de chataanbieder waarvan je de pagina al open hebt: de eigen API van claude.ai (met je bestaande sessie) om Claude-gesprekken op te halen, en bij PDF-exports de afbeeldingen die al in je gesprek staan, om ze in het bestand op te nemen. Zie ons privacybeleid voor details.
+• Geen derden - De extensie stuurt niets naar derden. De enige netwerkverzoeken gaan naar de chataanbieder waarvan je de pagina al open hebt: de eigen API's van claude.ai en grok.com (met je bestaande sessie) om Claude- en Grok-gesprekken op te halen, en de afbeeldingen die al in je gesprek staan, om ze in het bestand op te nemen. Zie ons privacybeleid voor details.
 • Open source - Volledige transparantie met openbare broncode
 
 📋 Zo gebruik je het
@@ -104,6 +106,7 @@ Problemen of suggesties? Ga naar onze GitHub-repository (https://github.com/nunc
 
 📝 Versiegeschiedenis
 
+v1.5.1 - Exporteer een volledig Claude-project, met al zijn gesprekken, als één document met inhoudsopgave
 v1.5.0 - Eenvoudiger pop-upvenster, instellingen in duidelijke secties, 12 nieuwe talen en PDF-tekst in meer schriften
 v1.4.2 - Correcte ChatGPT- en Gemini-exports na paginawijzigingen op beide sites
 v1.4.1 - Opgemaakte tekst, leesbare wiskunde en nettere pagina-einden in exports, betere witruimte en links, afdrukverbeteringen en betere beveiliging

@@ -133,6 +133,12 @@ describe('list_chats', () => {
     expect((await list()).map((chat) => chat.id)).toEqual(['id0', 'id1', 'id2', 'id3']);
   });
 
+  it('waits for a ChatGPT page that takes 15 seconds', async () => {
+    setMockUrl('https://chatgpt.com/');
+    sidebar(9, 5, (i) => `<a href="https://chatgpt.com/c/id${i}">Chat ${i}</a>`, 15_000);
+    expect(await list()).toHaveLength(9);
+  });
+
   it('reads DeepSeek chats by title, without the menu button', async () => {
     setMockUrl('https://chat.deepseek.com/');
     sidebar(

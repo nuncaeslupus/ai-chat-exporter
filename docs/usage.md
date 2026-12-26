@@ -136,7 +136,7 @@ import torch
   web font
 - Images are referenced by their original URL rather than embedded, so they load
   only while you are still signed in to the chat provider. Pictures you attached in
-  Claude or Grok are embedded
+  Claude or Grok, and those Grok made, are embedded
 - File size: Small to medium
 
 #### Plain Text (.txt)
@@ -433,7 +433,7 @@ Currently, styling is preset for each format. Advanced customization may be adde
 There is no built-in limit. Long conversations simply take longer to export, and PDF is the slowest format.
 
 ### Can I export conversation images?
-Yes. **PDF** embeds them in the file. **HTML** and **Markdown** link to them at their original URL, so they load only while you are still signed in to the chat provider. **DOCX** embeds those it can read, **TXT** puts an `[Image: ...]` placeholder in their place, and **JSON** records the URLs as data. Pictures you attached in Claude or Grok are embedded in every format but TXT.
+Yes. **PDF** embeds them in the file. **HTML** and **Markdown** link to them at their original URL, so they load only while you are still signed in to the chat provider. **DOCX** embeds those it can read, **TXT** puts an `[Image: ...]` placeholder in their place, and **JSON** records the URLs as data. Pictures you attached in Claude or Grok, and those Grok made, are embedded in every format but TXT.
 
 ### Is my data sent to any servers?
 Your conversations are never sent to us — the extension has no backend, no analytics and no telemetry, and it sends nothing to any third party.
@@ -441,9 +441,9 @@ Your conversations are never sent to us — the extension has no backend, no ana
 It does make three kinds of request, all to the chat provider whose page you are already on:
 
 - Exporting from **claude.ai** calls Claude's own API with your existing logged-in session, to read the chat, its artifacts and the pictures you attached: the page holds only part of them.
-- Exporting from **grok.com** calls Grok's own API the same way, for cited pages, diagram sources, message times and the pictures you attached.
+- Exporting from **grok.com** calls Grok's own API the same way, for cited pages, diagram sources, message times, and the pictures you attached or Grok made.
 - **Export several chats** on **claude.ai** asks the same API for your chat list. Only the ids and titles are used.
-- A **PDF** export downloads the conversation's own images from the provider so it can embed them. Pictures you attached in Claude or Grok are fetched for **HTML**, **Markdown** and **JSON** too.
+- A **PDF** export downloads the conversation's own images from the provider so it can embed them. Pictures you attached in Claude or Grok, and those Grok made, are fetched for **HTML**, **Markdown** and **JSON** too.
 
 Full detail in [PRIVACY.md](PRIVACY.md).
 

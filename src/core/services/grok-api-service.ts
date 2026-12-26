@@ -7,7 +7,7 @@
  */
 
 import { getMessage } from '../../shared/i18n';
-import type { Conversation, Message, WebSearchResult } from '../types';
+import type { Conversation, ExportFormat, Message, WebSearchResult } from '../types';
 import { flattenElementText } from '../utils/dom-text';
 import { diagramPlaceholder } from '../parsers/grok/selectors';
 
@@ -108,8 +108,19 @@ function fillDiagrams(answer: Message, markdown: string): { answer: Message; com
   return { answer: { ...answer, content, htmlContent: html.body.innerHTML }, complete: true };
 }
 
+async function readPicture(src: string): Promise<string> {
+  if (!src.startsWith(PICTURES)) throw new Error('Not a Grok picture');
+  const response = await fetch(src, {
+    credentials: 'include',
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  const blob = await response.blob();
+  if (!response.ok || !blob.type.startsWith('image/')) throw new Error('No picture');
+  return toDataUrl(blob);
+}
+
 /** An attached picture's address only works with the session, so embed it. */
-async function embedPictures(question: Message): Promise<{ question: Message; complete: boolean }> {
+async function embedAttached(question: Message): Promise<{ question: Message; complete: boolean }> {
   const media = question.metadata?.media;
   if (!media) return { question, complete: true };
   let complete = true;
@@ -117,14 +128,7 @@ async function embedPictures(question: Message): Promise<{ question: Message; co
     media.map(async (item) => {
       if (!isWebAddress(item.src)) return item;
       try {
-        if (!item.src.startsWith(PICTURES)) throw new Error('Not a Grok picture');
-        const response = await fetch(item.src, {
-          credentials: 'include',
-          signal: AbortSignal.timeout(TIMEOUT_MS),
-        });
-        const blob = await response.blob();
-        if (!response.ok || !blob.type.startsWith('image/')) throw new Error('No picture');
-        return { ...item, src: await toDataUrl(blob) };
+        return { ...item, src: await readPicture(item.src) };
       } catch {
         complete = false;
         return item;
@@ -135,6 +139,24 @@ async function embedPictures(question: Message): Promise<{ question: Message; co
     question: { ...question, metadata: { ...question.metadata, media: embedded } },
     complete,
   };
+}
+
+/** The same for the pictures Grok made. One from another site stays a link. */
+async function embedGenerated(answer: Message): Promise<{ answer: Message; complete: boolean }> {
+  const html = new DOMParser().parseFromString(answer.htmlContent ?? '', 'text/html');
+  const pictures = [...html.querySelectorAll('img')].filter((img) => img.src.startsWith(PICTURES));
+  if (pictures.length === 0) return { answer, complete: true };
+  let complete = true;
+  await Promise.all(
+    pictures.map(async (img) => {
+      try {
+        img.src = await readPicture(img.src);
+      } catch {
+        complete = false;
+      }
+    })
+  );
+  return { answer: { ...answer, htmlContent: html.body.innerHTML }, complete };
 }
 
 function toDataUrl(blob: Blob): Promise<string> {
@@ -201,10 +223,12 @@ export const GrokApiService = {
 
   /**
    * Add what the page lacks. `complete` is false when something the export
-   * should have is missing from it.
+   * should have is missing from it. Pictures are read only for the pairs that are
+   * exported, and those Grok made only for a format that shows them.
    */
   async enrich(
-    conversation: Conversation
+    conversation: Conversation,
+    format: ExportFormat
   ): Promise<{ conversation: Conversation; complete: boolean }> {
     let byId = new Map<string, GrokResponse>();
     let complete = true;
@@ -224,14 +248,21 @@ export const GrokApiService = {
       conversation.pairs.map(async (pair) => {
         const asked = byId.get(pair.question.id);
         const answered = byId.get(pair.answer.id);
-        const pictures = await embedPictures(pair.question);
-        const diagrams = fillDiagrams(pair.answer, answered?.message ?? '');
-        complete &&= pictures.complete && diagrams.complete;
+        const [attached, generated] = await Promise.all([
+          pair.selected
+            ? embedAttached(pair.question)
+            : { question: pair.question, complete: true },
+          pair.selected && format !== 'txt'
+            ? embedGenerated(pair.answer)
+            : { answer: pair.answer, complete: true },
+        ]);
+        const diagrams = fillDiagrams(generated.answer, answered?.message ?? '');
+        complete &&= attached.complete && generated.complete && diagrams.complete;
         const sources = answered && toSources(answered);
         return {
           ...pair,
           question: {
-            ...pictures.question,
+            ...attached.question,
             ...(asked?.createdAt && { timestamp: asked.createdAt }),
           },
           answer: {

@@ -1,11 +1,11 @@
-Ekspor percakapan AI Anda dengan format profesional: AI Chat Exporter memudahkan Anda menyimpan dan membagikan percakapan dengan ChatGPT, Claude, dan Gemini dalam berbagai format.
+Ekspor percakapan AI Anda dengan format profesional: AI Chat Exporter memudahkan Anda menyimpan dan membagikan percakapan dengan ChatGPT, Claude, Gemini, DeepSeek, dan Grok dalam berbagai format.
 
-✨ Yang Baru di v1.5.1
+✨ Yang Baru di v1.6.0
 
-• Ekspor seluruh proyek Claude, beserta semua percakapannya, sebagai satu dokumen dengan daftar isi
-• "Pilih pertanyaan" menampilkan waktu dan awal setiap jawaban, sehingga pertanyaan yang mirip mudah dibedakan
-• Nama file bawaan mencantumkan waktu selain tanggal
-• Percakapan Claude yang panjang kembali dimuat penuh, dan balasan Gemini yang hanya berisi gambar tetap disimpan
+• Ekspor beberapa chat sekaligus: centang di daftar chat Anda dan dapatkan satu file ZIP
+• DeepSeek dan Grok kini didukung
+• Pencetakan berfungsi lagi di semua format yang tersedia
+• Percakapan Claude diekspor secara lengkap beserta sumbernya, dan gambar tidak lagi hilang dari file hasil ekspor
 
 🎯 Fitur Utama
 
@@ -48,12 +48,14 @@ Dukungan multibahasa:
 • ChatGPT (chat.openai.com, chatgpt.com) - Termasuk artefak kode dan hasil pencarian web
 • Claude (claude.ai) - Termasuk isi artefak
 • Gemini (gemini.google.com) - Ekspor percakapan lengkap
+• DeepSeek (chat.deepseek.com) - Ekspor percakapan lengkap
+• Grok (grok.com) - Ekspor percakapan lengkap
 
 🔒 Privasi & Keamanan
 
 • Pemrosesan lokal - Membaca halaman, memformat ekspor, dan membuat file semuanya berlangsung di browser Anda
 • Tanpa pengumpulan data - Ekstensi ini tidak punya server, analitik, atau telemetri. Kami tidak pernah melihat, menyimpan, atau menerima percakapan Anda
-• Tanpa pihak ketiga - Ekstensi tidak mengirim apa pun ke pihak ketiga. Satu-satunya permintaan jaringannya menuju penyedia chat yang halamannya sudah Anda buka: API milik claude.ai (dengan sesi Anda yang ada) untuk mengambil data percakapan Claude, dan, untuk ekspor PDF, gambar yang sudah ada di percakapan agar dapat disematkan ke file. Lihat Kebijakan Privasi kami untuk detailnya.
+• Tanpa pihak ketiga - Ekstensi tidak mengirim apa pun ke pihak ketiga. Satu-satunya permintaan jaringannya menuju penyedia chat yang halamannya sudah Anda buka: API milik claude.ai dan grok.com (dengan sesi Anda yang ada) untuk mengambil data percakapan Claude dan Grok, serta gambar yang sudah ada di percakapan agar dapat disematkan ke file. Lihat Kebijakan Privasi kami untuk detailnya.
 • Sumber terbuka - Transparansi penuh dengan kode sumber publik
 
 📋 Cara Menggunakan
@@ -104,6 +106,7 @@ Ada masalah atau saran? Kunjungi repositori GitHub kami (https://github.com/nunc
 
 📝 Riwayat Versi
 
+v1.5.1 - Ekspor seluruh proyek Claude, beserta semua percakapannya, sebagai satu dokumen dengan daftar isi
 v1.5.0 - Jendela yang lebih sederhana, pengaturan dalam bagian yang jelas, 12 bahasa baru, dan teks PDF dalam lebih banyak aksara
 v1.4.2 - Ekspor ChatGPT dan Gemini yang benar setelah perubahan halaman di kedua situs
 v1.4.1 - Teks bergaya, matematika yang mudah dibaca, dan jeda halaman yang lebih rapi di ekspor, spasi dan tautan yang lebih baik, perbaikan cetak, dan keamanan yang diperkuat

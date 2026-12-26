@@ -1,11 +1,11 @@
-Esporta le tue conversazioni con l'IA con una formattazione professionale: AI Chat Exporter rende facile salvare e condividere le conversazioni con ChatGPT, Claude e Gemini in diversi formati.
+Esporta le tue conversazioni con l'IA con una formattazione professionale: AI Chat Exporter rende facile salvare e condividere le conversazioni con ChatGPT, Claude, Gemini, DeepSeek e Grok in diversi formati.
 
-✨ Novità della v1.5.1
+✨ Novità della v1.6.0
 
-• Esporta un intero progetto Claude, con tutte le sue conversazioni, in un unico documento con indice
-• «Scegli le domande» mostra l'ora e l'inizio di ogni risposta, così le domande simili si distinguono facilmente
-• I nomi file predefiniti includono l'ora oltre alla data
-• Le conversazioni lunghe di Claude si caricano di nuovo per intero e le risposte di Gemini che contengono solo un'immagine vengono conservate
+• Esporta più chat in una volta: selezionale nel tuo elenco e ottieni un unico file ZIP
+• Ora sono supportati anche DeepSeek e Grok
+• La stampa funziona di nuovo in tutti i formati offerti
+• Le conversazioni di Claude vengono esportate per intero, con le loro fonti, e nei file esportati non mancano più le immagini
 
 🎯 Funzioni principali
 
@@ -48,12 +48,14 @@ Più lingue:
 • ChatGPT (chat.openai.com, chatgpt.com) - Inclusi artefatti di codice e risultati di ricerca web
 • Claude (claude.ai) - Incluso il contenuto degli artefatti
 • Gemini (gemini.google.com) - Esportazione della conversazione completa
+• DeepSeek (chat.deepseek.com) - Esportazione della conversazione completa
+• Grok (grok.com) - Esportazione della conversazione completa
 
 🔒 Privacy e sicurezza
 
 • Elaborazione locale - Lettura della pagina, formattazione dell'esportazione e creazione del file avvengono nel tuo browser
 • Nessuna raccolta di dati - L'estensione non ha server, analisi o telemetria. Non vediamo, salviamo né riceviamo mai le tue conversazioni
-• Nessuna terza parte - L'estensione non invia nulla a terzi. Le sue uniche richieste di rete vanno al fornitore della chat la cui pagina hai già aperto: l'API di claude.ai (con la tua sessione attuale) per ottenere i dati delle conversazioni Claude e, per le esportazioni PDF, le immagini già presenti nella conversazione per incorporarle nel file. Consulta la nostra Informativa sulla privacy per i dettagli.
+• Nessuna terza parte - L'estensione non invia nulla a terzi. Le sue uniche richieste di rete vanno al fornitore della chat la cui pagina hai già aperto: le API di claude.ai e grok.com (con la tua sessione attuale) per ottenere i dati delle conversazioni Claude e Grok, e le immagini già presenti nella conversazione per incorporarle nel file. Consulta la nostra Informativa sulla privacy per i dettagli.
 • Open source - Piena trasparenza con codice sorgente pubblico
 
 📋 Come si usa
@@ -104,6 +106,7 @@ Problemi o suggerimenti? Visita il nostro repository GitHub (https://github.com/
 
 📝 Cronologia delle versioni
 
+v1.5.1 - Esporta un intero progetto Claude, con tutte le sue conversazioni, in un unico documento con indice
 v1.5.0 - Popup più semplice, impostazioni in sezioni chiare, 12 nuove lingue e testo PDF in più alfabeti
 v1.4.2 - Esportazioni corrette di ChatGPT e Gemini dopo modifiche alle pagine di entrambi i siti
 v1.4.1 - Testo formattato, matematica leggibile e interruzioni di pagina più pulite nelle esportazioni, spaziature e link migliori, correzioni di stampa e sicurezza rafforzata
