@@ -143,9 +143,9 @@ async function embedAttached(question: Message): Promise<{ question: Message; co
 
 /** The same for the pictures Grok made. One from another site stays a link. */
 async function embedGenerated(answer: Message): Promise<{ answer: Message; complete: boolean }> {
-  if (!answer.htmlContent?.includes(PICTURES)) return { answer, complete: true };
-  const html = new DOMParser().parseFromString(answer.htmlContent, 'text/html');
+  const html = new DOMParser().parseFromString(answer.htmlContent ?? '', 'text/html');
   const pictures = [...html.querySelectorAll('img')].filter((img) => img.src.startsWith(PICTURES));
+  if (pictures.length === 0) return { answer, complete: true };
   let complete = true;
   await Promise.all(
     pictures.map(async (img) => {
