@@ -582,7 +582,7 @@ class ContentScript {
       const { GrokApiService } = await import('../../core/services/grok-api-service');
       const chat = conversation;
       // In the page's language: it finds a diagram by its translated note.
-      const enrichment = await this.inLanguage(language, () => GrokApiService.enrich(chat));
+      const enrichment = await this.inLanguage(language, () => GrokApiService.enrich(chat, format));
       conversation = enrichment.conversation;
       if (!enrichment.complete) warning = WARNING_KEYS.PARSER_CONTENT;
     }

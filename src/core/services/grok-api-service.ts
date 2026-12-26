@@ -7,7 +7,7 @@
  */
 
 import { getMessage } from '../../shared/i18n';
-import type { Conversation, Message, WebSearchResult } from '../types';
+import type { Conversation, ExportFormat, Message, WebSearchResult } from '../types';
 import { flattenElementText } from '../utils/dom-text';
 import { diagramPlaceholder } from '../parsers/grok/selectors';
 
@@ -143,38 +143,20 @@ async function embedAttached(question: Message): Promise<{ question: Message; co
 
 /** The same for the pictures Grok made. One from another site stays a link. */
 async function embedGenerated(answer: Message): Promise<{ answer: Message; complete: boolean }> {
-  const listed = answer.metadata?.images;
-  const html = new DOMParser().parseFromString(answer.htmlContent ?? '', 'text/html');
-  const drawn = [...html.querySelectorAll('img')].filter((img) => img.src.startsWith(PICTURES));
-  const urls = new Set(
-    [...drawn, ...(listed ?? [])].map(({ src }) => src).filter((src) => src.startsWith(PICTURES))
-  );
-  if (urls.size === 0) return { answer, complete: true };
-  const read = new Map<string, string>();
+  if (!answer.htmlContent?.includes(PICTURES)) return { answer, complete: true };
+  const html = new DOMParser().parseFromString(answer.htmlContent, 'text/html');
+  const pictures = [...html.querySelectorAll('img')].filter((img) => img.src.startsWith(PICTURES));
+  let complete = true;
   await Promise.all(
-    [...urls].map((url) =>
-      readPicture(url).then(
-        (data) => read.set(url, data),
-        () => undefined
-      )
-    )
+    pictures.map(async (img) => {
+      try {
+        img.src = await readPicture(img.src);
+      } catch {
+        complete = false;
+      }
+    })
   );
-  drawn.forEach((img) => {
-    img.src = read.get(img.src) ?? img.src;
-  });
-  return {
-    answer: {
-      ...answer,
-      ...(drawn.length > 0 && { htmlContent: html.body.innerHTML }),
-      ...(listed && {
-        metadata: {
-          ...answer.metadata,
-          images: listed.map((image) => ({ ...image, src: read.get(image.src) ?? image.src })),
-        },
-      }),
-    },
-    complete: read.size === urls.size,
-  };
+  return { answer: { ...answer, htmlContent: html.body.innerHTML }, complete };
 }
 
 function toDataUrl(blob: Blob): Promise<string> {
@@ -241,10 +223,12 @@ export const GrokApiService = {
 
   /**
    * Add what the page lacks. `complete` is false when something the export
-   * should have is missing from it.
+   * should have is missing from it. Pictures are read only for the pairs that are
+   * exported, and those Grok made only for a format that shows them.
    */
   async enrich(
-    conversation: Conversation
+    conversation: Conversation,
+    format: ExportFormat
   ): Promise<{ conversation: Conversation; complete: boolean }> {
     let byId = new Map<string, GrokResponse>();
     let complete = true;
@@ -265,8 +249,12 @@ export const GrokApiService = {
         const asked = byId.get(pair.question.id);
         const answered = byId.get(pair.answer.id);
         const [attached, generated] = await Promise.all([
-          embedAttached(pair.question),
-          embedGenerated(pair.answer),
+          pair.selected
+            ? embedAttached(pair.question)
+            : { question: pair.question, complete: true },
+          pair.selected && format !== 'txt'
+            ? embedGenerated(pair.answer)
+            : { answer: pair.answer, complete: true },
         ]);
         const diagrams = fillDiagrams(generated.answer, answered?.message ?? '');
         complete &&= attached.complete && generated.complete && diagrams.complete;

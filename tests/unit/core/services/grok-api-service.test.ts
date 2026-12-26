@@ -95,7 +95,7 @@ afterEach(() => {
 describe('GrokApiService.enrich', () => {
   it('adds diagram sources, cited pages, times and attached pictures', async () => {
     serve(responses());
-    const { conversation, complete } = await GrokApiService.enrich(chat());
+    const { conversation, complete } = await GrokApiService.enrich(chat(), 'md');
     const { pairs } = conversation;
     expect(complete).toBe(true);
     expect(pairs[0]!.answer.content).toContain(SOURCE);
@@ -121,40 +121,40 @@ describe('GrokApiService.enrich', () => {
   it('exports what the page had, and says so, when the API fails', async () => {
     fetchMock.mockResolvedValue(json({}, false));
     const original = chat();
-    const { conversation, complete } = await GrokApiService.enrich(original);
+    const { conversation, complete } = await GrokApiService.enrich(original, 'md');
     expect(complete).toBe(false);
     expect(conversation.pairs).toEqual(original.pairs);
   });
 
   it('says so when a picture cannot be read', async () => {
     serve(responses(), false);
-    expect((await GrokApiService.enrich(chat())).complete).toBe(false);
+    expect((await GrokApiService.enrich(chat(), 'md')).complete).toBe(false);
   });
 
   it('says so when the page left out a question', async () => {
     serve(responses());
     const short = chat();
     short.pairs.splice(1, 1);
-    expect((await GrokApiService.enrich(short)).complete).toBe(false);
+    expect((await GrokApiService.enrich(short, 'md')).complete).toBe(false);
   });
 
   it('says so when the page left out the last question', async () => {
     serve(responses());
     const short = chat();
     short.pairs.pop();
-    expect((await GrokApiService.enrich(short)).complete).toBe(false);
+    expect((await GrokApiService.enrich(short, 'md')).complete).toBe(false);
   });
 
   it('says so when an exchange is there twice', async () => {
     serve(responses());
     const twice = chat();
     twice.pairs.splice(4, 0, twice.pairs[3]!, twice.pairs[4]!);
-    expect((await GrokApiService.enrich(twice)).complete).toBe(false);
+    expect((await GrokApiService.enrich(twice, 'md')).complete).toBe(false);
   });
 
   it('says so when the API knows none of the questions', async () => {
     serve([]);
-    expect((await GrokApiService.enrich(chatWithoutDiagram())).complete).toBe(false);
+    expect((await GrokApiService.enrich(chatWithoutDiagram(), 'md')).complete).toBe(false);
   });
 
   it.each([{ responseNodes: null }, { responseNodes: [] }])(
@@ -167,7 +167,7 @@ describe('GrokApiService.enrich', () => {
             : json(answer)
         )
       );
-      expect((await GrokApiService.enrich(chatWithoutDiagram())).complete).toBe(false);
+      expect((await GrokApiService.enrich(chatWithoutDiagram(), 'md')).complete).toBe(false);
     }
   );
 
@@ -175,14 +175,14 @@ describe('GrokApiService.enrich', () => {
     serve(responses());
     const unread = chat();
     Object.assign(unread.pairs[4]!.answer, { id: 'generated', content: '' });
-    expect((await GrokApiService.enrich(unread)).complete).toBe(false);
+    expect((await GrokApiService.enrich(unread, 'md')).complete).toBe(false);
   });
 
   it('accepts a last question that has no answer yet', async () => {
     serve(responses().slice(0, -1));
     const unanswered = chat();
     Object.assign(unanswered.pairs[4]!.answer, { id: 'generated', content: '' });
-    expect((await GrokApiService.enrich(unanswered)).complete).toBe(true);
+    expect((await GrokApiService.enrich(unanswered, 'md')).complete).toBe(true);
   });
 
   it('says so when the API leaves out a message it listed', async () => {
@@ -193,14 +193,14 @@ describe('GrokApiService.enrich', () => {
         ? Promise.resolve(json({ responses: responses().slice(2) }))
         : (whole(url, init) as unknown)
     );
-    expect((await GrokApiService.enrich(chatWithoutDiagram())).complete).toBe(false);
+    expect((await GrokApiService.enrich(chatWithoutDiagram(), 'md')).complete).toBe(false);
   });
 
   it('sends the session to no other site for a picture', async () => {
     serve(responses());
     const elsewhere = chat();
     elsewhere.pairs[3]!.question.metadata!.media![0]!.src = 'https://example.org/a.png';
-    expect((await GrokApiService.enrich(elsewhere)).complete).toBe(false);
+    expect((await GrokApiService.enrich(elsewhere, 'md')).complete).toBe(false);
     expect(fetchMock).not.toHaveBeenCalledWith('https://example.org/a.png', expect.anything());
   });
 
@@ -216,7 +216,7 @@ describe('GrokApiService.enrich', () => {
     const made = chatWithPicture(
       'https://assets.grok.com/users/u/generated/g/image.jpg?a=1&amp;b=2'
     );
-    const { conversation, complete } = await GrokApiService.enrich(made);
+    const { conversation, complete } = await GrokApiService.enrich(made, 'md');
     expect(complete).toBe(true);
     expect(conversation.pairs[1]!.answer.htmlContent).toBe(
       '<p>Here</p><p><img src="data:image/png;base64,eA==" alt="A moon"></p>'
@@ -231,15 +231,31 @@ describe('GrokApiService.enrich', () => {
     serve(responses(), false);
     const made = chatWithPicture('https://assets.grok.com/g.jpg');
     delete made.pairs[3]!.question.metadata!.media;
-    const { conversation, complete } = await GrokApiService.enrich(made);
+    const { conversation, complete } = await GrokApiService.enrich(made, 'md');
     expect(complete).toBe(false);
     expect(conversation.pairs[1]!.answer.htmlContent).toContain('https://assets.grok.com/g.jpg');
+  });
+
+  it('reads no picture for plain text or for a pair that is left out', async () => {
+    const pictures = (): unknown[] =>
+      fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/g.jpg'));
+    serve(responses(), false);
+    const made = chatWithPicture('https://assets.grok.com/g.jpg');
+    delete made.pairs[3]!.question.metadata!.media;
+    expect((await GrokApiService.enrich(made, 'txt')).complete).toBe(true);
+    // The page itself has another picture, in an answer that is left out too.
+    made.pairs.forEach((pair) => (pair.selected = false));
+    expect((await GrokApiService.enrich(made, 'pdf')).complete).toBe(true);
+    expect(pictures()).toEqual([]);
+    made.pairs[1]!.selected = true;
+    expect((await GrokApiService.enrich(made, 'pdf')).complete).toBe(false);
+    expect(pictures()).toHaveLength(1);
   });
 
   it("leaves another site's picture in an answer as a link", async () => {
     serve(responses());
     const made = chatWithPicture('https://example.org/a.png');
-    const { conversation, complete } = await GrokApiService.enrich(made);
+    const { conversation, complete } = await GrokApiService.enrich(made, 'md');
     expect(complete).toBe(true);
     expect(conversation.pairs[1]!.answer.htmlContent).toContain('https://example.org/a.png');
     expect(fetchMock).not.toHaveBeenCalledWith('https://example.org/a.png', expect.anything());
@@ -251,7 +267,7 @@ describe('GrokApiService.enrich', () => {
     const { answer } = mention.pairs[0]!;
     answer.content = `Say [Diagram]. ${answer.content}`;
     answer.htmlContent = `<p>Say [Diagram].</p>${answer.htmlContent}`;
-    const { content } = (await GrokApiService.enrich(mention)).conversation.pairs[0]!.answer;
+    const { content } = (await GrokApiService.enrich(mention, 'md')).conversation.pairs[0]!.answer;
     expect(content).toMatch(/^Say \[Diagram\]\./);
     expect(content).toContain(SOURCE);
   });
@@ -260,7 +276,7 @@ describe('GrokApiService.enrich', () => {
     serve([]);
     const shared = chat('https://grok.com/share/x');
     shared.pairs = shared.pairs.slice(2, 3);
-    expect((await GrokApiService.enrich(shared)).complete).toBe(true);
+    expect((await GrokApiService.enrich(shared, 'md')).complete).toBe(true);
   });
 
   it('does not miss the questions of another branch', async () => {
@@ -268,7 +284,7 @@ describe('GrokApiService.enrich', () => {
       ...responses(),
       { responseId: 'q9', parentResponseId: 'a1', sender: 'human', message: 'edited' },
     ]);
-    expect((await GrokApiService.enrich(chat())).complete).toBe(true);
+    expect((await GrokApiService.enrich(chat(), 'md')).complete).toBe(true);
   });
 
   it('reads the chat id of a chat and of a project chat', () => {
