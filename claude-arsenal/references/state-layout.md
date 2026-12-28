@@ -124,4 +124,4 @@ surface offers is listed in the selector's warning, never dispatched.
 
 The split is the point: upstream owns exactly one directory, so an upgrade can never touch
 your tasks, plans, or settings — and the vendored prefix contains only upstream content,
-which is what makes it consumable as a subtree.
+which is what lets an update rewrite it wholesale.

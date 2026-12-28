@@ -46,8 +46,8 @@ A skill is paid for in three tiers: the listing (name and description) on
 every turn, the `SKILL.md` body when the skill triggers, and each reference
 only when something opens it. Keep each tier honest:
 
-- Keep `SKILL.md` under 500 lines; past 400, move variant-specific material
-  into references.
+- Keep `SKILL.md` under 500 lines and 5,000 tokens; past 400 lines, move
+  variant-specific material into references.
 - When a reference is read on every invocation, inline it in `SKILL.md`, or
   split the skill if inlining makes it too big. Splitting it out saved nothing.
 - Give every reference link a concrete load condition (`load when the build

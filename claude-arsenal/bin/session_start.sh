@@ -53,21 +53,13 @@ TASK_LABEL="$(cfg task-label arsenal:task)"
 IMPORT_LABEL="$(cfg import-label arsenal:queue)"
 
 if [[ "$MODE" != "--board" ]]; then
-    # 0a. Update check. A non-subtree install reports one INERT line, which is the
-    # expected answer, so it is shortened. Any other output (including the
-    # subtree-without-remote INERT, which carries the fix) is printed whole.
-    out=""
+    # 0a. Update check (reports only; the update itself is check_update.sh without --check-only).
     if [[ -f "$B/bin/check_update.sh" ]]; then
         out="$(bash "$B/bin/check_update.sh" --check-only 2>&1)"
-        if [[ "$out" == *"NON-SUBTREE install"* && "$out" != *$'\n'* ]]; then
-            echo "update: INERT (non-subtree install; nothing to do)"
-        elif [[ -n "$out" ]]; then
-            echo "update: $out"
-        fi
+        if [[ -n "$out" ]]; then echo "update: $out"; fi
     fi
-    # 0b. Refresh (skipped when the update check says the vendored skill is behind).
-    # Never --allow-downgrade: a newer installed bundle is reported, not overwritten.
-    if [[ -f "$INIT" && "$out" != *"VENDORED SKILL BEHIND BUNDLE"* ]]; then
+    # 0b. Refresh. Never --allow-downgrade: a newer installed bundle is reported, not overwritten.
+    if [[ -f "$INIT" ]]; then
         python3 "$INIT" --repo-path . --silent 2>&1 || fail "init.py --silent exited $?"
     fi
     # 0c. Capability map.

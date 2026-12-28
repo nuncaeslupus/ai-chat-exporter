@@ -310,10 +310,29 @@ OVERVIEW_HEADER = """\
 |------|------|------|------|
 """
 
-# Bundle lives in this skill's assets/ so it travels with the skill when the
-# skill folder is flattened into a consumer's .claude/skills/ (Claude Code web).
+# The bundle ships in this skill's assets/. The copy of this skill vendored into a
+# host's .claude/skills/init/ leaves assets/ out (#776): it would duplicate the
+# installed claude-arsenal/ file for file. That copy reads the installed bundle.
 # skills/init/scripts/init.py -> skills/init -> skills/init/assets
-_BUNDLE_DIR = Path(__file__).resolve().parent.parent / "assets"
+_SKILL_DIR = Path(__file__).resolve().parent.parent
+_BUNDLE_DIR = _SKILL_DIR / "assets"
+if not _BUNDLE_DIR.is_dir() and _SKILL_DIR.parent.parent.name == ".claude":
+    _BUNDLE_DIR = _SKILL_DIR.parent.parent.parent / "claude-arsenal"
+
+# Top-level folders of a shipped skill that are not vendored with it. init's
+# assets/ is the bundle itself, which /init installs at claude-arsenal/.
+_NOT_VENDORED = {"init": ("assets",)}
+
+
+def _vendor_ignore(src: Path, skip: tuple[str, ...]) -> Callable[[str, list[str]], set[str]]:
+    """copytree ignore: caches anywhere, and `skip` folders at the top of `src`."""
+    caches = shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo")
+
+    def ignore(d: str, names: list[str]) -> set[str]:
+        top = set(skip) & set(names) if Path(d) == src else set()
+        return set(caches(d, names)) | top
+
+    return ignore
 
 
 def _bundle_dir(override: Path | None = None) -> Path:
@@ -396,10 +415,14 @@ def _untracked_additions(path: Path, src: Path | None = None) -> bool:
     return False
 
 
-def _same_tree(src: Path, dst: Path) -> bool:
-    """`dst` holds exactly `src`'s files (ignoring the vendor marker and caches)."""
+def _same_tree(src: Path, dst: Path, skip: tuple[str, ...] = ()) -> bool:
+    """`dst` holds exactly `src`'s files (ignoring the vendor marker and caches).
 
-    def files(root: Path) -> dict[str, str]:
+    `skip` names top-level folders of `src` that are not copied, so they are left
+    out of `src`'s side only: a `dst` that still holds one is not the same tree.
+    """
+
+    def files(root: Path, skip: tuple[str, ...] = ()) -> dict[str, str]:
         return {
             f.relative_to(root).as_posix(): _content_sha(f)
             for f in root.rglob("*")
@@ -407,9 +430,10 @@ def _same_tree(src: Path, dst: Path) -> bool:
             and "__pycache__" not in f.parts
             and f.suffix not in (".pyc", ".pyo")
             and f.name != _VENDOR_MARKER
+            and f.relative_to(root).parts[0] not in skip
         }
 
-    return files(src) == files(dst)
+    return files(src, skip) == files(dst)
 
 
 def _keep_local(rel: str) -> None:
@@ -528,7 +552,7 @@ def _bundle_source_url(bundle: Path, target: Path) -> str | None:
         beside it is the git clone that copy was made from.
 
     A third case is not an install route: the copy vendored INTO the host
-    (`.claude/skills/init/`, or a subtree's `claude-arsenal/`), which the
+    (`.claude/skills/init/`), which the
     session-start refresh runs every session. There `git -C` walks up to the
     host's work tree and answers with the host's own `origin` (#480, #483), so a
     checkout whose root is the target's root is never asked.
@@ -548,7 +572,9 @@ def _bundle_source_url(bundle: Path, target: Path) -> str | None:
         return text if out.returncode == 0 and text else None
 
     def _origin(repo: Path) -> str | None:
-        return _git(repo, "remote", "get-url", "origin")
+        url = _git(repo, "remote", "get-url", "origin")
+        # The manifest is committed: never record a token from `https://user:tok@host`.
+        return re.sub(r"^([a-z+]+://)[^/@]*@", r"\1", url) if url else None
 
     top = _git(bundle, "rev-parse", "--show-toplevel")
     if (
@@ -721,7 +747,7 @@ def _update_commands(latest: str) -> str:
     """How to move the CLI plugin to release `latest` — by its tag, not the tip of main.
 
     Tags are the release gate: `tag-release` tags only a merge whose CI went green,
-    and check_update.sh offers subtree installs nothing else. A marketplace added
+    and check_update.sh updates to nothing else. A marketplace added
     without a ref follows `main` and receives every merge, tagged or not, so the
     documented route pins the marketplace to the tag (#613). The unpinned commands
     still work for an install that was added that way, and are shown second.
@@ -797,10 +823,14 @@ def _check_upstream(bundle: Path, first_install: bool, allow_stale: bool) -> boo
     ours_p, latest_p = _parse_version(ours), _parse_version(latest or "")
     if not (ours_p and latest_p and latest_p > ours_p):
         return True
-    print(
-        f"ARSENAL OUTDATED: this init is {ours}, the latest release is {latest}.\n"
+    # A set-up repo updates itself (#776); only a first install needs a newer copy
+    # of the installer it is running.
+    how = (
         f"  Update the plugin to the release tag:\n    {_update_commands(str(latest))}"
+        if first_install
+        else "  Update this repo: bash claude-arsenal/bin/check_update.sh"
     )
+    print(f"ARSENAL OUTDATED: this init is {ours}, the latest release is {latest}.\n{how}")
     if first_install and not allow_stale:
         print(
             f"init: refusing to bootstrap a new repo from {ours} — "
@@ -1142,7 +1172,7 @@ def _skill_section(skill_dir: Path) -> str:
 # not, which is exactly the question a map exists to answer. The manifest is
 # written in the marketplace, where every skill is visible, and travels with the
 # skill; `scripts/sync_sections.py` generates it and CI fails on drift.
-_SECTIONS_MANIFEST = Path(__file__).resolve().parent.parent / "assets" / "sections.json"
+_SECTIONS_MANIFEST = _BUNDLE_DIR / "sections.json"
 
 
 def _load_manifest() -> dict[str, Any] | None:
@@ -1484,14 +1514,15 @@ def _vendor_skills(
         src = extra.get(name, source / name)
         if src is None:  # wanted, already vendored, no source to refresh it from
             continue
-        if target.exists() and _same_tree(src, target):
+        skip = _NOT_VENDORED.get(name, ())
+        if target.exists() and _same_tree(src, target, skip):
             continue
         if target.exists() and (_locally_modified(target) or _untracked_additions(target, src)):
             _keep_local(f"{dest.name}/{name}/")
             continue
         if target.exists():
             shutil.rmtree(target)
-        shutil.copytree(src, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo"))
+        shutil.copytree(src, target, ignore=_vendor_ignore(src, skip))
         (target / _VENDOR_MARKER).write_text("", encoding="utf-8")
 
     # Prune skills a previous version vendored that this one no longer ships,
@@ -1911,8 +1942,42 @@ ATTRIBUTION_BLOCK = (
 )
 
 
+def _attribution_line(lines: list[str]) -> int:
+    """The line index the badge goes in at: below the README's opening, never above it.
+
+    A README opens with its title, one sentence and a picture; badges come after
+    (showcase's readme-layout.md). So: under the existing badge row, else under
+    the first picture, else under the first paragraph, else under the title.
+    """
+    # Comments are blanked, line for line, so nothing in one reads as content.
+    text = re.sub(
+        r"<!--.*?-->", lambda m: "\n" * m.group().count("\n"), "\n".join(lines), flags=re.S
+    )
+    lines = text.split("\n")
+    heading = re.search(r"^# [^\n]*|<h1\b.*?</h1>|^\S[^\n]*\n=+[ \t]*$", text, re.M | re.S | re.I)
+    if heading is None:
+        return 0
+    title = text.count("\n", 0, heading.end())
+    blocks: list[tuple[int, str]] = []  # (index after the block, its text)
+    start = title + 1
+    for i in range(title + 1, len(lines) + 1):
+        ended = i == len(lines) or lines[i].startswith(("#", "```", "~~~"))
+        if ended or not lines[i].strip():
+            if i > start:
+                blocks.append((i, "\n".join(lines[start:i])))
+            start = i + 1
+        if ended:
+            break
+    badge = r"(?:\]\(|src=.)[^)\s]*(?:shields\.io|badge)"
+    for pattern in (badge, r"!\[|<img\b", r"\S"):
+        for end, text in blocks:
+            if re.search(pattern, text):
+                return end
+    return title + 1
+
+
 def _add_attribution(repo_path: Path, silent: bool = False, enabled: bool | None = None) -> None:
-    """Put the "built with claude-arsenal" badge under README.md's title, on request.
+    """Put the "built with claude-arsenal" badge below README.md's opening, on request.
 
     The badge edits a file the host owns, so it is opt-in (#772): it goes in
     only when asked — `--attribution`, which the setup interview passes on a
@@ -1944,10 +2009,9 @@ def _add_attribution(repo_path: Path, silent: bool = False, enabled: bool | None
         new = text[:start] + ATTRIBUTION_BLOCK + text[end + len(ATTRIBUTION_CLOSE) :]
     elif insert:
         lines = text.split("\n")
-        title = next((i for i, line in enumerate(lines) if line.startswith("# ")), None)
-        at = 0 if title is None else title + 1
+        at = _attribution_line(lines)
         # A blank line on each side: the badge must not run into the next paragraph.
-        block = ["", ATTRIBUTION_BLOCK] if title is not None else [ATTRIBUTION_BLOCK]
+        block = ["", ATTRIBUTION_BLOCK] if at else [ATTRIBUTION_BLOCK]
         if at >= len(lines) or lines[at].strip():
             block.append("")
         lines[at:at] = block
@@ -1955,7 +2019,7 @@ def _add_attribution(repo_path: Path, silent: bool = False, enabled: bool | None
         # Printed on --silent too: README.md is the host's file, and this is the
         # one place a first run would otherwise change it without a word (#585).
         print(
-            "init: added the 'built with claude-arsenal' badge under README.md's title "
+            "init: added the 'built with claude-arsenal' badge to README.md, below its opening "
             "(stage README.md; drop it with --no-attribution or `attribution = false`)"
         )
     else:
@@ -2796,7 +2860,9 @@ def init_base(
     # Refresh bundle files
     if not silent:
         print("Refreshing bundle files:")
-    _refresh_bundle(bundle, arsenal, silent=silent)
+    # Run from the vendored copy, the bundle IS claude-arsenal/: nothing to copy.
+    if bundle.resolve() != arsenal.resolve():
+        _refresh_bundle(bundle, arsenal, silent=silent)
 
     # Host configuration. Seeded once and never rewritten, so a preference set
     # here survives every bundle upgrade — unlike one stored in a vendored skill,
@@ -3020,12 +3086,23 @@ def uninstall(repo_path: Path, bundle_override: Path | None = None, apply: bool 
                 f"differ between the two are kept; run {theirs}'s init.py to remove them too"
             )
         owned = _read_manifest(arsenal) or set(_bundle_files(bundle))
+        # From the vendored copy the bundle IS claude-arsenal/, so a file can only
+        # be checked against git, as the skills below are.
+        self_bundle = bundle.resolve() == arsenal.resolve()
+        if self_bundle:
+            keep.append(
+                "note: running from the vendored copy, so bundle files are checked against "
+                "git (uncommitted changes are kept); a committed edit is not detected. Run "
+                "a release's init.py to compare against what it ships"
+            )
         for path in sorted(p for p in arsenal.rglob("*") if p.is_file()):
             name = path.relative_to(arsenal).as_posix()
             src = bundle / name
-            if name == _MANIFEST or (
-                name in owned and src.is_file() and _content_sha(src) == _content_sha(path)
-            ):
+            if self_bundle:
+                unchanged = not _locally_modified(path)
+            else:
+                unchanged = src.is_file() and _content_sha(src) == _content_sha(path)
+            if name == _MANIFEST or (name in owned and unchanged):
                 remove.append((rel(path), path.unlink))
             elif name in owned:
                 keep.append(f"{rel(path)} (differs from what init wrote)")
@@ -3046,7 +3123,9 @@ def uninstall(repo_path: Path, bundle_override: Path | None = None, apply: bool 
         if self_vendored:
             same = not _locally_modified(d)
         else:
-            same = (source / d.name).is_dir() and _same_tree(source / d.name, d)
+            same = (source / d.name).is_dir() and _same_tree(
+                source / d.name, d, _NOT_VENDORED.get(d.name, ())
+            )
         if same:
             remove.append((rel(d) + "/", functools.partial(shutil.rmtree, d)))
         else:

@@ -7,7 +7,7 @@ a reference itself has grown too large to scan.
 
 Promote a section to a reference when any of:
 
-- The body has exceeded the 400-line warning.
+- The body has exceeded the 400-line or 5,000-token warning.
 - A section exceeds 100 lines and is loaded only for a subset of tasks.
 - A topic has its own jargon, command set, or worked examples.
 - The section is rules-heavy (validator output, refactor patterns) and
