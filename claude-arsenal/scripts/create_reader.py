@@ -1698,20 +1698,23 @@ def font_css() -> str:
     return "\n".join(faces) + f"\n.sec-body{{font-weight:{BODY_WEIGHT}}}\n"
 
 
-# Changed since an earlier version (`--since`): a quiet dot in the left margin of each
-# new or changed paragraph, item or table, a word on its heading, a dot in the
-# contents. One colour, nothing in the text itself. Reader-only, so not in the core.
+# Changed since an earlier version (`--since`): a thin bar in the left margin of each
+# new or changed paragraph, item or table (a dot read as a second bullet beside list
+# items), a word on its heading and in the contents. One colour, nothing in the text
+# itself. Reader-only, so not in the core.
 SINCE_CSS = """
 .sec-body video.clip{display:block;max-width:100%;height:auto;margin:12px auto;border-radius:6px}
-.sec-body .chg::before{content:"";position:absolute;left:-15px;top:.68em;width:7px;height:7px;
-  border-radius:50%;background:var(--accent);opacity:.7}
-.sec-body li.chg::before{left:calc(-1.35em - 15px)}
+.sec-body .chg::before{content:"";position:absolute;left:-14px;top:.3em;bottom:.3em;width:3px;
+  border-radius:2px;background:var(--accent);opacity:.55}
+.sec-body li.chg::before{left:calc(-1.35em - 14px)}
+.sec-body li li.chg::before{left:calc(-2.7em - 14px)}
+.sec-body li li li.chg::before{left:calc(-4.05em - 14px)}
 .sec-new>.sec-h::after,.sec-chg>.sec-h::after{font:700 10px/1 var(--sans);text-transform:uppercase;
   letter-spacing:.08em;color:var(--accent);border:1px solid currentColor;border-radius:5px;
   padding:3px 5px;margin-left:10px;vertical-align:middle;opacity:.8}
 .sec-new>.sec-h::after{content:"new"}
 .sec-chg>.sec-h::after{content:"updated"}
-.toc-chg::before{content:"● ";color:var(--accent);font-size:.8em}
+.toc-chg::after{content:" · changed";color:var(--accent);font-size:.85em}
 .chg-dot{color:var(--accent)}
 """
 
@@ -1730,7 +1733,7 @@ SINCE_JS = r"""(function(){
     if(!cls)return;art.classList.add(cls);n++;
     var a=document.querySelector('.toc a[href="#'+art.id+'"]');if(a)a.classList.add('toc-chg');});
   var sb=document.querySelector('.statusbar .wrap');if(!sb)return;
-  var m=document.createElement('span');m.className='chg-legend';m.innerHTML=' · <span class="chg-dot">●</span> ';
+  var m=document.createElement('span');m.className='chg-legend';m.innerHTML=' · <span class="chg-dot">▎</span>';
   m.appendChild(document.createTextNode(n?n+' section'+(n===1?'':'s')+' new or changed since '+SPEC_SINCE.label
     :'nothing changed since '+SPEC_SINCE.label));sb.insertBefore(m,sb.querySelector('.hint'));
 })();"""

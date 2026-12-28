@@ -25,8 +25,8 @@ duplicate-group drift) are deferred to `audit_library.py`.
 | 2 | File / folder shape — `SKILL.md` only, kebab-case folder = `name`, single-depth | fail |
 | 3 | Description trigger — at least one trigger phrase, third person | warn |
 | 4 | Description-overlap (cosine) — pairwise across siblings | warn ≥0.85, fail ≥0.95 *(library-level)* |
-| 5 | Body — ≤500 lines fail, ≤400 warn; balanced fences; no `README/AGENTS.md` | mixed |
-| 6 | References — ToC for >100 lines; linked from SKILL with trigger; one-hop only | fail |
+| 5 | Body — ≤500 lines fail, ≤400 warn; ≤5,000 tokens warn; balanced fences; no `README/AGENTS.md` | mixed |
+| 6 | References — ToC for >100 lines; ≤10,000 tokens warn; linked from SKILL with trigger; one-hop only | fail |
 | 7 | Cross-skill safety — no markdown link or path matching peer-skill SKILL or scripts | fail |
 | 8 | Path safety — no `..` in any link from SKILL or its references | fail |
 | 9 | Scripts referenced exist — under `<skill>/scripts/` or whitelisted Docker path | fail |

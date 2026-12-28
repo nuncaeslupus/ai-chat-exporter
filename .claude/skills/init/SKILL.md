@@ -76,7 +76,7 @@ which records `"declined"`, and neither is asked again.
 7. Protect the default branch on GitHub (require a PR, required checks that report)?
    Yes (default) or no (`--no-branch-protection`). Init changes nothing on GitHub
    before this is answered or the interview is declined.
-8. Add a "built with claude-arsenal" badge under README.md's title? No (default) or
+8. Add a "built with claude-arsenal" badge to README.md, below its opening? No (default) or
    yes (`--attribution`).
 
 Pass only what was answered; a skipped question writes nothing and keeps its default:

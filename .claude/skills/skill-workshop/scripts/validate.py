@@ -57,6 +57,10 @@ NAME_REGEX = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 # R-FM-2 reserves all four of these. The validator checked the first two and
 # enumerated only those in its failure message, so `mcp-bridge` and
 # `agent-runner` passed the rule the validator exists to enforce.
+# Size budgets in approximate tokens. A line cap alone misses a file that grows
+# by longer lines, and compaction keeps only the first 5,000 tokens of a skill.
+BODY_TOKEN_TARGET = 5_000
+REFERENCE_TOKEN_TARGET = 10_000
 RESERVED_NAME_WORDS = ("anthropic", "claude", "mcp", "agent")
 TRIGGER_REGEX = re.compile(
     r"\b(When the user|Triggered by|whenever)\b",
@@ -398,6 +402,11 @@ class Result:
     def style(self, check: str, message: str, path: Path | None = None) -> None:
         severity = "fail" if STYLE_SEVERITY == "error" else "style"
         self.issues.append(Issue(severity, check, message, str(path) if path else None))
+
+
+def approx_tokens(text: str) -> int:
+    """Characters ÷ 4: a stdlib estimate, good enough for a warning."""
+    return len(text) // 4
 
 
 def _read_text(path: Path) -> str:
@@ -804,6 +813,14 @@ def check_body(skill_dir: Path, result: Result) -> tuple[str, str]:
         result.fail("body.length", f"SKILL.md body is {line_count} lines (>500)", skill_md)
     elif line_count > 400:
         result.warn("body.length", f"SKILL.md body is {line_count} lines (>400)", skill_md)
+    tokens = approx_tokens(body)
+    if tokens > BODY_TOKEN_TARGET:
+        result.warn(
+            "body.tokens",
+            f"SKILL.md body is ~{tokens} tokens (>{BODY_TOKEN_TARGET}); "
+            "move detail into references/",
+            skill_md,
+        )
     if unbalanced_fence(body):
         result.fail("body.fences", "unbalanced fenced code blocks in SKILL.md body", skill_md)
     for line_no in untagged_fences(text):
@@ -1304,6 +1321,13 @@ def check_references(skill_dir: Path, body: str, result: Result) -> None:
                     "reference >100 lines without '## Contents' in first 50 lines",
                     ref,
                 )
+        tokens = approx_tokens(body_text)
+        if tokens > REFERENCE_TOKEN_TARGET:
+            result.warn(
+                "references.tokens",
+                f"reference is ~{tokens} tokens (>{REFERENCE_TOKEN_TARGET}); split it by topic",
+                ref,
+            )
         if unbalanced_fence(body_text):
             result.fail("references.fences", "unbalanced fenced code blocks", ref)
         for line_no in untagged_fences(text):

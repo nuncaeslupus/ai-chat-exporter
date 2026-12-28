@@ -124,7 +124,7 @@ Deep dive: `references/body-and-style.md`.
 | ID | Tier | Check |
 |---|---|---|
 | R-BODY-1 | must | SKILL.md body ≤500 lines. (`should` at >400 — start splitting.) |
-| R-BODY-2 | should | SKILL.md body ≤5000 tokens (Anthropic level-2 budget). The line-count check (R-BODY-1) is the canonical surrogate; the token check applies when content is code-dense. |
+| R-BODY-2 | should | SKILL.md body ≤5000 tokens (Anthropic level-2 budget). Checked separately from lines, since long lines pass a line cap; estimated as characters ÷ 4. |
 | R-BODY-3 | should | The body uses imperative voice ("Run X, then Y"), not declarative narration. No reliance on a specific heading structure — Anthropic does not mandate one. |
 | R-BODY-4 | should | The first ~5000 tokens of the body front-load the standing constraints most likely to matter after auto-compaction; deep-dive procedure can come later. (Co-listed with R-CTX-4.) |
 | R-BODY-5 | must | No `README.md`, `NOTES.md`, `CHANGELOG.md`, or other loose `.md` at the skill root. Documentation lives in `SKILL.md` or `references/`. |

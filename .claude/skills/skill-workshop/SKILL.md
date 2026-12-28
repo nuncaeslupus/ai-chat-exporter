@@ -86,7 +86,7 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/audit_alignment.py" .claude/skills    # one
 - [Content quality rules](references/content-quality-rules.md) — load after `skill-rules.md` during the gate.
 - [Frontmatter and naming](references/frontmatter-and-naming.md) — load when writing or fixing the YAML header.
 - [Model prompting](references/model-prompting.md) — load when writing or reviewing prompt text, or when a `content.style-*` finding needs its reason.
-- [Body and style](references/body-and-style.md) — load when a body passes 400 lines or reads poorly.
+- [Body and style](references/body-and-style.md) — load when a body passes 400 lines or 5,000 tokens, or reads poorly.
 - [References and chunking](references/references-and-chunking.md) — load when splitting a body into references.
 - [Scripts and CLI conventions](references/scripts-and-cli-conventions.md) — load before adding or reviewing a script.
 - [Workspace and composition](references/workspace-and-composition.md) — load when deciding where a skill lives.

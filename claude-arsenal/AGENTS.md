@@ -1,6 +1,6 @@
 # Claude Arsenal
 
-<!-- claude-arsenal v5.73.0 — imported via @claude-arsenal/AGENTS.md -->
+<!-- claude-arsenal v5.74.0 — imported via @claude-arsenal/AGENTS.md -->
 
 This file is in context on every turn, so it holds only what a session needs before it
 knows what kind of session it is. The rest lives in `claude-arsenal/references/`: plain
@@ -22,6 +22,10 @@ them. `claude-arsenal/` is the vendored bundle and never moves.
   `ask-when-blocked` (default), `autonomous` (never wait on the user for reversible work).
 - **Reports lead with the outcome.** Add sections (done / not done / questions / next) only
   when they have content, and keep the whole report short.
+- **Keep people's names out of files.** Don't write the owner's or anyone's personal name
+  into files or commit messages you write; say "the owner", or their GitHub username
+  when there is more than one person. Required attribution lines and fields that must
+  name someone (licence, package author) are exempt.
 - **Keep big output out of context.** Run tests, builds and installs through
   `bash claude-arsenal/bin/quiet_run.sh <label> -- <cmd>` (summary + log path, exit kept);
   read large files via `outline.sh`, `grep -n`, `sed -n` ranges or `jq` paths, not whole.

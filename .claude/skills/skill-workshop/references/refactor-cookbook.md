@@ -18,7 +18,7 @@ common pitfall.
 
 ## Split an oversized SKILL
 
-**When:** body >400 lines, or a section is loaded in <50% of activations.
+**When:** body >400 lines or >5,000 tokens, or a section is loaded in <50% of activations.
 
 1. Identify the lazy-loadable section. It is usually a worked example,
    a check list, or a rule derivation.

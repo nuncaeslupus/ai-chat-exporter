@@ -21,6 +21,19 @@ wait under `## [Unreleased]` until the next release (`make release`).
 
 ## [Unreleased]
 
+## [5.74.0] - 2026-12-28
+
+- **`showcase`: a README opens with name, one sentence, picture; badges go below.** Those three fit on one screen, which is what visitors see first and what people screenshot. `audit` has a new `readme opening` check that flags badges or a picture above the sentence, so a README in the old order (badges first) now shows one GAP until you reorder it.
+- **`/init --attribution` puts the badge below the opening** (in the badge row, or under the picture or first paragraph) instead of right under the title. An existing badge stays where it is.
+- **Sessions keep people's names out of files.** A new rule in `AGENTS.md` says never to write the owner's or anyone's personal name into files or commit messages a session writes ("the owner" instead, or the GitHub username when several people are involved); required attribution lines and licence or package-author fields are exempt. The spec, plan, review and ship templates now ask for a role or GitHub username as Author, not a name.
+- **Reader: notes on a paragraph and notes on a section now look the same.** A paragraph note took the document text's lighter weight; both are now regular weight.
+- **Reader: `--since` change marks are a thin bar in the left margin**, not a dot that read as a second bullet beside list items. The contents add "· changed" to a changed section instead of a dot.
+- **One way to update: `bash claude-arsenal/bin/check_update.sh`.** It fetches the newest release tag, runs that release's `init.py` on your repo and commits the result, the same locally, in cloud sessions and in CI. It no longer needs an `arsenal` remote or a git subtree, so session start now reports real updates instead of "INERT". `ARSENAL_UPSTREAM_CHECK=0` turns the check off.
+- **Subtree installs:** your subtree is no longer read. `check_update.sh` prints a `LEFTOVER SUBTREE` line with the one command that removes it.
+- **Smaller vendored tree:** `.claude/skills/init/` no longer carries a second copy of the bundle (about 100 files, 1.9 MB); it reads `claude-arsenal/`. The next refresh removes the copy.
+- **`skill-workshop` now checks skill size in tokens, not only lines.** `validate.py` warns when a `SKILL.md` body passes about 5,000 tokens (`body.tokens`) or a reference file about 10,000 (`references.tokens`). The line limits stay. A skill with few but very long lines used to pass unnoticed.
+- **`extension-release` now publishes to Microsoft Edge Add-ons too** (`/extension-release edge`). Edge takes the Chrome zip unchanged; the skill covers the one manual first submission in Partner Center and then uploads and submits each update through Edge's Update API (`EDGE_PRODUCT_ID`, `EDGE_CLIENT_ID`, `EDGE_API_KEY`).
+
 ## [5.73.0] - 2026-12-25
 
 - **Fixed: `merge_ready.sh` failed to start under macOS's bash 3.2** in 5.72.0 (a quote inside a comment broke parsing).

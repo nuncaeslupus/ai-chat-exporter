@@ -108,8 +108,8 @@ h4 .chip{font-size:11px;color:var(--muted)}
    not read as more document — but an empty one must not shout over the text
    either. Empty: a quiet dashed margin slip. Focused: it opens into a writing
    card. Written in: a solid amber card that stands out on a skim. It is chrome,
-   so it takes the UI face even inside the serif document body */
-.note{font-family:var(--sans);font-size:1rem;max-width:var(--measure);background:transparent;border:1.5px dashed var(--note-line);
+   so it takes the UI face and weight even inside the serif document body */
+.note{font-family:var(--sans);font-size:1rem;font-weight:400;max-width:var(--measure);background:transparent;border:1.5px dashed var(--note-line);
   border-radius:10px;padding:6px 12px;margin:14px 0 20px;opacity:.78;
   transition:background .15s,box-shadow .15s,opacity .15s,padding .15s}
 .note:hover{opacity:1}

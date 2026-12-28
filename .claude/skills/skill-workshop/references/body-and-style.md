@@ -13,13 +13,15 @@
 - [Forbidden inside the skill folder](#forbidden-inside-the-skill-folder)
 - [Self-contained](#self-contained)
 
-Load when the SKILL.md body is over 400 lines, when readability needs
+Load when the SKILL.md body is over 400 lines or 5,000 tokens, when readability needs
 work, or when reviewing a skill that wanders.
 
 ## Length budget
 
 - ≤500 lines hard fail.
 - ≤400 lines warn — split into references before this becomes a habit.
+- ≤5,000 tokens warn (characters ÷ 4). Lines alone miss a body that grows by
+  longer lines, and after compaction only the first 5,000 tokens are kept.
 - ≤200 lines is the comfortable target for capability skills.
 - Workflow skills sit at ~300 lines because routing prose adds bulk.
 

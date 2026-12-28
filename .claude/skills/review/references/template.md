@@ -4,7 +4,7 @@
 **PR/Change**: link or reference
 **Ticket**: <id>
 **Specification**: `status/specification.md` (the intent this change is audited against)
-**Author**: <name>
+**Author**: <role or GitHub username, e.g. Claude; never a personal name>
 **Reviewer**: <name>
 
 ---
