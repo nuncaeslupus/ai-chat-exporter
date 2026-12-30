@@ -26,7 +26,7 @@ v1.3.0 was refused for it. Check with `node build/check-release.cjs keywords`.
 Export and print ChatGPT, Claude, Gemini, DeepSeek and Grok conversations to PDF, Markdown, Word and other formats.
 ```
 
-(120 characters.) Paste into the dashboard's summary field. The manifest
+(115 characters.) Paste into the dashboard's summary field. The manifest
 `description` comes separately from `_locales/en/messages.json`.
 
 ## AMO: summary (max 250 characters)
@@ -35,7 +35,7 @@ Export and print ChatGPT, Claude, Gemini, DeepSeek and Grok conversations to PDF
 Export and print ChatGPT, Claude, Gemini, DeepSeek and Grok conversations to PDF, Markdown, Word and other formats. Everything is processed locally in your browser, with no account, no server and no tracking.
 ```
 
-(192 characters.)
+(208 characters.)
 
 ## Full description (both stores)
 
