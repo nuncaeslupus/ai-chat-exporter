@@ -23,7 +23,7 @@ v1.3.0 was refused for it. Check with `node build/check-release.cjs keywords`.
 ## Chrome: short summary (max 132 characters)
 
 ```
-Export and print ChatGPT, Claude and Gemini conversations to PDF, Markdown, Word and other formats with rich formatting.
+Export and print ChatGPT, Claude, Gemini, DeepSeek and Grok conversations to PDF, Markdown, Word and other formats.
 ```
 
 (120 characters.) Paste into the dashboard's summary field. The manifest
@@ -32,7 +32,7 @@ Export and print ChatGPT, Claude and Gemini conversations to PDF, Markdown, Word
 ## AMO: summary (max 250 characters)
 
 ```
-Export and print ChatGPT, Claude and Gemini conversations to PDF, Markdown, Word and other formats. Everything is processed locally in your browser, with no account, no server and no tracking.
+Export and print ChatGPT, Claude, Gemini, DeepSeek and Grok conversations to PDF, Markdown, Word and other formats. Everything is processed locally in your browser, with no account, no server and no tracking.
 ```
 
 (192 characters.)
@@ -40,7 +40,7 @@ Export and print ChatGPT, Claude and Gemini conversations to PDF, Markdown, Word
 ## Full description (both stores)
 
 ```
-Export your AI conversations with professional formatting - AI Chats Exporter and Printer makes it easy to save and share your conversations with ChatGPT, Claude and Gemini in multiple formats.
+Export your AI conversations with professional formatting - AI Chats Exporter and Printer makes it easy to save and share your conversations with ChatGPT, Claude, Gemini, DeepSeek and Grok in multiple formats.
 
 🎯 Key Features
 
@@ -83,12 +83,14 @@ Multi-Language Support:
 • ChatGPT (chat.openai.com, chatgpt.com) - Including code artifacts and web search results
 • Claude (claude.ai) - Including artifact contents
 • Gemini (gemini.google.com) - Full conversation export
+• DeepSeek (chat.deepseek.com) - Full conversation export
+• Grok (grok.com) - Full conversation export
 
 🔒 Privacy & Security
 
 • Local Processing - Reading the page, formatting the export, and generating the file all happen in your browser
 • No Data Collection - The extension has no backend, analytics, or telemetry. We never see, store, or receive your conversations
-• No Third Parties - The extension sends nothing to any third party. Its only network requests go to the chat provider whose page you are already on: claude.ai's own API (using your existing session) to fetch Claude conversation data, and, for PDF exports, the images already in your conversation so they can be embedded in the file. See our Privacy Policy for details.
+• No Third Parties - The extension sends nothing to any third party. Its only network requests go to the chat provider whose page you are already on: claude.ai's and grok.com's own APIs (using your existing session) to fetch Claude and Grok conversation data, and the images already in your conversation so they can be embedded in the file. See our Privacy Policy for details.
 • Open Source - Full transparency with public source code
 
 📋 How to Use
@@ -140,7 +142,7 @@ Having issues or suggestions? Visit our GitHub repository (https://github.com/nu
 ## Single purpose statement (Chrome "Single purpose" field)
 
 ```
-Export the conversation open in a ChatGPT, Claude or Gemini tab to a downloadable file (PDF, Markdown, Word and other formats), or print it. Everything the extension does serves that one purpose.
+Export the conversation open in a ChatGPT, Claude, Gemini, DeepSeek or Grok tab to a downloadable file (PDF, Markdown, Word and other formats), or print it. Everything the extension does serves that one purpose.
 ```
 
 ## Permission justifications (Chrome "Permission justification" fields)
@@ -150,10 +152,10 @@ Paste each into the field with the matching name.
 | Permission | Justification |
 |---|---|
 | `activeTab` | Lets the toolbar popup, context menu and keyboard shortcut act on the chat tab the user is looking at when they ask for an export or print. |
-| `storage` | Saves the user's preferences (last used format, language, theme, meta-info toggle) in `chrome.storage.local`, on the device only. Nothing is synced or sent anywhere. |
+| `storage` | Saves the user's preferences (last used format, language, theme, meta-info toggle) and the ids of the chats already exported in `chrome.storage.local`, on the device only. Nothing is synced or sent anywhere. |
 | `contextMenus` | Adds the right-click "Export" and "Print" entries on supported chat pages. |
 | `scripting` | Re-injects the extension's own content script into a supported chat tab that was already open when the extension was installed, updated or reloaded, so export works without a page refresh. It can only run on the hosts listed below. |
-| Host permissions: `chat.openai.com`, `chatgpt.com`, `claude.ai`, `gemini.google.com` | Needed to read the conversation on the open page, which is the extension's single purpose. On claude.ai the extension also calls Claude's own API with the user's existing session to read the chat, because the page holds only part of it. No other site is accessible. |
+| Host permissions: `chat.openai.com`, `chatgpt.com`, `claude.ai`, `gemini.google.com`, `chat.deepseek.com`, `grok.com` | Needed to read the conversations the user asks to export or print, which is the extension's single purpose. On claude.ai and grok.com the extension also calls the site's own API with the user's existing session, because the page holds only part of the chat, and to list the user's chats for "Export several chats". No other site is accessible, except the frame below. |
 | Host permission: `*.web-sandbox.oaiusercontent.com` | A ChatGPT Deep Research report renders in a sandboxed frame served from this subdomain, cross-origin from chatgpt.com. Without access the report text cannot be exported. Scoped to the `web-sandbox` subdomain only, not all of `oaiusercontent.com`. |
 | Remote code | **No, I am not using remote code.** All JavaScript ships inside the package (the PDF, Word and other exporters are bundled). No `eval`, no remotely hosted scripts or modules. |
 
@@ -192,17 +194,18 @@ Network use: the extension has no backend and no analytics. The only requests
 go to the chat site the user is already on: on claude.ai it calls
 /api/organizations and /api/organizations/<id>/chat_conversations/<id> with the
 user's own session to read the chat, and lists the user's chats from
-/api/organizations/<id>/chat_conversations for "Export several chats"; during PDF export it downloads
-images that the chat page already shows, and other formats fetch the pictures
-the user attached on claude.ai and grok.com. No remote code is loaded; there is no
+/api/organizations/<id>/chat_conversations for "Export several chats"; on
+grok.com it calls /rest/app-chat/conversations the same way for cited pages,
+diagram sources, message times and the chat list. It also downloads pictures
+the chat already shows, to put them in the file. No remote code is loaded; there is no
 eval or Function use.
 
 Permissions: activeTab, storage, contextMenus, scripting, and host access to
-chat.openai.com, chatgpt.com, claude.ai, gemini.google.com and
-*.web-sandbox.oaiusercontent.com (the sandboxed frame that holds ChatGPT Deep
+chat.openai.com, chatgpt.com, claude.ai, gemini.google.com, chat.deepseek.com,
+grok.com and *.web-sandbox.oaiusercontent.com (the sandboxed frame that holds ChatGPT Deep
 Research reports). Each is justified in the store listing.
 
-To test: log in to any of the three chat sites, open a conversation, click the
+To test: log in to any of the five chat sites, open a conversation, click the
 toolbar icon and choose a format.
 ```
 

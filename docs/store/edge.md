@@ -48,16 +48,16 @@ For the reviewers, if Edge asks for them (the draft pages had no field on 23 Dec
 
 ```
 Network use: the extension has no backend and no analytics. The only requests go to the
-chat site the user is already on: on claude.ai it calls Claude's own API with the user's
-own session to read the conversation; during PDF export it downloads images that the
-chat page already shows. No remote code is loaded.
+chat site the user is already on: on claude.ai and grok.com it calls the site's own API with
+the user's own session to read the conversation and list the chats; it also downloads images
+that the chat already shows. No remote code is loaded.
 
 Permissions: activeTab, storage, contextMenus, scripting, and host access to
-chat.openai.com, chatgpt.com, claude.ai, gemini.google.com and
+chat.openai.com, chatgpt.com, claude.ai, gemini.google.com, chat.deepseek.com, grok.com and
 *.web-sandbox.oaiusercontent.com (the sandboxed frame that holds ChatGPT Deep Research
 reports).
 
-To test: sign in to any of the three chat sites (a free account is enough), open a
+To test: sign in to any of the five chat sites (a free account is enough), open a
 conversation, click the toolbar icon, choose a format and press Save.
 ```
 
