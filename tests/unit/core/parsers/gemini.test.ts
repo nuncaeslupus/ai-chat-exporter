@@ -316,12 +316,13 @@ describe('GeminiParser', () => {
             <user-query-file-preview><button aria-label="Show the uploaded image in a lightbox">
               <img src="blob:https://gemini.google.com/a1" alt="Uploaded image preview">
             </button></user-query-file-preview>
-            <p>What is this?</p>
           </user-query-content>
           <model-response><message-content><div class="markdown"><p>A moon.</p></div></message-content></model-response>
         </div></chat-window>
       `).parse();
-      const html = result.conversation!.pairs[0]!.question.htmlContent;
+      const { content, htmlContent: html } = result.conversation!.pairs[0]!.question;
+      expect(content).toBe('Attached picture');
+      expect(result.warnings).toBeUndefined();
       expect(html).toMatch(/<img[^>]*src="blob:https:\/\/gemini\.google\.com\/a1"/);
       expect(html).not.toContain('<a ');
     });

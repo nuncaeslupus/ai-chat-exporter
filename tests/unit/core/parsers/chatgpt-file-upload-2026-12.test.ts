@@ -2,7 +2,7 @@
  * Live check 2026-12-31: pictures and files sent with a ChatGPT question sit
  * beside its message unit, and exports left them out. Fixture is synthetic.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { readFileSync } from 'fs';
 import { ChatGPTParser } from '../../../../src/core/parsers/chatgpt/parser';
@@ -46,6 +46,34 @@ describe('ChatGPT 2026-12 uploads', () => {
     ).conversation!.pairs[1]!;
     expect(question.content).toContain('yellow-cheese.webp');
     expect(question.metadata?.images).toBeUndefined();
+  });
+
+  it('embeds a loaded picture, and only names it when it cannot be drawn', () => {
+    const { document, HTMLImageElement, HTMLCanvasElement } = new JSDOM(
+      readFileSync(
+        'tests/fixtures/dom-snapshots/chatgpt/file-upload-2026-12.html',
+        'utf8'
+      ).replaceAll('data:image/png;base64,iVBORw0KGgo=', 'blob:https://chatgpt.com/x'),
+      { url: 'https://chatgpt.com/c/x' }
+    ).window;
+    Object.defineProperty(HTMLImageElement.prototype, 'complete', { value: true });
+    Object.defineProperty(HTMLImageElement.prototype, 'naturalWidth', { value: 3 });
+    const drawImage = vi.fn();
+    const getContext = vi.fn((): unknown => ({ drawImage }));
+    HTMLCanvasElement.prototype.getContext = getContext as never;
+    HTMLCanvasElement.prototype.toDataURL = () => 'data:image/png;base64,DRAWN';
+    const question = () => new ChatGPTParser(document).parse().conversation!.pairs[1]!.question;
+
+    expect(question().metadata?.images?.[0]?.src).toBe('data:image/png;base64,DRAWN');
+    expect(drawImage).toHaveBeenCalledWith(
+      document.querySelector('img[alt="yellow-cheese.webp"]'),
+      0,
+      0
+    );
+
+    getContext.mockReturnValue(null);
+    expect(question().metadata?.images).toBeUndefined();
+    expect(question().content).toContain('yellow-cheese.webp');
   });
 
   it('reads the open chat title from the sidebar while the page title is generic', () => {

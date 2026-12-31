@@ -219,7 +219,9 @@ export abstract class BaseParser implements IParser {
       const canvas = this.document.createElement('canvas');
       canvas.width = img.naturalWidth;
       canvas.height = img.naturalHeight;
-      canvas.getContext('2d')?.drawImage(img, 0, 0);
+      const context = canvas.getContext('2d');
+      if (!context) return null;
+      context.drawImage(img, 0, 0);
       return canvas.toDataURL('image/png');
     } catch {
       return null;

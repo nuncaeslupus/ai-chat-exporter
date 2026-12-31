@@ -123,7 +123,8 @@ export class GeminiParser extends BaseParser {
         const picture = doc.createElement('img');
         picture.src = image.src;
         picture.alt = getMessage('attachedPicture');
-        line.append(picture);
+        // The words too: a picture alone reads as an empty question.
+        line.append(picture, picture.alt);
       } else if (image) {
         const link = doc.createElement('a');
         link.href = image.src;
