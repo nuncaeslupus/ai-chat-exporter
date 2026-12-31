@@ -45,6 +45,9 @@ export class GeminiParser extends BaseParser {
   getTitle(): string {
     return (
       this.textOf(this.selectors.conversationTitle) ??
+      // The sidebar may not list the open chat. Since 2026-12 the page's own
+      // title names it: "My chat - Google Gemini".
+      /^(.+) - Google Gemini$/.exec(this.document.title)?.[1] ??
       getMessage('defaultConversationTitle', 'Gemini')
     );
   }
@@ -114,7 +117,15 @@ export class GeminiParser extends BaseParser {
       const line = doc.createElement('p');
       // A file's own picture is only the icon of its type.
       const image = preview.querySelector<HTMLImageElement>('img:not([src*="drive-thirdparty"])');
-      if (image) {
+      if (image?.src.startsWith('blob:')) {
+        // Just sent, before a reload: this copy can be read, and its address
+        // dies with the page, so keep the picture (seen live 2026-12-31).
+        const picture = doc.createElement('img');
+        picture.src = image.src;
+        picture.alt = getMessage('attachedPicture');
+        // The words too: a picture alone reads as an empty question.
+        line.append(picture, picture.alt);
+      } else if (image) {
         const link = doc.createElement('a');
         link.href = image.src;
         link.textContent = getMessage('attachedPicture');

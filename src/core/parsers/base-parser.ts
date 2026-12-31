@@ -209,6 +209,26 @@ export abstract class BaseParser implements IParser {
   }
 
   /**
+   * An uploaded picture is a `blob:` URL, which means nothing outside this
+   * page, so the picture itself goes into the export.
+   */
+  protected imageSource(img: HTMLImageElement): string | null {
+    if (!img.src.startsWith('blob:')) return img.src || null;
+    if (!img.complete || img.naturalWidth === 0) return null;
+    try {
+      const canvas = this.document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const context = canvas.getContext('2d');
+      if (!context) return null;
+      context.drawImage(img, 0, 0);
+      return canvas.toDataURL('image/png');
+    } catch {
+      return null;
+    }
+  }
+
+  /**
    * Extract playable media (`<video>` / `<audio>`) from a message element.
    *
    * The generated-media widgets ("Create video", "Create music") render a

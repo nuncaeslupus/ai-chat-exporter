@@ -308,6 +308,32 @@ describe('GeminiParser', () => {
       expect(alt.length).toBeLessThanOrEqual(120);
     });
 
+    it('keeps a picture sent moments ago, whose address dies with the page', () => {
+      // Structure seen live 2026-12-31; the content is invented.
+      const result = parserFor(`
+        <chat-window><div class="conversation-container">
+          <user-query-content>
+            <user-query-file-preview><button aria-label="Show the uploaded image in a lightbox">
+              <img src="blob:https://gemini.google.com/a1" alt="Uploaded image preview">
+            </button></user-query-file-preview>
+          </user-query-content>
+          <model-response><message-content><div class="markdown"><p>A moon.</p></div></message-content></model-response>
+        </div></chat-window>
+      `).parse();
+      const { content, htmlContent: html } = result.conversation!.pairs[0]!.question;
+      expect(content).toBe('Attached picture');
+      expect(result.warnings).toBeUndefined();
+      expect(html).toMatch(/<img[^>]*src="blob:https:\/\/gemini\.google\.com\/a1"/);
+      expect(html).not.toContain('<a ');
+    });
+
+    it('takes the title from the page when the sidebar does not list the chat', () => {
+      const titled = (title: string) =>
+        parserFor(`<head><title>${title}</title></head><body><chat-window></chat-window></body>`);
+      expect(titled('Moon pies - Google Gemini').getTitle()).toBe('Moon pies');
+      expect(titled('Google Gemini').getTitle()).toBe(parserFor('<p></p>').getTitle());
+    });
+
     it('returns no pairs for a document without a conversation', () => {
       const result = parserFor('<main></main>').parse();
       expect(result.conversation?.pairs).toHaveLength(0);

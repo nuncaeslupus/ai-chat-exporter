@@ -403,7 +403,52 @@ export class ChatGPTParser extends BaseParser {
    */
   private extractUserMessageFromTurn(turn: Element, config: ParserConfig): Message | null {
     const messageElement = turn.querySelector(this.selectors.userMessage);
-    return this.extractUserMessage(messageElement ?? turn, config);
+    const message = this.extractUserMessage(messageElement ?? turn, config);
+    return this.withAttachments(message, turn, config);
+  }
+
+  /**
+   * Add the pictures and files sent with a question. They are drawn beside the
+   * question's own unit, so reading the unit alone drops them, and a question
+   * that is only a picture reads as an empty one (seen live 2026-12-31).
+   */
+  private withAttachments(
+    message: Message | null,
+    turn: Element,
+    config: ParserConfig
+  ): Message | null {
+    const { userTurnBlock, attachment } = this.selectors.custom;
+    const images: { src: string; alt?: string }[] = [];
+    const files: string[] = [];
+    turn
+      .closest(userTurnBlock)
+      ?.querySelectorAll(attachment)
+      .forEach((button) => {
+        if (turn.contains(button)) return;
+        const name = button.getAttribute('aria-label')?.trim();
+        const img = button.querySelector('img');
+        const src = img && this.imageSource(img);
+        if (src) images.push({ src, ...(name ? { alt: name } : {}) });
+        else if (name) files.push(name);
+      });
+    if (images.length === 0 && files.length === 0) return message;
+
+    const result = message ?? this.createMessage('user', '');
+    if (files.length > 0) {
+      const note = this.document.createElement('p');
+      note.textContent = `[${getMessage('attachedFiles', files.join(', '))}]`;
+      // Without HTML of its own the question is drawn from `content`, which has the note.
+      if (config.preserveHtml && result.htmlContent) result.htmlContent += note.outerHTML;
+      result.content = [result.content, note.textContent].filter(Boolean).join('\n\n');
+    }
+    if (images.length > 0) {
+      result.content ||= uploadedImagesNote(images);
+      result.metadata = {
+        ...result.metadata,
+        images: [...(result.metadata?.images ?? []), ...images],
+      };
+    }
+    return result;
   }
 
   /**

@@ -176,24 +176,6 @@ export class DeepSeekParser extends BaseParser {
     return message;
   }
 
-  /**
-   * An uploaded picture is a `blob:` URL, which means nothing outside this
-   * page, so the picture itself goes into the export.
-   */
-  private imageSource(img: HTMLImageElement): string | null {
-    if (!img.src.startsWith('blob:')) return img.src || null;
-    if (!img.complete || img.naturalWidth === 0) return null;
-    try {
-      const canvas = this.document.createElement('canvas');
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
-      canvas.getContext('2d')?.drawImage(img, 0, 0);
-      return canvas.toDataURL('image/png');
-    } catch {
-      return null;
-    }
-  }
-
   private fillAnswer(answer: Message, element: Element, config: ParserConfig): void {
     const parts = [...element.querySelectorAll(this.selectors.messageContent)].map((el) =>
       this.extractContent(el, config.preserveHtml)
