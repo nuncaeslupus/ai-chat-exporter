@@ -39,7 +39,8 @@ export const CHATGPT_SELECTORS = {
   messageContent: '[data-markdown-text-style], .markdown.prose, .whitespace-pre-wrap',
 
   // Conversation title in sidebar (active conversation)
-  conversationTitle: 'a[data-active=""] .truncate span',
+  // 2026-12: the row is marked `aria-current` and its text is `data-thread-title`
+  conversationTitle: 'a[aria-current="page"] [data-thread-title], a[data-active=""] .truncate span',
 
   // Model indicator (attribute on assistant messages). The 2026-11 app shell
   // exposes no model attribute at all, so this is pre-rebuild only and
@@ -75,6 +76,12 @@ export const CHATGPT_SELECTORS = {
     // User message content specifically
     userMessageContent:
       '[data-user-message-bubble] .whitespace-pre-wrap, .user-message-bubble-color .whitespace-pre-wrap',
+    // The question's outer block (2026-12): what was attached to a question
+    // sits in here BESIDE its unit, not inside it.
+    userTurnBlock: '[data-chatgpt-search-unit-key$=":user"]',
+    // One attached picture (a button around an <img>) or file (an empty button
+    // over a card). Both carry the file name as their label.
+    attachment: 'button[aria-label]',
     // Assistant message content specifically
     assistantMessageContent: '[data-markdown-text-style], .markdown.prose',
     // Message ID attribute. ponytail: pre-rebuild spelling only. The 2026-11
@@ -120,7 +127,7 @@ export const CHATGPT_SELECTORS = {
       'a[data-active="true"] .truncate span, nav a[href*="/c/"] .truncate span',
     // Title text inside a sidebar conversation link (the link itself is matched
     // by href, built from the conversation id in the URL)
-    conversationTitleText: '.truncate span',
+    conversationTitleText: '[data-thread-title], .truncate span',
     // Canvas / textdoc turn container
     canvasContainer: '[id^="textdoc-message-"]',
     // Canvas editable content, inside the canvas container

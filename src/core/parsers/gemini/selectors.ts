@@ -23,11 +23,11 @@ export const GEMINI_SELECTORS: SelectorSet = {
   // sources and the action bar, none of which belong in an export.
   messageContent: 'message-content .markdown',
   // The top bar no longer carries the conversation name (its `center-section`
-  // is empty), so the sidebar entry for the OPEN conversation is the only place
-  // the title still exists. `aria-current="page"` is what marks it — the one
+  // is empty), so the sidebar entry for the OPEN conversation is the best place
+  // to read the title. `aria-current="page"` is what marks it — the one
   // semantic marker in the sidebar, and the only occurrence in the whole page.
-  // `document.title` is not a second source: Gemini leaves it as the bare app
-  // name, and neither live capture even keeps `<head>` to check against.
+  // `document.title` was the bare app name until 2026-12; it now carries the
+  // chat's name too, and GeminiParser.getTitle falls back to it.
   conversationTitle:
     'gem-nav-list-item[data-test-id="conversation"] a[aria-current="page"] .title-text',
   // `bard-mode-switcher` moved out of the top bar into the composer, and it is

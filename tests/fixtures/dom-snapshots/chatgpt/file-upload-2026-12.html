@@ -1,0 +1,103 @@
+<!doctype html>
+<!--
+  ChatGPT questions with an uploaded picture and file, as shipped 2026-12-31.
+
+  SYNTHETIC, not a capture: hand-written from the structure observed on a live
+  chatgpt.com page, with invented content.
+  Attachments sit BESIDE the question's `data-content-search-unit-key` unit,
+  inside an outer `data-chatgpt-search-unit-key` block. A picture is a button
+  around an <img> (a `blob:` address live), a file is an empty labelled button
+  over a card. A question that is only a picture has no bubble at all.
+-->
+<html lang="en">
+  <head>
+    <title>ChatGPT</title>
+  </head>
+  <body>
+    <nav>
+      <a href="/c/other"><span data-thread-title="">Older chat</span></a>
+      <a href="/c/x" aria-current="page"><span data-thread-title="">Moon and teapot</span></a>
+    </nav>
+    <main>
+      <div data-turn-key="t0">
+        <div>
+          <h4 data-conversation-role="user"><span>You said:</span></h4>
+          <div data-chatgpt-search-unit-key="t0:0:user">
+            <div>
+              <button type="button" aria-label="purple-moon.webp" aria-haspopup="dialog">
+                <img alt="purple-moon.webp" src="data:image/png;base64,iVBORw0KGgo=" />
+              </button>
+            </div>
+            <div>
+              <span>
+                <button type="button" aria-label="teapot-rules.txt"></button>
+                <span
+                  ><span></span
+                  ><span><span>teapot-rules.txt</span><span>Document</span></span></span
+                >
+              </span>
+            </div>
+            <div data-content-search-unit-key="t0:0:user">
+              <div>
+                <div data-user-message-bubble="true">
+                  <div class="whitespace-pre-wrap">Describe the picture and the rules.</div>
+                </div>
+                <div data-markdown-copy="contents">
+                  <button type="button" aria-label="Copy message"></button>
+                  <button type="button" aria-label="Edit message"></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div
+            data-content-search-unit-key="t0:2:assistant"
+            data-chatgpt-search-unit-key="t0:2:assistant"
+          >
+            <h4 data-conversation-role="assistant"><span>ChatGPT said:</span></h4>
+            <div data-chatgpt-selection-message-id="a0">
+              <div data-markdown-text-style="assistant-message">
+                <p>
+                  <span>Always wear a hat.</span
+                  ><span role="button" tabindex="0" aria-haspopup="dialog"
+                    ><div><span>teapot-rules.txt</span></div></span
+                  >
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-turn-key="t1">
+        <div>
+          <h4 data-conversation-role="user"><span>You said:</span></h4>
+          <div data-chatgpt-search-unit-key="t1:0:user">
+            <div>
+              <button type="button" aria-label="yellow-cheese.webp" aria-haspopup="dialog">
+                <img alt="yellow-cheese.webp" src="data:image/png;base64,iVBORw0KGgo=" />
+              </button>
+            </div>
+            <div data-content-search-unit-key="t1:0:user">
+              <div>
+                <div data-markdown-copy="contents">
+                  <button type="button" aria-label="Edit message"></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div
+            data-content-search-unit-key="t1:2:assistant"
+            data-chatgpt-search-unit-key="t1:2:assistant"
+          >
+            <div data-chatgpt-selection-message-id="a1">
+              <div data-markdown-text-style="assistant-message"><p>A square of cheese.</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

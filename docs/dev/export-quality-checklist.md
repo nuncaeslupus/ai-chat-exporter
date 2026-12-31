@@ -56,7 +56,8 @@ Keep one synthetic fixture per type. Missing types are work to do.
 | ChatGPT  | image generation, image-only reply (2026-12)                                              | yes     |
 | ChatGPT  | project chat (same DOM as a normal chat, /g/g-p-…/c/… URL)                                | yes     |
 | ChatGPT  | edited question (2026-12: "See versions" button, only the current version in the DOM)     | yes     |
-| ChatGPT  | Space pages, file upload, shared link                                                     | **no**  |
+| ChatGPT  | uploaded picture and file, question that is only a picture (2026-12)                      | yes     |
+| ChatGPT  | Space pages, shared link                                                                  | **no**  |
 | ChatGPT  | built-in browser and cloud-file edits in chat (Chat + Work merged, 2026-12-14)            | **no**  |
 | ChatGPT  | voice turns with video / screen sharing (Live 1.2, 2026-12-18)                            | **no**  |
 | ChatGPT  | generated sound: effects, music, speech in Work (paid plans, 2026-12-23)                  | **no**  |
@@ -71,7 +72,8 @@ Keep one synthetic fixture per type. Missing types are work to do.
 | Gemini   | plain chat, table, deep research, aria-hidden question (2026-12)                          | yes     |
 | Gemini   | image generation (2026-12)                                                                | yes     |
 | Gemini   | canvas (2026-12; content only when left in Code view)                                     | yes     |
-| Gemini   | Skills (formerly Gems), Notebooks, file upload, shared link                               | **no**  |
+| Gemini   | uploaded picture and file (2026-12)                                                       | yes     |
+| Gemini   | Skills (formerly Gems), Notebooks, shared link                                            | **no**  |
 | Gemini   | Gemini Live voice turns inside a chat (2026-12)                                           | **no**  |
 | Gemini   | Tasks handed off from a chat (Spark merged into chat, Chat/Task switch, 2026-12)          | **no**  |
 | DeepSeek | formatting, code, diagram, formulas, web search, attached file and picture (2026-12)      | yes     |
