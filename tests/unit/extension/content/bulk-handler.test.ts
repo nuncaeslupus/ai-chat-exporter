@@ -1,6 +1,7 @@
 /** What the chat page answers to the several-chats page. All chats are invented. */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
+  BUSY_PAUSE_MS,
   answerBulkMessage,
   type ReadPipeline,
 } from '../../../../src/extension/content/bulk-handler';
@@ -360,6 +361,61 @@ describe('export_chat_file', () => {
     );
     await vi.runAllTimersAsync();
     await failure;
+  });
+
+  describe('when the messages never come', () => {
+    let refused: { name: string; responseStatus: number }[] = [];
+
+    beforeEach(() => {
+      pairs = [];
+      refused = [];
+      vi.stubGlobal(
+        'PerformanceObserver',
+        class {
+          observe = vi.fn();
+          disconnect = vi.fn();
+          takeRecords = (): typeof refused => refused;
+        }
+      );
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    async function expectPause(): Promise<void> {
+      const failure = expect(answerBulkMessage(message, detect, pipeline)).rejects.toThrow(
+        'errorSiteBusy'
+      );
+      let settled = false;
+      void failure.then(() => (settled = true));
+      await vi.advanceTimersByTimeAsync(READY_TIMEOUT_MS + BUSY_PAUSE_MS / 2);
+      expect(settled).toBe(false);
+      expect(panel()?.querySelector('.main')?.textContent).toMatch(/3\d|bulkPausing/);
+      await vi.advanceTimersByTimeAsync(BUSY_PAUSE_MS / 2 + 1000);
+      await failure;
+    }
+
+    it('counts down a minute when the site refused a request', async () => {
+      refused = [{ name: 'https://chatgpt.com/backend-api/x', responseStatus: 429 }];
+      await expectPause();
+    });
+
+    it('counts down a minute when the chat is still opening', async () => {
+      document.body.innerHTML = '<div role="status" data-thread-opening-pending=""></div>';
+      await expectPause();
+    });
+
+    it('fails at once when only another site refused, or a request failed otherwise', async () => {
+      refused = [
+        { name: 'https://chatgpt.com.example.com/x', responseStatus: 429 },
+        { name: 'https://chatgpt.com/backend-api/x', responseStatus: 404 },
+      ];
+      const failure = expect(answerBulkMessage(message, detect, pipeline)).rejects.toThrow(
+        'errorChatNotLoaded'
+      );
+      await vi.advanceTimersByTimeAsync(READY_TIMEOUT_MS + 1000);
+      await failure;
+    });
   });
 
   it('fails when the user opens another chat while it is paused', async () => {

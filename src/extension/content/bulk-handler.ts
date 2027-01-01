@@ -19,12 +19,23 @@ import { offer } from '../../shared/transfer';
 import type { ReadChat } from '../build-file';
 import { hideBulkPanel, showBulkPanel, updateBulkPanel } from './bulk-panel';
 import { readChatList } from './chat-list';
-import { showsChat, waitForChat, whenVisible } from './chat-ready';
+import { showsChat, waitForChat, watchForBusySite, whenVisible } from './chat-ready';
 
 export type ReadPipeline = (format: ExportFormat, title: string) => Promise<ReadChat>;
 
 /** How often to check that the tab still shows the chat being read. */
 const ADDRESS_POLL_MS = 200;
+/** ChatGPT asked for waits of 1 to 55 s (live 2027-01-01); the page cannot read which. */
+export const BUSY_PAUSE_MS = 60_000;
+
+/** Count down in the panel. By the clock: a hidden tab's timers run late. */
+async function pauseForBusySite(): Promise<void> {
+  const end = Date.now() + BUSY_PAUSE_MS;
+  for (let left = BUSY_PAUSE_MS; left > 0; left = end - Date.now()) {
+    updateBulkPanel(getMessage('bulkPausing', String(Math.ceil(left / 1000))));
+    await new Promise((resolve) => setTimeout(resolve, Math.min(left, 1000)));
+  }
+}
 
 /** Read the chat this tab shows; the several-chats page collects it and builds the file. */
 async function readChatFile(
@@ -44,8 +55,16 @@ async function readChatFile(
     }
   );
 
-  if (!(await waitForChat(message.chatId, detect))) {
-    throw new Error(ERROR_KEYS.CHAT_NOT_LOADED);
+  const site = watchForBusySite();
+  try {
+    if (!(await waitForChat(message.chatId, detect))) {
+      if (!site.isBusy()) throw new Error(ERROR_KEYS.CHAT_NOT_LOADED);
+      // Waited out here, where the user is looking; the run then opens it again.
+      await pauseForBusySite();
+      throw new Error(ERROR_KEYS.SITE_BUSY);
+    }
+  } finally {
+    site.stop();
   }
 
   // The site switches chats without a page load, so a click in the sidebar would

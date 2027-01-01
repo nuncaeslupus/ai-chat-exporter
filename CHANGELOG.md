@@ -12,6 +12,7 @@ All notable changes to AI Chats Exporter and Printer are recorded here.
 
 ### Fixed
 
+- **Exporting many ChatGPT chats no longer leaves most of them out.** ChatGPT stops opening chats for a while after many in a row. The export now waits a minute, with a countdown, and opens the same chat again.
 - **Pictures you send to ChatGPT are kept**, and attached files are listed by name. A question that was only a picture no longer comes out empty.
 - Gemini chats keep their title when the sidebar does not list them, and a picture you have just sent is no longer a dead link.
 

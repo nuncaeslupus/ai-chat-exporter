@@ -933,6 +933,14 @@
     "message": "只有聊天标签页在前台时，列表才会加载。",
     "description": "Several-chats page, after \"Reading your chat list\""
   },
+  "bulkPausing": {
+    "message": "网站需要暂停一下，$1 秒后重试",
+    "description": "Panel while an export of several chats waits because the site refuses to open more. $1 = seconds left"
+  },
+  "errorSiteBusy": {
+    "message": "网站暂时不再打开聊天。请过几分钟再试。",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
   "errorChatNotLoaded": {
     "message": "聊天未能加载完成。",
     "description": "Several-chats page: reason why one chat was not exported"

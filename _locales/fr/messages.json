@@ -933,6 +933,14 @@
     "message": "La liste ne se charge que lorsque l'onglet de la discussion est au premier plan.",
     "description": "Several-chats page, after \"Reading your chat list\""
   },
+  "bulkPausing": {
+    "message": "Le site a besoin d'une pause. Nouvel essai dans $1 s",
+    "description": "Panel while an export of several chats waits because the site refuses to open more. $1 = seconds left"
+  },
+  "errorSiteBusy": {
+    "message": "Le site n'ouvre plus de chats. Réessayez dans quelques minutes.",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
   "errorChatNotLoaded": {
     "message": "La discussion n'a pas fini de se charger.",
     "description": "Several-chats page: reason why one chat was not exported"

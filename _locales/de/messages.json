@@ -933,6 +933,14 @@
     "message": "Die Liste lädt nur, solange der Chat-Tab im Vordergrund ist.",
     "description": "Several-chats page, after \"Reading your chat list\""
   },
+  "bulkPausing": {
+    "message": "Die Website braucht eine Pause. Neuer Versuch in $1 s",
+    "description": "Panel while an export of several chats waits because the site refuses to open more. $1 = seconds left"
+  },
+  "errorSiteBusy": {
+    "message": "Die Website öffnet keine Chats mehr. Versuche es in ein paar Minuten erneut.",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
   "errorChatNotLoaded": {
     "message": "Der Chat wurde nicht vollständig geladen.",
     "description": "Several-chats page: reason why one chat was not exported"

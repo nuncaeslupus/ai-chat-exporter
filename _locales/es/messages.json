@@ -933,6 +933,14 @@
     "message": "La lista solo se carga mientras la pestaña del chat está delante.",
     "description": "Several-chats page, after \"Reading your chat list\""
   },
+  "bulkPausing": {
+    "message": "El sitio necesita una pausa. Nuevo intento en $1 s",
+    "description": "Panel while an export of several chats waits because the site refuses to open more. $1 = seconds left"
+  },
+  "errorSiteBusy": {
+    "message": "El sitio dejó de abrir chats. Inténtalo de nuevo en unos minutos.",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
   "errorChatNotLoaded": {
     "message": "El chat no terminó de cargarse.",
     "description": "Several-chats page: reason why one chat was not exported"

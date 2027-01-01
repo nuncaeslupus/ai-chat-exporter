@@ -933,6 +933,14 @@
     "message": "只有聊天分頁在最前面時，清單才會載入。",
     "description": "Several-chats page, after \"Reading your chat list\""
   },
+  "bulkPausing": {
+    "message": "網站需要暫停一下，$1 秒後重試",
+    "description": "Panel while an export of several chats waits because the site refuses to open more. $1 = seconds left"
+  },
+  "errorSiteBusy": {
+    "message": "網站暫時不再開啟聊天。請過幾分鐘再試。",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
   "errorChatNotLoaded": {
     "message": "聊天未能載入完成。",
     "description": "Several-chats page: reason why one chat was not exported"

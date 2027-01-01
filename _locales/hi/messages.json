@@ -933,6 +933,14 @@
     "message": "सूची तभी लोड होती है जब चैट वाला टैब सामने हो।",
     "description": "Several-chats page, after \"Reading your chat list\""
   },
+  "bulkPausing": {
+    "message": "साइट को थोड़ा विराम चाहिए। $1 सेकंड में फिर कोशिश होगी",
+    "description": "Panel while an export of several chats waits because the site refuses to open more. $1 = seconds left"
+  },
+  "errorSiteBusy": {
+    "message": "साइट ने चैट खोलना बंद कर दिया। कुछ मिनट बाद फिर कोशिश करें।",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
   "errorChatNotLoaded": {
     "message": "चैट पूरी तरह लोड नहीं हुई।",
     "description": "Several-chats page: reason why one chat was not exported"

@@ -933,6 +933,14 @@
     "message": "Danh sách chỉ tải khi thẻ trò chuyện đang ở phía trước.",
     "description": "Several-chats page, after \"Reading your chat list\""
   },
+  "bulkPausing": {
+    "message": "Trang web cần tạm nghỉ. Thử lại sau $1 giây",
+    "description": "Panel while an export of several chats waits because the site refuses to open more. $1 = seconds left"
+  },
+  "errorSiteBusy": {
+    "message": "Trang web đã ngừng mở các đoạn chat. Hãy thử lại sau vài phút.",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
   "errorChatNotLoaded": {
     "message": "Cuộc trò chuyện chưa tải xong.",
     "description": "Several-chats page: reason why one chat was not exported"
