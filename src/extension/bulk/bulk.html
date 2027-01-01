@@ -54,6 +54,18 @@
       <p id="dialog-text"></p>
       <progress id="dialog-progress" value="0"></progress>
       <div id="dialog-lists"></div>
+      <div class="rate-card" id="rate-line" hidden>
+        <p class="rate-text" data-i18n="ratePrompt">Useful? A rating helps others find it.</p>
+        <button type="button" class="rate-dismiss" id="rate-dismiss" data-i18n-label="rateDismiss">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M3 3l6 6M9 3 3 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <a class="rate-link" id="rate-link" data-rate-link target="_blank" rel="noopener">
+          <span aria-hidden="true">★</span>
+          <span data-i18n="rateAction">Rate it</span>
+        </a>
+      </div>
       <div class="dialog-buttons" id="dialog-buttons"></div>
     </dialog>
     <script type="module" src="bulk.js"></script>

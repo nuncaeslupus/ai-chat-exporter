@@ -695,7 +695,7 @@
   },
   "ratePrompt": {
     "message": "유용했나요? 평가해 주시면 다른 사람들이 찾는 데 도움이 됩니다.",
-    "description": "Rating ask shown after a few exports, in place of the privacy line"
+    "description": "Rating ask shown after an export, from the second one on"
   },
   "rateAction": {
     "message": "평가하기",
@@ -703,7 +703,7 @@
   },
   "rateDismiss": {
     "message": "닫기",
-    "description": "Accessible label of the button that dismisses the rating ask for good"
+    "description": "Accessible label of the button that closes the rating ask"
   },
   "footerRate": {
     "message": "평가하기",

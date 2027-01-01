@@ -695,7 +695,7 @@
   },
   "ratePrompt": {
     "message": "Hữu ích chứ? Đánh giá sẽ giúp người khác tìm thấy tiện ích.",
-    "description": "Rating ask shown after a few exports, in place of the privacy line"
+    "description": "Rating ask shown after an export, from the second one on"
   },
   "rateAction": {
     "message": "Đánh giá",
@@ -703,7 +703,7 @@
   },
   "rateDismiss": {
     "message": "Đóng",
-    "description": "Accessible label of the button that dismisses the rating ask for good"
+    "description": "Accessible label of the button that closes the rating ask"
   },
   "footerRate": {
     "message": "Đánh giá chúng tôi",

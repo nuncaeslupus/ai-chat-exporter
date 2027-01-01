@@ -1,8 +1,8 @@
 /**
  * Rating ask: the right store per browser, never before a few exports, and
- * never again once rated or dismissed.
+ * never again once rated or dismissed twice.
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import {
@@ -10,7 +10,9 @@ import {
   EDGE_LISTING_URL,
   FIREFOX_REVIEW_URL,
   RATE_PROMPT_KEY,
+  RATE_PROMPT_SNOOZE_MS,
   RATE_PROMPT_THRESHOLD,
+  dismissRatePrompt,
   finishRatePrompt,
   getRatePromptState,
   recordSuccessfulExport,
@@ -60,6 +62,10 @@ describe('reviewUrl', () => {
 });
 
 describe('rate prompt state', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('stays hidden on a fresh install', async () => {
     expect(shouldShowRatePrompt(await getRatePromptState())).toBe(false);
   });
@@ -71,7 +77,25 @@ describe('rate prompt state', () => {
     expect(shouldShowRatePrompt(await getRatePromptState())).toBe(true);
   });
 
-  it('never shows again once rated or dismissed', async () => {
+  it('asks once more two weeks after the first dismissal, and never after the second', async () => {
+    vi.useFakeTimers();
+    for (let i = 0; i < RATE_PROMPT_THRESHOLD; i++) await recordSuccessfulExport();
+    await dismissRatePrompt();
+    await recordSuccessfulExport();
+    vi.advanceTimersByTime(RATE_PROMPT_SNOOZE_MS - 1);
+    expect(shouldShowRatePrompt(await getRatePromptState())).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(shouldShowRatePrompt(await getRatePromptState())).toBe(true);
+    await dismissRatePrompt();
+    vi.advanceTimersByTime(10 * RATE_PROMPT_SNOOZE_MS);
+    expect(shouldShowRatePrompt(await getRatePromptState())).toBe(false);
+  });
+
+  it('never asks on the first export', () => {
+    expect(RATE_PROMPT_THRESHOLD).toBeGreaterThan(1);
+  });
+
+  it('never shows again once rated', async () => {
     for (let i = 0; i < RATE_PROMPT_THRESHOLD; i++) await recordSuccessfulExport();
     await finishRatePrompt();
     await recordSuccessfulExport();

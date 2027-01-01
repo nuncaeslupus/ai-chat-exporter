@@ -695,7 +695,7 @@
   },
   "ratePrompt": {
     "message": "İşinize yaradı mı? Bir puan, başkalarının bulmasına yardımcı olur.",
-    "description": "Rating ask shown after a few exports, in place of the privacy line"
+    "description": "Rating ask shown after an export, from the second one on"
   },
   "rateAction": {
     "message": "Puan ver",
@@ -703,7 +703,7 @@
   },
   "rateDismiss": {
     "message": "Kapat",
-    "description": "Accessible label of the button that dismisses the rating ask for good"
+    "description": "Accessible label of the button that closes the rating ask"
   },
   "footerRate": {
     "message": "Bizi puanlayın",

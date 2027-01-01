@@ -905,17 +905,19 @@ body {
   background: var(--color-accent-wash);
 }
 
-/* Rating ask on the Saved screen, after a few exports. */
+/* Rating ask on the Saved screen, after a couple of exports. */
 .rate-card {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 8px;
+  gap: 10px 8px;
+  width: 100%;
   margin-top: 6px;
-  padding: 10px 12px;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--color-warning-stroke);
   border-radius: var(--radius-lg);
   background: var(--color-warning-surface);
   color: var(--color-warning-text);
-  font-size: var(--text-xs);
   text-align: left;
 }
 
@@ -923,9 +925,34 @@ body {
   display: none;
 }
 
+/* The popup's height is fixed: the tick makes room for the card. */
+#state-saved:has(.rate-card:not([hidden])) .state-circle {
+  display: none;
+}
+
+.rate-text {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
 .rate-link {
-  font-size: var(--text-3xl);
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  border-radius: var(--radius-lg);
+  background: var(--color-warning-action);
+  color: var(--color-warning-surface);
+  font-size: var(--text-lg);
+  font-weight: 700;
   text-decoration: none;
+}
+
+.rate-link:hover {
+  background: var(--color-warning-text);
 }
 
 .rate-dismiss {

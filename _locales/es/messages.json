@@ -695,15 +695,15 @@
   },
   "ratePrompt": {
     "message": "¿Te resulta útil? Una valoración ayuda a otros a encontrarla.",
-    "description": "Rating ask shown after a few exports, in place of the privacy line"
+    "description": "Rating ask shown after an export, from the second one on"
   },
   "rateAction": {
-    "message": "Valóralo",
+    "message": "Valórala",
     "description": "Link to the store review page in the rating ask"
   },
   "rateDismiss": {
     "message": "Descartar",
-    "description": "Accessible label of the button that dismisses the rating ask for good"
+    "description": "Accessible label of the button that closes the rating ask"
   },
   "footerRate": {
     "message": "Valóranos",

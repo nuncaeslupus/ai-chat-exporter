@@ -12,6 +12,10 @@
   --hover: light-dark(#edf3f0, #182421);
   --line: light-dark(#e2e9e5, #293833);
   --field-line: light-dark(#87948f, #6d7f78);
+  --ask: light-dark(#fdf4e7, #2a2114);
+  --ask-line: light-dark(#b07a0f, #e0a93c);
+  --ask-text: light-dark(#6b4a05, #f5dfae);
+  --ask-action: light-dark(#8b6725, #e6c37e);
 }
 
 :root[data-theme='light'] {
@@ -384,6 +388,53 @@ progress {
   width: 100%;
   height: 10px;
   accent-color: var(--accent);
+}
+
+/* Rating ask once a ZIP is saved: the popup's card, same ambers. */
+.rate-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px 8px;
+  margin-top: 16px;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--ask-line);
+  border-radius: 10px;
+  background: var(--ask);
+  color: var(--ask-text);
+}
+
+.rate-card .rate-text {
+  margin: 0;
+  color: inherit;
+  font-weight: 600;
+}
+
+.rate-dismiss {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+}
+
+.rate-link {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--ask-action);
+  color: var(--ask);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.rate-link:hover {
+  background: var(--ask-text);
 }
 
 .dialog-buttons {
