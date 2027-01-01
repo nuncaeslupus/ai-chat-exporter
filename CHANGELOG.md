@@ -12,7 +12,7 @@ All notable changes to AI Chats Exporter and Printer are recorded here.
 
 ### Fixed
 
-- **Pictures and files you send to ChatGPT are kept.** Pictures go inside the export and files are named. A question that was only a picture no longer comes out empty.
+- **Pictures you send to ChatGPT are kept**, and attached files are listed by name. A question that was only a picture no longer comes out empty.
 - Gemini chats keep their title when the sidebar does not list them, and a picture you have just sent is no longer a dead link.
 
 ## [1.6.0] — 2026-12-26
