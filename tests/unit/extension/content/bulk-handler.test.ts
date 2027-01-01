@@ -364,7 +364,7 @@ describe('export_chat_file', () => {
   });
 
   describe('when the messages never come', () => {
-    let refused: { name: string; responseStatus: number }[] = [];
+    let refused: { name: string; responseStatus: number; startTime: number }[] = [];
 
     beforeEach(() => {
       pairs = [];
@@ -396,7 +396,7 @@ describe('export_chat_file', () => {
     }
 
     it('counts down a minute when the site refused a request', async () => {
-      refused = [{ name: 'https://chatgpt.com/backend-api/x', responseStatus: 429 }];
+      refused = [{ name: 'https://chatgpt.com/backend-api/x', responseStatus: 429, startTime: 5 }];
       await expectPause();
     });
 
@@ -405,10 +405,25 @@ describe('export_chat_file', () => {
       await expectPause();
     });
 
+    it.each([
+      ['during the read', 1, 'warningParserContentUnreadable'],
+      ['before it', -1, undefined],
+    ])('warns only about a request refused %s', async (_, offset, warning) => {
+      pairs = [createTestQAPair(0, 'Where?', 'Kyoto')];
+      pipeline.mockImplementationOnce(() => {
+        const startTime = performance.now() + offset;
+        refused = [{ name: 'https://chatgpt.com/backend-api/x', responseStatus: 429, startTime }];
+        return Promise.resolve({ conversation: read.conversation, pairs });
+      });
+      const answer = answerBulkMessage(message, detect, pipeline);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect((await collect<ReadChat>(1, (await answer).data as string)).warning).toBe(warning);
+    });
+
     it('fails at once when only another site refused, or a request failed otherwise', async () => {
       refused = [
-        { name: 'https://chatgpt.com.example.com/x', responseStatus: 429 },
-        { name: 'https://chatgpt.com/backend-api/x', responseStatus: 404 },
+        { name: 'https://chatgpt.com.example.com/x', responseStatus: 429, startTime: 5 },
+        { name: 'https://chatgpt.com/backend-api/x', responseStatus: 404, startTime: 5 },
       ];
       const failure = expect(answerBulkMessage(message, detect, pipeline)).rejects.toThrow(
         'errorChatNotLoaded'

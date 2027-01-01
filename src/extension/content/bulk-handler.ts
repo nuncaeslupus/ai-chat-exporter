@@ -12,7 +12,7 @@ import {
   type ExportChatFileMessage,
 } from '../../shared/bulk';
 import { platformForUrl } from '../../shared/sites';
-import { ERROR_KEYS, MESSAGE_TYPES } from '../../shared/constants';
+import { ERROR_KEYS, MESSAGE_TYPES, WARNING_KEYS } from '../../shared/constants';
 import { getMessage } from '../../shared/i18n';
 import type { MessageResponse } from '../../shared/messages';
 import { offer } from '../../shared/transfer';
@@ -63,10 +63,25 @@ async function readChatFile(
       await pauseForBusySite();
       throw new Error(ERROR_KEYS.SITE_BUSY);
     }
+    return await readOneChat(message, async (format, title) => {
+      const start = performance.now();
+      const chat = await readChat(format, title);
+      // Older messages are asked for during the read. Refused, they are missing
+      // from the file, and nothing on the page says so.
+      return site.refusedSince(start)
+        ? { ...chat, warning: chat.warning ?? WARNING_KEYS.PARSER_CONTENT }
+        : chat;
+    });
   } finally {
     site.stop();
   }
+}
 
+/** Read the loaded chat; fails when the tab shows another one meanwhile. */
+async function readOneChat(
+  message: ExportChatFileMessage,
+  readChat: ReadPipeline
+): Promise<MessageResponse<string>> {
   // The site switches chats without a page load, so a click in the sidebar would
   // put another chat's messages under this title. Going back does not undo it.
   let changed = false;

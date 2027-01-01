@@ -72,15 +72,21 @@ export async function waitForChat(
  */
 export function watchForBusySite(doc: Document = document): {
   isBusy: () => boolean;
+  /** Whether a request made after `time` (as `performance.now()`) was refused. */
+  refusedSince: (time: number) => boolean;
   stop: () => void;
 } {
-  let refused = false;
+  /** When the last refused request was made. */
+  let refusedAt = -1;
   const note = (entries: PerformanceEntryList): void => {
-    refused ||= entries.some(
-      (entry) =>
+    for (const entry of entries) {
+      if (
         (entry as PerformanceResourceTiming).responseStatus === 429 &&
         entry.name.startsWith(`${window.location.origin}/`)
-    );
+      ) {
+        refusedAt = Math.max(refusedAt, entry.startTime);
+      }
+    }
   };
   const observer = new PerformanceObserver((list) => {
     note(list.getEntries());
@@ -89,7 +95,11 @@ export function watchForBusySite(doc: Document = document): {
   return {
     isBusy: () => {
       note(observer.takeRecords());
-      return refused || doc.querySelector(CHATGPT_SELECTORS.custom.threadOpening) !== null;
+      return refusedAt >= 0 || doc.querySelector(CHATGPT_SELECTORS.custom.threadOpening) !== null;
+    },
+    refusedSince: (time) => {
+      note(observer.takeRecords());
+      return refusedAt >= time;
     },
     stop: () => {
       observer.disconnect();
