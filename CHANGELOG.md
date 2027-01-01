@@ -4,9 +4,16 @@ All notable changes to AI Chats Exporter and Printer are recorded here.
 
 ## [Unreleased]
 
+## [1.6.1] — 2027-01-01
+
 ### Changed
 
 - The rating ask is easier to see: a card with a button, from your second export on, also after exporting several chats. Closing it puts it off for two weeks; closing it again ends it for good.
+
+### Fixed
+
+- **Pictures you send to ChatGPT are kept**, and attached files are listed by name. A question that was only a picture no longer comes out empty.
+- Gemini chats keep their title when the sidebar does not list them, and a picture you have just sent is no longer a dead link.
 
 ## [1.6.0] — 2026-12-26
 
