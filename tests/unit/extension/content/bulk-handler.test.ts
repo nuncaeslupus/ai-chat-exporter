@@ -420,6 +420,26 @@ describe('export_chat_file', () => {
       expect((await collect<ReadChat>(1, (await answer).data as string)).warning).toBe(warning);
     });
 
+    it('keeps the warning when the chat is read again after the tab was hidden', async () => {
+      pairs = [createTestQAPair(0, 'Where?', 'Kyoto')];
+      const clean: ReadChat = { conversation: read.conversation, pairs };
+      pipeline.mockResolvedValue(clean);
+      pipeline.mockImplementationOnce(async () => {
+        const startTime = performance.now() + 1;
+        refused = [{ name: 'https://chatgpt.com/backend-api/x', responseStatus: 429, startTime }];
+        setHidden(true);
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        setHidden(false);
+        return clean;
+      });
+      pipeline.mockClear();
+      const answer = answerBulkMessage(message, detect, pipeline);
+      await vi.advanceTimersByTimeAsync(10_000);
+      const chat = await collect<ReadChat>(1, (await answer).data as string);
+      expect(pipeline).toHaveBeenCalledTimes(2);
+      expect(chat.warning).toBe('warningParserContentUnreadable');
+    });
+
     it('fails at once when only another site refused, or a request failed otherwise', async () => {
       refused = [
         { name: 'https://chatgpt.com.example.com/x', responseStatus: 429, startTime: 5 },

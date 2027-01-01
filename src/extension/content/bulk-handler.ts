@@ -63,8 +63,9 @@ async function readChatFile(
       await pauseForBusySite();
       throw new Error(ERROR_KEYS.SITE_BUSY);
     }
+    // Once, also for a chat read again: the page may not ask a second time.
+    const start = performance.now();
     return await readOneChat(message, async (format, title) => {
-      const start = performance.now();
       const chat = await readChat(format, title);
       // Older messages are asked for during the read. Refused, they are missing
       // from the file, and nothing on the page says so.
