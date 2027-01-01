@@ -4,6 +4,10 @@ All notable changes to AI Chats Exporter and Printer are recorded here.
 
 ## [Unreleased]
 
+### Changed
+
+- The rating ask is easier to see: a card with a button, from your second export on, also after exporting several chats. Closing it puts it off for two weeks; closing it again ends it for good.
+
 ## [1.6.0] — 2026-12-26
 
 ### Added

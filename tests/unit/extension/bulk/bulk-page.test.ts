@@ -70,7 +70,10 @@ beforeEach(() => {
   listAnswer = { success: true, data: chats };
   savedBlobs.length = 0;
   downloads.length = 0;
-  vi.stubGlobal('location', { search: '?tab=3' });
+  vi.stubGlobal('location', {
+    search: '?tab=3',
+    href: 'chrome-extension://abc/bulk/bulk.html?tab=3',
+  });
   vi.stubGlobal('chrome', {
     storage: {
       local: {
@@ -199,6 +202,43 @@ describe('several-chats page', () => {
     });
     $('#only-new').click();
     expect(titles()).toEqual(['Trip to Japan', 'Trip to Porto', 'Garden plan']);
+  });
+
+  it('asks for a rating after a clean ZIP, and the close button still works', async () => {
+    store.rate_prompt = { exportCount: 1, done: false };
+    runExport.mockResolvedValue(done([chats[0]!]));
+    await openPage();
+    expect($('#rate-line').hidden).toBe(true);
+    box('Soup recipe').click();
+    $('#export').click();
+    await vi.waitFor(() => {
+      expect($('#rate-line').hidden).toBe(false);
+    });
+    expect($<HTMLAnchorElement>('#rate-link').href).toContain('/reviews');
+    $('#rate-dismiss').click();
+    expect($('#rate-line').hidden).toBe(true);
+    await vi.waitFor(() => {
+      expect(store.rate_prompt).toHaveProperty('snoozedUntil');
+      expect(store.rate_prompt).toHaveProperty('done', false);
+    });
+  });
+
+  it.each<[string, Partial<RunResult>]>([
+    ['failed', { failed: [{ chat: chats[1]!, reason: 'errorX' }] }],
+    ['came out partial', { partial: [chats[0]!] }],
+  ])('does not ask for a rating when a chat %s', async (_, extra) => {
+    store.rate_prompt = { exportCount: 5, done: false };
+    runExport.mockResolvedValue(done([chats[0]!], extra));
+    await openPage();
+    box('Soup recipe').click();
+    $('#export').click();
+    await vi.waitFor(() => {
+      expect(downloads).toHaveLength(1);
+      expect($('#dialog').hasAttribute('open')).toBe(true);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect($('#rate-line').hidden).toBe(true);
+    expect(store.rate_prompt).toMatchObject({ exportCount: 5 });
   });
 
   it('offers what is ready after Stop instead of saving it unasked', async () => {

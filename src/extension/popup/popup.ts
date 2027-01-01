@@ -51,6 +51,7 @@ import { isDriftSuppressed, suppressDrift } from '../../core/drift/suppression';
 import { buildDriftIssueUrl } from '../../core/drift/issue-url';
 import type { DriftReport } from '../../core/drift/types';
 import {
+  dismissRatePrompt,
   finishRatePrompt,
   getRatePromptState,
   recordSuccessfulExport,
@@ -360,7 +361,7 @@ class PopupController {
     // Set up event listeners
     this.setupEventListeners();
 
-    // Quiet "rate it" ask (after a few exports) and the gear view's Rate link.
+    // The rating card (from the second export on) and the gear view's Rate link.
     // Not awaited: it must never hold up or break the popup.
     this.setupRatePrompt().catch((error: unknown) => {
       console.error('Rate prompt setup failed:', error);
@@ -1543,8 +1544,7 @@ class PopupController {
 
   /**
    * Point every Rate link at this browser's store and, once enough exports
-   * have gone through, show the highlighted rating row under the action bar.
-   * Rating or dismissing ends the ask for good.
+   * have gone through, show the rating card on the Saved screen.
    */
   private async setupRatePrompt(): Promise<void> {
     const url = reviewUrl();
@@ -1561,7 +1561,7 @@ class PopupController {
     document.getElementById('rate-link')?.addEventListener('click', hide);
     document.getElementById('rate-dismiss')?.addEventListener('click', () => {
       hide();
-      void finishRatePrompt();
+      void dismissRatePrompt();
     });
     await this.refreshRateLine();
   }

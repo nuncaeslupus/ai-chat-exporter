@@ -115,7 +115,7 @@
             <!--
               Saved: the export went to the browser's Downloads folder. Says
               where, offers the downloads list, and is where the rating ask
-              lives once a few exports have gone through.
+              lives from the second export on.
             -->
             <div class="state-block state-centered" id="state-saved">
               <span class="state-circle state-circle--done" aria-hidden="true">
@@ -133,17 +133,18 @@
                   Save another format
                 </button>
               </div>
-              <p class="rate-card" id="rate-line" hidden>
-                <span data-i18n="ratePrompt">Useful? A rating helps others find it.</span>
-                <a class="rate-link" id="rate-link" data-rate-link target="_blank" rel="noopener" data-i18n-label="rateAction">
-                  <span class="rate-stars" aria-hidden="true">★★★★★</span>
-                </a>
+              <div class="rate-card" id="rate-line" hidden>
+                <p class="rate-text" data-i18n="ratePrompt">Useful? A rating helps others find it.</p>
                 <button type="button" class="rate-dismiss" id="rate-dismiss" data-i18n-label="rateDismiss">
                   <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
                     <path d="M3 3l6 6M9 3 3 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                   </svg>
                 </button>
-              </p>
+                <a class="rate-link" id="rate-link" data-rate-link target="_blank" rel="noopener">
+                  <span aria-hidden="true">★</span>
+                  <span data-i18n="rateAction">Rate it</span>
+                </a>
+              </div>
             </div>
             <div id="main-content">
               <!--

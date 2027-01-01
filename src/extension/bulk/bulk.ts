@@ -22,6 +22,14 @@ import { platformForUrl } from '../../shared/sites';
 import { localizeHtmlPage } from '../../shared/localize-page';
 import { StorageService } from '../../shared/storage';
 import { sendTabMessage } from '../../shared/tab-messaging';
+import {
+  dismissRatePrompt,
+  finishRatePrompt,
+  getRatePromptState,
+  recordSuccessfulExport,
+  reviewUrl,
+  shouldShowRatePrompt,
+} from '../../shared/rating';
 import { runExport, type RunResult } from './run';
 import { matchesSearch, uniqueName, zipName, zipSuffix, type Chat } from './selection';
 
@@ -71,6 +79,18 @@ let format: ExportFormat = FALLBACK_EXPORT_FORMAT;
 let running = false;
 /** Finished files that exist only in this page until they are saved. */
 let unsaved = false;
+
+const rateCard = byId('rate-line');
+const rateLink = byId<HTMLAnchorElement>('rate-link');
+rateLink.href = reviewUrl();
+rateLink.addEventListener('click', () => {
+  rateCard.hidden = true;
+  void finishRatePrompt();
+});
+byId('rate-dismiss').addEventListener('click', () => {
+  rateCard.hidden = true;
+  void dismissRatePrompt();
+});
 
 const defaultName = (): string =>
   getMessage('bulkDefaultName', platform ? getPlatformName(platform) : '');
@@ -136,6 +156,7 @@ function openDialog(
   byId('dialog-title').textContent = title;
   byId('dialog-text').textContent = text;
   byId('dialog-lists').replaceChildren();
+  rateCard.hidden = true;
   const bar = byId<HTMLProgressElement>('dialog-progress');
   bar.hidden = !progress;
   if (progress) {
@@ -160,11 +181,20 @@ function addDialogList(heading: string, items: string[]): void {
   byId('dialog-lists').append(make('h3', '', heading), rows);
 }
 
+/** Only a run with nothing missing is a moment to ask for a rating. */
+async function offerRating(result: RunResult): Promise<void> {
+  if (result.stopped || result.failed.length > 0 || result.partial.length > 0) return;
+  await recordSuccessfulExport();
+  rateCard.hidden = !shouldShowRatePrompt(await getRatePromptState());
+}
+
 /** Save the finished files; if that fails they stay here for another try. */
 async function saveZip(result: RunResult): Promise<void> {
   running = true;
   unsaved = true;
-  for (const button of dialog.querySelectorAll('button')) button.disabled = true;
+  for (const button of byId('dialog-buttons').querySelectorAll('button')) {
+    button.disabled = true;
+  }
   try {
     const savedAs = await downloadZip(result);
     unsaved = false;
@@ -172,6 +202,7 @@ async function saveZip(result: RunResult): Promise<void> {
     for (const chat of chats) chat.exportedBefore ||= saved.has(chat.id);
     await StorageService.addExportedChats([...saved].map((id) => `${platform ?? ''}:${id}`));
     showResult(result, savedAs);
+    void offerRating(result);
   } catch (error) {
     console.error('Could not save the ZIP:', error);
     showResult(result, undefined, getMessage('bulkSaveFailed'));

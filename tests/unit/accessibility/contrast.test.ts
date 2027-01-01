@@ -493,6 +493,12 @@ function makePopupPairs(popupColor: Resolve): Pair[] {
       bg: popupColor('.rate-card {', 'background'),
       threshold: 4.5,
     },
+    {
+      label: 'rating ask button',
+      fg: popupColor('.rate-link {', 'color'),
+      bg: popupColor('.rate-link {', 'background'),
+      threshold: 4.5,
+    },
     // Pair chooser (R4). Rows sit on the page background until expanded, when
     // they gain the bar tint — every text colour has to clear both.
     {
