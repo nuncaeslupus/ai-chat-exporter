@@ -195,6 +195,31 @@ describe('popup secondary states — the state switch', () => {
   });
 });
 
+describe('popup rating card', () => {
+  beforeEach(baseChrome);
+
+  it('puts the ask off on the first close instead of ending it', async () => {
+    const store: Record<string, unknown> = { rate_prompt: { exportCount: 2, done: false } };
+    const original = { ...chrome.storage.local };
+    Object.assign(chrome.storage.local, {
+      get: (key: string) => Promise.resolve({ [key]: store[key] }),
+      set: (values: object) => Promise.resolve(void Object.assign(store, values)),
+    });
+    mockTabsQuery.mockReturnValue(new Promise(() => undefined));
+    await loadPopup();
+    await vi.waitFor(() => {
+      expect(document.getElementById('rate-line')?.hidden).toBe(false);
+    });
+    document.getElementById('rate-dismiss')?.click();
+    expect(document.getElementById('rate-line')?.hidden).toBe(true);
+    await vi.waitFor(() => {
+      expect(store.rate_prompt).toHaveProperty('snoozedUntil');
+    });
+    expect(store.rate_prompt).toHaveProperty('done', false);
+    Object.assign(chrome.storage.local, original);
+  });
+});
+
 describe('popup while a whole Claude project loads', () => {
   beforeEach(baseChrome);
 

@@ -925,9 +925,17 @@ body {
   display: none;
 }
 
-/* The popup's height is fixed: the tick makes room for the card. */
+/* The popup's height is fixed: the tick and a very long name make room for the card. */
 #state-saved:has(.rate-card:not([hidden])) .state-circle {
   display: none;
+}
+
+#state-saved:has(.rate-card:not([hidden])) .saved-path {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
 }
 
 .rate-text {

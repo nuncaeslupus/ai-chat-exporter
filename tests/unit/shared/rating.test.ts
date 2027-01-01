@@ -1,5 +1,5 @@
 /**
- * Rating ask: the right store per browser, never before a few exports, and
+ * Rating ask: the right store per browser, never on the first export, and
  * never again once rated or dismissed twice.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -89,6 +89,12 @@ describe('rate prompt state', () => {
     await dismissRatePrompt();
     vi.advanceTimersByTime(10 * RATE_PROMPT_SNOOZE_MS);
     expect(shouldShowRatePrompt(await getRatePromptState())).toBe(false);
+  });
+
+  it('counts two dismissals in a row as one', async () => {
+    await dismissRatePrompt();
+    await dismissRatePrompt();
+    expect((await getRatePromptState()).done).toBe(false);
   });
 
   it('never asks on the first export', () => {

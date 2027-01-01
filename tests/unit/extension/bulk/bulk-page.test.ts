@@ -223,11 +223,12 @@ describe('several-chats page', () => {
     });
   });
 
-  it('does not ask for a rating when a chat failed', async () => {
+  it.each<[string, Partial<RunResult>]>([
+    ['failed', { failed: [{ chat: chats[1]!, reason: 'errorX' }] }],
+    ['came out partial', { partial: [chats[0]!] }],
+  ])('does not ask for a rating when a chat %s', async (_, extra) => {
     store.rate_prompt = { exportCount: 5, done: false };
-    runExport.mockResolvedValue(
-      done([chats[0]!], { failed: [{ chat: chats[1]!, reason: 'errorX' }] })
-    );
+    runExport.mockResolvedValue(done([chats[0]!], extra));
     await openPage();
     box('Soup recipe').click();
     $('#export').click();

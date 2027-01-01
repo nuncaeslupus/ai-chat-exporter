@@ -88,6 +88,8 @@ export async function recordSuccessfulExport(): Promise<void> {
 /** The user closed the ask: try once more later, then stop asking. */
 export async function dismissRatePrompt(): Promise<void> {
   const state = await getRatePromptState();
+  // Closed in the popup and in the several-chats page: that is one dismissal.
+  if (Date.now() < (state.snoozedUntil ?? 0)) return;
   if (state.snoozedUntil !== undefined) await save({ ...state, done: true });
   else await save({ ...state, snoozedUntil: Date.now() + RATE_PROMPT_SNOOZE_MS });
 }

@@ -361,7 +361,7 @@ class PopupController {
     // Set up event listeners
     this.setupEventListeners();
 
-    // Quiet "rate it" ask (after a few exports) and the gear view's Rate link.
+    // The rating card (from the second export on) and the gear view's Rate link.
     // Not awaited: it must never hold up or break the popup.
     this.setupRatePrompt().catch((error: unknown) => {
       console.error('Rate prompt setup failed:', error);
