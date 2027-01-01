@@ -933,6 +933,14 @@
     "message": "목록은 채팅 탭이 앞에 있을 때만 로드됩니다.",
     "description": "Several-chats page, after \"Reading your chat list\""
   },
+  "bulkPausing": {
+    "message": "사이트 제한으로 잠시 멈췄습니다. $1초 후 다시 시도합니다",
+    "description": "Panel while an export of several chats waits because the site refuses to open more. $1 = seconds left"
+  },
+  "errorSiteBusy": {
+    "message": "사이트에서 채팅이 더 이상 열리지 않습니다. 몇 분 후 다시 시도하세요.",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
   "errorChatNotLoaded": {
     "message": "채팅을 끝까지 불러오지 못했습니다.",
     "description": "Several-chats page: reason why one chat was not exported"

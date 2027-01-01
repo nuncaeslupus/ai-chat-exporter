@@ -143,6 +143,8 @@ export const CHATGPT_SELECTORS = {
     /** 2026-12: image-only replies, outside any assistant unit */
     generatedImageGallery: '[data-testid="generated-image-gallery"]',
     embeddedWidgetFrame: 'iframe[title^="internal://"]',
+    /** In the page while a chat's messages are still on their way (2027-01) */
+    threadOpening: '[data-thread-opening-pending]',
   },
 } satisfies SelectorSet;
 

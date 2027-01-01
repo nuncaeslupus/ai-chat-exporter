@@ -933,6 +933,14 @@
     "message": "A lista só carrega enquanto o separador da conversa está à frente.",
     "description": "Several-chats page, after \"Reading your chat list\""
   },
+  "bulkPausing": {
+    "message": "O site precisa de uma pausa. Nova tentativa dentro de $1 s",
+    "description": "Panel while an export of several chats waits because the site refuses to open more. $1 = seconds left"
+  },
+  "errorSiteBusy": {
+    "message": "O site deixou de abrir chats. Tente novamente dentro de alguns minutos.",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
   "errorChatNotLoaded": {
     "message": "A conversa não acabou de carregar.",
     "description": "Several-chats page: reason why one chat was not exported"

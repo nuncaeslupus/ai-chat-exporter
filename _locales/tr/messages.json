@@ -933,6 +933,14 @@
     "message": "Liste yalnızca sohbet sekmesi öndeyken yüklenir.",
     "description": "Several-chats page, after \"Reading your chat list\""
   },
+  "bulkPausing": {
+    "message": "Sitenin kısa bir araya ihtiyacı var. $1 sn sonra yeniden denenecek",
+    "description": "Panel while an export of several chats waits because the site refuses to open more. $1 = seconds left"
+  },
+  "errorSiteBusy": {
+    "message": "Site sohbetleri açmayı durdurdu. Birkaç dakika sonra yeniden deneyin.",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
   "errorChatNotLoaded": {
     "message": "Sohbetin yüklenmesi tamamlanmadı.",
     "description": "Several-chats page: reason why one chat was not exported"

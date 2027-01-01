@@ -20,6 +20,7 @@ Export your AI conversations with professional formatting. AI Chat Exporter make
 
 ✨ What's New in v1.6.1
 
+• Exporting many ChatGPT chats at once no longer leaves most of them out: it waits when ChatGPT asks for a pause
 • Pictures you send to ChatGPT are kept in your exports, and attached files are listed by name
 • Gemini chats keep their title, and pictures you have just sent are no longer lost
 

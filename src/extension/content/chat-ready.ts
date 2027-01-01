@@ -62,6 +62,51 @@ export async function waitForChat(
   return false;
 }
 
+/**
+ * Watch for the site refusing requests because too many chats were opened in a
+ * row. ChatGPT does so after about 100 (live 2027-01-01): it answers 429 for up
+ * to a minute, and a chat opened meanwhile shows an error instead of messages.
+ * Sometimes it does not answer at all, and the chat stays at "Loading".
+ *
+ * An observer, because the browser's own list of requests stops at 250.
+ */
+export function watchForBusySite(doc: Document = document): {
+  isBusy: () => boolean;
+  /** Whether a request made after `time` (as `performance.now()`) was refused. */
+  refusedSince: (time: number) => boolean;
+  stop: () => void;
+} {
+  /** When the last refused request was made. */
+  let refusedAt = -1;
+  const note = (entries: PerformanceEntryList): void => {
+    for (const entry of entries) {
+      if (
+        (entry as PerformanceResourceTiming).responseStatus === 429 &&
+        entry.name.startsWith(`${window.location.origin}/`)
+      ) {
+        refusedAt = Math.max(refusedAt, entry.startTime);
+      }
+    }
+  };
+  const observer = new PerformanceObserver((list) => {
+    note(list.getEntries());
+  });
+  observer.observe({ type: 'resource', buffered: true });
+  return {
+    isBusy: () => {
+      note(observer.takeRecords());
+      return refusedAt >= 0 || doc.querySelector(CHATGPT_SELECTORS.custom.threadOpening) !== null;
+    },
+    refusedSince: (time) => {
+      note(observer.takeRecords());
+      return refusedAt >= time;
+    },
+    stop: () => {
+      observer.disconnect();
+    },
+  };
+}
+
 async function waitForFrames(doc: Document): Promise<void> {
   for (let waited = 0; waited < FRAME_TIMEOUT_MS; waited += POLL_MS) {
     const pending = [...doc.querySelectorAll(CHATGPT_SELECTORS.custom.embeddedWidgetFrame)].some(

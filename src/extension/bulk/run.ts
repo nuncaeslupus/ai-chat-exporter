@@ -37,6 +37,8 @@ export interface RunResult {
 const LOAD_TIMEOUT_MS = 45_000;
 /** Signed out or rate limited: going on would only fail for every other chat. */
 export const MAX_FAILURES_IN_A_ROW = 3;
+/** The chat page waits a minute before it reports a busy site, so this is minutes. */
+export const MAX_BUSY_PAUSES = 3;
 /** Loading the page again would end the same way. */
 const FINAL_ERRORS: readonly string[] = [ERROR_KEYS.CHAT_CHANGED];
 
@@ -117,13 +119,23 @@ export async function runExport(
   // Gemini sometimes opens a chat without its messages (4 of 12, live
   // 2026-12-23); the same chats were fine a minute later.
   const exportWithRetry = async (chat: ChatListItem, position: number): Promise<void> => {
-    try {
-      await exportOne(chat, position);
-    } catch (error) {
-      if (result.stopped || (error instanceof Error && FINAL_ERRORS.includes(error.message))) {
-        throw error;
+    let pauses = 0;
+    let retried = false;
+    for (;;) {
+      try {
+        await exportOne(chat, position);
+        return;
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : '';
+        if (result.stopped || FINAL_ERRORS.includes(reason)) throw error;
+        if (reason === ERROR_KEYS.SITE_BUSY) {
+          pauses += 1;
+          if (pauses > MAX_BUSY_PAUSES) throw error;
+        } else {
+          if (retried) throw error;
+          retried = true;
+        }
       }
-      await exportOne(chat, position);
     }
   };
 

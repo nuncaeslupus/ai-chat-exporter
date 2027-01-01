@@ -1,6 +1,7 @@
 /** What the chat page answers to the several-chats page. All chats are invented. */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
+  BUSY_PAUSE_MS,
   answerBulkMessage,
   type ReadPipeline,
 } from '../../../../src/extension/content/bulk-handler';
@@ -360,6 +361,96 @@ describe('export_chat_file', () => {
     );
     await vi.runAllTimersAsync();
     await failure;
+  });
+
+  describe('when the messages never come', () => {
+    let refused: { name: string; responseStatus: number; startTime: number }[] = [];
+
+    beforeEach(() => {
+      pairs = [];
+      refused = [];
+      vi.stubGlobal(
+        'PerformanceObserver',
+        class {
+          observe = vi.fn();
+          disconnect = vi.fn();
+          takeRecords = (): typeof refused => refused;
+        }
+      );
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    async function expectPause(): Promise<void> {
+      const failure = expect(answerBulkMessage(message, detect, pipeline)).rejects.toThrow(
+        'errorSiteBusy'
+      );
+      let settled = false;
+      void failure.then(() => (settled = true));
+      await vi.advanceTimersByTimeAsync(READY_TIMEOUT_MS + BUSY_PAUSE_MS / 2);
+      expect(settled).toBe(false);
+      expect(panel()?.querySelector('.main')?.textContent).toMatch(/3\d|bulkPausing/);
+      await vi.advanceTimersByTimeAsync(BUSY_PAUSE_MS / 2 + 1000);
+      await failure;
+    }
+
+    it('counts down a minute when the site refused a request', async () => {
+      refused = [{ name: 'https://chatgpt.com/backend-api/x', responseStatus: 429, startTime: 5 }];
+      await expectPause();
+    });
+
+    it('counts down a minute when the chat is still opening', async () => {
+      document.body.innerHTML = '<div role="status" data-thread-opening-pending=""></div>';
+      await expectPause();
+    });
+
+    it.each([
+      ['during the read', 1, 'warningParserContentUnreadable'],
+      ['before it', -1, undefined],
+    ])('warns only about a request refused %s', async (_, offset, warning) => {
+      pairs = [createTestQAPair(0, 'Where?', 'Kyoto')];
+      pipeline.mockImplementationOnce(() => {
+        const startTime = performance.now() + offset;
+        refused = [{ name: 'https://chatgpt.com/backend-api/x', responseStatus: 429, startTime }];
+        return Promise.resolve({ conversation: read.conversation, pairs });
+      });
+      const answer = answerBulkMessage(message, detect, pipeline);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect((await collect<ReadChat>(1, (await answer).data as string)).warning).toBe(warning);
+    });
+
+    it('keeps the warning when the chat is read again after the tab was hidden', async () => {
+      pairs = [createTestQAPair(0, 'Where?', 'Kyoto')];
+      const clean: ReadChat = { conversation: read.conversation, pairs };
+      pipeline.mockResolvedValue(clean);
+      pipeline.mockImplementationOnce(async () => {
+        const startTime = performance.now() + 1;
+        refused = [{ name: 'https://chatgpt.com/backend-api/x', responseStatus: 429, startTime }];
+        setHidden(true);
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        setHidden(false);
+        return clean;
+      });
+      pipeline.mockClear();
+      const answer = answerBulkMessage(message, detect, pipeline);
+      await vi.advanceTimersByTimeAsync(10_000);
+      const chat = await collect<ReadChat>(1, (await answer).data as string);
+      expect(pipeline).toHaveBeenCalledTimes(2);
+      expect(chat.warning).toBe('warningParserContentUnreadable');
+    });
+
+    it('fails at once when only another site refused, or a request failed otherwise', async () => {
+      refused = [
+        { name: 'https://chatgpt.com.example.com/x', responseStatus: 429, startTime: 5 },
+        { name: 'https://chatgpt.com/backend-api/x', responseStatus: 404, startTime: 5 },
+      ];
+      const failure = expect(answerBulkMessage(message, detect, pipeline)).rejects.toThrow(
+        'errorChatNotLoaded'
+      );
+      await vi.advanceTimersByTimeAsync(READY_TIMEOUT_MS + 1000);
+      await failure;
+    });
   });
 
   it('fails when the user opens another chat while it is paused', async () => {

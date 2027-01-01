@@ -933,6 +933,14 @@
     "message": "一覧は、チャットのタブが前面にある間だけ読み込まれます。",
     "description": "Several-chats page, after \"Reading your chat list\""
   },
+  "bulkPausing": {
+    "message": "サイトの制限により一時停止中です。$1 秒後に再試行します",
+    "description": "Panel while an export of several chats waits because the site refuses to open more. $1 = seconds left"
+  },
+  "errorSiteBusy": {
+    "message": "サイトがチャットを開かなくなりました。数分後にもう一度お試しください。",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
   "errorChatNotLoaded": {
     "message": "チャットの読み込みが完了しませんでした。",
     "description": "Several-chats page: reason why one chat was not exported"

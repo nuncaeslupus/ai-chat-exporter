@@ -130,6 +130,26 @@ describe('runExport', () => {
     expect(update).toHaveBeenCalledTimes(6);
   });
 
+  it('keeps to the same chat while the site is busy', async () => {
+    let tries = 0;
+    answer = ({ chatId }) => {
+      if (chatId === 'b' && ++tries <= 3) return { success: false, error: 'errorSiteBusy' };
+      return file(chatId);
+    };
+    const result = await runExport(chats, 'md', vi.fn());
+    expect(result.files.map(({ chat }) => chat.id)).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(result.failed).toEqual([]);
+  });
+
+  it('gives a chat up when the site stays busy', async () => {
+    answer = ({ chatId }) =>
+      chatId === 'b' ? { success: false, error: 'errorSiteBusy' } : file(chatId);
+    const result = await runExport(chats, 'md', vi.fn());
+    expect(result.failed).toEqual([{ chat: chats[1], reason: 'errorSiteBusy' }]);
+    expect(result.files).toHaveLength(4);
+    expect(update).toHaveBeenCalledTimes(8);
+  });
+
   it('does not repeat a chat that would fail the same way', async () => {
     answer = ({ chatId }) =>
       chatId === 'b' ? { success: false, error: 'errorChatChanged' } : file(chatId);

@@ -933,6 +933,14 @@
     "message": "Lista wczytuje się tylko wtedy, gdy karta czatu jest na wierzchu.",
     "description": "Several-chats page, after \"Reading your chat list\""
   },
+  "bulkPausing": {
+    "message": "Strona potrzebuje przerwy. Kolejna próba za $1 s",
+    "description": "Panel while an export of several chats waits because the site refuses to open more. $1 = seconds left"
+  },
+  "errorSiteBusy": {
+    "message": "Strona przestała otwierać czaty. Spróbuj ponownie za kilka minut.",
+    "description": "Several-chats page: reason why one chat was not exported"
+  },
   "errorChatNotLoaded": {
     "message": "Czat nie wczytał się do końca.",
     "description": "Several-chats page: reason why one chat was not exported"

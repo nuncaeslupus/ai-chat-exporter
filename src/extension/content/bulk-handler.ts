@@ -12,19 +12,30 @@ import {
   type ExportChatFileMessage,
 } from '../../shared/bulk';
 import { platformForUrl } from '../../shared/sites';
-import { ERROR_KEYS, MESSAGE_TYPES } from '../../shared/constants';
+import { ERROR_KEYS, MESSAGE_TYPES, WARNING_KEYS } from '../../shared/constants';
 import { getMessage } from '../../shared/i18n';
 import type { MessageResponse } from '../../shared/messages';
 import { offer } from '../../shared/transfer';
 import type { ReadChat } from '../build-file';
 import { hideBulkPanel, showBulkPanel, updateBulkPanel } from './bulk-panel';
 import { readChatList } from './chat-list';
-import { showsChat, waitForChat, whenVisible } from './chat-ready';
+import { showsChat, waitForChat, watchForBusySite, whenVisible } from './chat-ready';
 
 export type ReadPipeline = (format: ExportFormat, title: string) => Promise<ReadChat>;
 
 /** How often to check that the tab still shows the chat being read. */
 const ADDRESS_POLL_MS = 200;
+/** ChatGPT asked for waits of 1 to 55 s (live 2027-01-01); the page cannot read which. */
+export const BUSY_PAUSE_MS = 60_000;
+
+/** Count down in the panel. By the clock: a hidden tab's timers run late. */
+async function pauseForBusySite(): Promise<void> {
+  const end = Date.now() + BUSY_PAUSE_MS;
+  for (let left = BUSY_PAUSE_MS; left > 0; left = end - Date.now()) {
+    updateBulkPanel(getMessage('bulkPausing', String(Math.ceil(left / 1000))));
+    await new Promise((resolve) => setTimeout(resolve, Math.min(left, 1000)));
+  }
+}
 
 /** Read the chat this tab shows; the several-chats page collects it and builds the file. */
 async function readChatFile(
@@ -44,10 +55,34 @@ async function readChatFile(
     }
   );
 
-  if (!(await waitForChat(message.chatId, detect))) {
-    throw new Error(ERROR_KEYS.CHAT_NOT_LOADED);
+  const site = watchForBusySite();
+  try {
+    if (!(await waitForChat(message.chatId, detect))) {
+      if (!site.isBusy()) throw new Error(ERROR_KEYS.CHAT_NOT_LOADED);
+      // Waited out here, where the user is looking; the run then opens it again.
+      await pauseForBusySite();
+      throw new Error(ERROR_KEYS.SITE_BUSY);
+    }
+    // Once, also for a chat read again: the page may not ask a second time.
+    const start = performance.now();
+    return await readOneChat(message, async (format, title) => {
+      const chat = await readChat(format, title);
+      // Older messages are asked for during the read. Refused, they are missing
+      // from the file, and nothing on the page says so.
+      return site.refusedSince(start)
+        ? { ...chat, warning: chat.warning ?? WARNING_KEYS.PARSER_CONTENT }
+        : chat;
+    });
+  } finally {
+    site.stop();
   }
+}
 
+/** Read the loaded chat; fails when the tab shows another one meanwhile. */
+async function readOneChat(
+  message: ExportChatFileMessage,
+  readChat: ReadPipeline
+): Promise<MessageResponse<string>> {
   // The site switches chats without a page load, so a click in the sidebar would
   // put another chat's messages under this title. Going back does not undo it.
   let changed = false;
