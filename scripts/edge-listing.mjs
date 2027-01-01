@@ -16,7 +16,7 @@
  *        [--logo docs/store-listings/edge/logo-300.png]
  *        [--small demo/build/store/promo-small-440x280.png]
  *        [--large demo/build/store/promo-marquee-1400x560.png]
- *        [--video https://youtu.be/Fjqb4Hvk03s]
+ *        [--video https://youtu.be/RQkuvD3RVoM]
  *      lang defaults to every <locale>.txt. The search terms come from docs/store/edge.md.
  *
  * Edge stores and deletes pictures at once, before "Save draft": if a language fails half
@@ -51,7 +51,7 @@ const SHOTS = file('shots', 'docs/store-listings/screenshots');
 const LOGO = file('logo', 'docs/store-listings/edge/logo-300.png');
 const SMALL = file('small', 'demo/build/store/promo-small-440x280.png');
 const LARGE = file('large', 'demo/build/store/promo-marquee-1400x560.png');
-const VIDEO = opt('video', 'https://youtu.be/Fjqb4Hvk03s');
+const VIDEO = opt('video', 'https://youtu.be/RQkuvD3RVoM');
 for (const f of [LOGO, SMALL, LARGE]) if (!existsSync(f)) throw new Error(`No such file: ${f}`);
 const all = readdirSync(TEXT)
   .filter((f) => f.endsWith('.txt'))
